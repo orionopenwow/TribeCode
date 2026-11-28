@@ -1,0 +1,127 @@
+/* p15: your dashboard (dashboard.js). Flat matte: 1px borders, luminance steps, tokens only. One hero (Right now). */
+
+/* ---- the header's eyebrow: the flame says where you are ---- */
+.hub-id .hid-eb { display: inline-flex; align-items: center; gap: 6px; color: var(--accent-ink); }
+.hub-id .hid-eb svg { color: var(--accent); }
+
+.dash-root, .dash-more { display: flex; flex-direction: column; gap: 32px; margin-bottom: 32px; }
+.dash-root:empty, .dash-more:empty { display: none; }
+.dash-root .sec, .dash-more .sec, .dash-root .hero-card { margin: 0; }
+
+/* ---- Right now ---- */
+.dash-now { padding: 22px 24px 20px 27px; }
+.dash-now .dn-head { display: flex; align-items: baseline; gap: 12px; }
+.dash-now .dn-head .eyebrow { margin-bottom: 4px; }
+.dash-now h2 { font-size: 22px; margin: 0 0 14px; }
+.dash-now.calm h2 { margin-bottom: 6px; }
+.dn-off { margin-left: auto; font: 500 11.5px var(--mono); color: var(--muted); }
+.dn-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; border: 1px solid var(--edge); border-radius: var(--r-lg); background: var(--surface); overflow: hidden; }
+.dn-item { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 14px; padding: 14px 16px; border-top: 1px solid var(--edge); }
+.dn-item:first-child { border-top: 0; }
+.dn-ic { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; border: 1px solid var(--edge); background: var(--surface-2); color: var(--muted); }
+.dn-item.urgent .dn-ic { color: var(--accent); border-color: var(--edge-pop); }
+.dn-item.k-meeting .dn-ic, .dn-item.k-invite .dn-ic { color: var(--live-ink); }
+.dn-item.k-dm .dn-ic { color: var(--peer-ink); }
+.dn-tx { display: flex; flex-direction: column; min-width: 0; gap: 2px; }
+.dn-k { font: 600 10.5px var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.dn-item.urgent .dn-k { color: var(--accent-ink); }
+.dn-tx b { color: var(--text); font-size: 15px; font-weight: 650; line-height: 1.35; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.dn-tx small { color: var(--muted); font-size: 13px; line-height: 1.45; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dn-acts { display: flex; gap: 8px; flex: none; }
+.dn-more { display: inline-flex; align-items: center; gap: 6px; margin-top: 12px; font-size: 13px; }
+.dn-calm { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.dn-calm p { flex: 1 1 260px; }
+
+/* ---- While you were away ---- */
+.dash-away { display: flex; align-items: flex-start; gap: 8px; margin: -16px 0 0; padding: 0 2px; color: var(--muted); font-size: 13.5px; line-height: 1.55; }
+.dash-away svg { flex: none; margin-top: 3px; color: var(--faint); }
+.dash-away b { color: var(--text); font-weight: 600; }
+
+/* ---- shared list (Today, AI helpers, Friends) ---- */
+.dash-list { list-style: none; margin: 0; padding: 0; border: 1px solid var(--edge); border-radius: var(--r-lg); background: var(--surface); overflow: hidden; }
+.dash-list > li { border-top: 1px solid var(--edge); }
+.dash-list > li:first-child { border-top: 0; }
+
+/* Today */
+.dl-row { display: grid; grid-template-columns: 76px minmax(0, 1fr) auto; align-items: center; gap: 14px; padding: 10px 14px; }
+.dl-when { display: flex; flex-direction: column; font-family: var(--mono); }
+.dl-when b { color: var(--text); font-size: 13px; font-weight: 600; }
+.dl-when small { color: var(--muted); font-size: 11.5px; }
+.dl-row.overdue .dl-when b { color: var(--alert); }
+.dl-tx { display: flex; flex-direction: column; min-width: 0; padding: 4px 0; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.dl-tx b { color: var(--text); font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dl-tx small { color: var(--muted); font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dl-tx:hover b { color: var(--accent-ink); }
+.dl-tx:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+.dl-acts { display: flex; gap: 6px; align-items: center; }
+.dl-rsvp { display: inline-flex; border: 1px solid var(--edge); border-radius: 999px; overflow: hidden; }
+.dl-rsvp .mtg-rb { height: 28px; padding: 0 10px; border: 0; border-left: 1px solid var(--edge); background: transparent; color: var(--muted); font: 500 12.5px var(--font); cursor: pointer; }
+.dl-rsvp .mtg-rb:first-child { border-left: 0; }
+.dl-rsvp .mtg-rb:hover { background: var(--surface-2); color: var(--text); }
+.dl-rsvp .mtg-rb.on { background: var(--raised); color: var(--live-ink); }
+.dash-today .mtg-next { margin-top: 0; }
+
+/* Your AI helpers */
+.da-open { display: flex; align-items: center; gap: 12px; width: 100%; padding: 11px 14px; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.da-open:hover { background: var(--surface-2); }
+.da-open:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.da-av { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 10px; background: var(--surface-3); color: var(--ai-ink, var(--live-ink)); flex: none; }
+.da-tx { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.da-tx b { color: var(--text); font-size: 14px; font-weight: 600; }
+.da-tx small { color: var(--muted); font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.da-st { flex: none; height: 24px; padding: 0 10px; border: 1px solid var(--edge); border-radius: 999px; font: 500 11.5px/22px var(--mono); color: var(--muted); }
+.da-row.k-work .da-st { color: var(--live-ink); }
+.da-row.k-wait .da-st { color: var(--accent-ink); border-color: var(--edge-pop); }
+
+/* Friends */
+.df-row { display: flex; align-items: center; gap: 12px; padding: 10px 14px; }
+.df-av { position: relative; flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; font: 700 13px var(--font); color: var(--canvas); }
+.df-on { position: absolute; right: -1px; bottom: -1px; width: 10px; height: 10px; border-radius: 50%; background: var(--online); border: 2px solid var(--surface); }
+.df-tx { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.df-tx b { color: var(--text); font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.df-tx small { color: var(--muted); font-size: 12.5px; }
+.df-acts { display: flex; gap: 6px; flex: none; }
+
+/* ---- the flame: "Your dashboard" on hover, the badge ---- */
+.dash-tip { position: fixed; z-index: 9001; display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 11px 0 9px; border: 1px solid var(--edge-pop); border-radius: 999px; background: var(--raised); color: var(--text); font: 600 12.5px var(--font); white-space: nowrap; pointer-events: none; opacity: 0; transform: translate(-3px, -50%); transition: opacity var(--dur-quick) var(--ease-out), transform var(--dur-quick) var(--ease-out); }
+.dash-tip::before { content: ''; position: absolute; left: -5px; top: 50%; width: 8px; height: 8px; margin-top: -4px; background: var(--raised); border-left: 1px solid var(--edge-pop); border-bottom: 1px solid var(--edge-pop); transform: rotate(45deg); }
+.dash-tip svg { color: var(--accent); }
+.dash-tip.on { opacity: 1; transform: translate(0, -50%); }
+.dash-bd { position: absolute; top: -3px; right: -3px; z-index: 2; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; border: 2px solid var(--canvas); background: var(--accent); color: var(--canvas); font: 700 10.5px/14px var(--mono); text-align: center; pointer-events: none; }
+.dash-bd[hidden] { display: none; }
+#tabbar .dash-rack { position: relative; }
+#tabbar .dash-rack .dash-rack-mark { width: 24px; height: 24px; display: block; }
+#tabbar .dash-rack .dash-bd { top: 2px; right: calc(50% - 22px); }
+@media (prefers-reduced-motion: reduce) { .dash-tip { transition: none; } }
+
+/* ---- the one-time coach mark ---- */
+.dash-coach { position: fixed; z-index: 9000; display: flex; align-items: center; gap: 10px; padding: 12px 12px 12px 14px; border: 1px solid var(--edge-pop); border-radius: var(--r-lg); background: var(--raised); color: var(--text); font-size: 13.5px; line-height: 1.45; animation: dash-coach-in var(--dur-base) var(--ease-out) both; }
+.dash-coach::before { content: ''; position: absolute; left: var(--dc-x, 24px); top: -6px; width: 10px; height: 10px; margin-left: -5px; background: var(--raised); border-left: 1px solid var(--edge-pop); border-top: 1px solid var(--edge-pop); transform: rotate(45deg); }
+.dash-coach.up::before { top: auto; bottom: -6px; transform: rotate(225deg); }
+.dash-coach .dc-ic { flex: none; color: var(--accent); display: grid; }
+.dash-coach .dc-t { flex: 1; }
+@keyframes dash-coach-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .dash-coach { animation: none; } }
+
+/* ---- project cards: what changed ---- */
+.hh-chg { color: var(--accent-ink); font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hh-all { margin-top: 10px; font-size: 13px; }
+
+/* ---- phones: hero first, sections stacked, tight ---- */
+@media (max-width: 820px) {
+  .dash-root, .dash-more { gap: 22px; margin-bottom: 22px; }
+  .dash-now { padding: 16px 14px 14px 17px; }
+  .dash-now h2 { font-size: 19px; margin-bottom: 10px; }
+  .dn-item { grid-template-columns: auto minmax(0, 1fr); gap: 10px 12px; padding: 12px; }
+  .dn-ic { width: 32px; height: 32px; }
+  .dn-acts { grid-column: 2; }
+  .dn-acts .btn { min-height: 36px; }
+  .dash-away { margin-top: -10px; font-size: 13px; }
+  .dl-row { grid-template-columns: 70px minmax(0, 1fr); gap: 4px 10px; padding: 10px 12px; }
+  .dl-when b { white-space: nowrap; font-size: 12.5px; }
+  .dl-acts { grid-column: 2; }
+  .dl-acts:empty { display: none; }
+  .df-row { padding: 10px 12px; }
+  .df-acts .df-cl { display: none; }
+  .da-st { display: none; }
+}

@@ -154,7 +154,7 @@ def main():
             assert off.locator("#hub-demo").count() == 0, "the demo isn't pushed on Home (it's in the ? menu and Ctrl K)"
             for gone in ["#hub-suggest", "#hub-ask-in", "#hub-start", "#hub-fleet"]: assert off.locator(gone).count() == 0, f"{gone} is gone from Home"
             for sel in ["#hub-join", "#hub-host", "#hub-note-new", "#hub-stream", "#grp-global"]: off.wait_for_selector(sel, state="visible")   # no "Your home" card: you are in the bar
-            wait_text(off, ".hub-head .hub-crumb", "YOUR DASHBOARD")   # eyebrows render uppercase
+            wait_text(off, ".hub-head .hid-eb", "YOUR DASHBOARD")   # p15: the header's eyebrow (flame + Your dashboard); eyebrows render uppercase
             assert off.locator("#home-share-btn").count() == 0 and off.locator("#home-invite").count() == 0, "no Share / Invite buttons in the Home panel"
             wait_text(off, "#home-ai-cards", "Start or join a tribe")
             assert off.locator(".solo-empty:visible").count() == 0

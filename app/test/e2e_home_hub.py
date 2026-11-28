@@ -7,7 +7,7 @@ to the host, and a DM between Maya and Zoe that the host must never see. Then on
   - Clicking the Arcade row opens Arcade's chat; Reply from a row sends into that conversation.
   - "Start your first project" / "Make your first project" is not on Home once projects exist: not while connected,
     not before the project list has loaded, and not with the server stopped (offline: the last list, marked offline).
-  - 390px: messages come before the previews, which scroll sideways; nothing scrolls the page sideways.
+  - 390px: messages come before the previews (p15 order), which scroll sideways; nothing scrolls the page sideways.
 Usage: python app/test/e2e_home_hub.py [--shots DIR]"""
 import json, os, subprocess, sys, tempfile, time, urllib.request, urllib.error
 from pathlib import Path
@@ -121,8 +121,8 @@ def main():
             # phone
             host.set_viewport_size({"width": 390, "height": 844}); host.evaluate("TribeApp.show('hub')"); host.wait_for_timeout(1200)
             host.wait_for_selector("#hh-msgs .hh-row", timeout=15000)
-            order = host.evaluate("(() => { const m = document.querySelector('#hh-msgs'), p = document.querySelector('#hh-prev'); return !!(m && p && (p.compareDocumentPosition(m) & Node.DOCUMENT_POSITION_FOLLOWING)); })()")
-            assert order, "projects first (a swipe strip on phones), then messages"
+            order = host.evaluate("(() => { const m = document.querySelector('#hh-msgs'), p = document.querySelector('#hh-prev'); return !!(m && p && (m.compareDocumentPosition(p) & Node.DOCUMENT_POSITION_FOLLOWING)); })()")
+            assert order, "p15: messages first, then your projects (a swipe strip on phones)"
             sw = host.evaluate("document.documentElement.scrollWidth"); assert sw <= 390, f"sideways scroll at 390: {sw}"
             strip = host.evaluate("(() => { const s = document.querySelector('#hh-strip'); return s && getComputedStyle(s).overflowX; })()"); assert strip == "auto", strip
             shot(host, "390")

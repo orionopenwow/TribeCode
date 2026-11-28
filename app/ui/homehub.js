@@ -37,23 +37,26 @@
   function cardHtml(p, c) {
     const face = PJ() && PJ().face ? PJ().face(p, 'sm') : '';
     const by = c && c.updated && c.updated.at ? `${c.updated.byName ? esc(c.updated.byName) + ' · ' : ''}${esc(ago(c.updated.at))}` : '';
+    const chg = window.TribeDigest ? window.TribeDigest.changes(p.id) : '';   // p15: what changed since you last looked
+    const chgHtml = chg ? `<span class="hh-chg">${esc(chg)}</span>` : '';
     const pic = c ? (c.pick === 'none' || !c.pic ? `<div class="hh-pic-empty">${ico('i-sparkle', 18)}<span>${t('Nothing to preview yet')}</span></div>` : c.pic) : '<div class="hh-pic-load" aria-hidden="true"></div>';
     const sketch = !!c && c.pick === 'sketch';   // living preview: only a sentence so far; the dashboard has "Make it real"
     const canOpen = c && c.pick && c.pick !== 'none' && !sketch;
-    if (c && !canOpen && !sketch) return `<article class="hh-card hh-card-sm" data-hh-pid="${esc(p.id)}"><button type="button" class="hh-sm" data-hh-go="open">${face}<span class="hh-tx"><b>${esc(p.name)}</b><small>${t('Nothing to preview yet')}</small></span>${ico('i-chev', 14)}</button></article>`;   // nothing to show: one compact row
+    if (c && !canOpen && !sketch) return `<article class="hh-card hh-card-sm" data-hh-pid="${esc(p.id)}"><button type="button" class="hh-sm" data-hh-go="open">${face}<span class="hh-tx"><b>${esc(p.name)}</b><small>${chg ? esc(chg) : t('Nothing to preview yet')}</small></span>${ico('i-chev', 14)}</button></article>`;   // nothing to show: one compact row
     return `<article class="hh-card" data-hh-pid="${esc(p.id)}">
       <button type="button" class="hh-pic${sketch ? ' hh-sketch' : ''}" data-hh-go="${canOpen ? 'preview' : 'open'}" aria-label="${esc(canOpen ? t('Open the preview of') + ' ' + p.name : t('Open') + ' ' + p.name)}">${pic}</button>
-      <div class="hh-meta">${face}<div class="hh-tx"><b>${esc(p.name)}</b><small>${c && c.kind ? esc(t(c.kind)) + (by ? ' · ' : '') : ''}${by}</small></div></div>
+      <div class="hh-meta">${face}<div class="hh-tx"><b>${esc(p.name)}</b><small>${c && c.kind ? esc(t(c.kind)) + (by ? ' · ' : '') : ''}${by}</small>${chgHtml}</div></div>
       <div class="hh-acts">${sketch ? `<button type="button" class="btn sm primary" data-hh-go="open">${ico('i-sparkle', 13)}${t('See the sketch')}</button>` : canOpen ? `<button type="button" class="btn sm primary" data-hh-go="preview">${ico('i-play', 13)}${t('Open preview')}</button>` : ''}${sketch ? '' : `<button type="button" class="btn sm" data-hh-go="open">${t('Open')}</button>`}</div></article>`;
   }
   const rank = c => !c ? 1 : c.pick && c.pick !== 'none' ? 2 : 0;   // previews first, then loading, then the empty ones
+  const recent = p => (window.TribeDigest ? window.TribeDigest.recency(p.id) : 0);   // p15: "Jump back in": most recently active first
   function drawPreviews() {
     const el = slots.p; if (!el) return;
     const list = projectsNow();
     if (!C.hasToken() || !list.length) { el.innerHTML = ''; return; }
     el.innerHTML = `<section class="sec hub-sec hh-prev" id="hh-prev" aria-labelledby="hh-prev-t">
-      <div class="sec-head"><span class="eyebrow">${t('Your projects')}</span><h2 id="hh-prev-t">${t('What you’re making')}</h2></div>
-      <div class="hh-strip" id="hh-strip">${list.slice(0, 12).map(p => [p, cards.get(p.id)]).sort((a, b) => rank(b[1]) - rank(a[1])).map(([p, c]) => cardHtml(p, c)).join('')}</div></section>`;
+      <div class="sec-head"><span class="eyebrow">${t('Your projects')}</span><h2 id="hh-prev-t">${t('Jump back in')}</h2></div>
+      <div class="hh-strip" id="hh-strip">${[...list].sort((a, b) => recent(b) - recent(a)).slice(0, 12).map(p => [p, cards.get(p.id)]).sort((a, b) => window.TribeDigest ? 0 : rank(b[1]) - rank(a[1])).map(([p, c]) => cardHtml(p, c)).join('')}</div></section>`;
     el.querySelectorAll('.hh-card').forEach(bindCard);
     if (C.connected()) lazyCards(el);
   }
@@ -75,12 +78,12 @@
       if (!node.isConnected || !p) return;
       const tmp = document.createElement('div'); tmp.innerHTML = cardHtml(p, c); const fresh = tmp.firstElementChild;
       fresh.__hh = 1; node.replaceWith(fresh); bindCard(fresh);
-      if ((!was || was.pick !== c.pick) && projectsNow().slice(0, 12).every(x => cards.has(x.id))) drawPreviews();   // all in: previews first (a card looked at again redraws only when it changed)
+      if (!window.TribeDigest && (!was || was.pick !== c.pick) && projectsNow().slice(0, 12).every(x => cards.has(x.id))) drawPreviews();   // all in: previews first (a card looked at again redraws only when it changed)
     };
     const fresh = pid => { const c = cards.get(pid); return !!c && Date.now() - (c.at || 0) < (c.pick === 'none' ? 3000 : 15000); };   // living preview: a card is looked at again after a while, so Home and the dashboard agree
     const nodes = [...el.querySelectorAll('.hh-card')].filter(n => !fresh(n.dataset.hhPid));
     if (!('IntersectionObserver' in window)) { nodes.slice(0, 6).forEach(load); return; }
-    io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { io.unobserve(e.target); load(e.target); } }), { rootMargin: '200px' });
+    io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { io.unobserve(e.target); load(e.target); } }), { rootMargin: '1200px' });   // p15: the cards sit below Right now, Today and Messages
     nodes.forEach(n => io.observe(n));
   }
 
@@ -102,17 +105,21 @@
       <button type="button" class="hh-reply-b" data-hh-reply="${i}" aria-label="${esc(t('Reply'))}" title="${esc(t('Reply'))}">${ico('i-chat', 14)}</button>
       ${openReply === r.channel ? `<form class="hh-reply" data-hh-form="${i}"><input class="input" maxlength="2000" placeholder="${esc(t('Reply to') + ' ' + (r.kind === 'dm' ? r.title : r.title))}" aria-label="${esc(t('Reply'))}"><button class="btn sm primary" type="submit">${t('Send')}</button></form>` : ''}</li>`;
   }
+  let showAll = false;
+  const order = r => (r.mention && unread(r) ? 0 : r.kind === 'dm' && unread(r) ? 1 : unread(r) ? 2 : 3);   // p15: mentions first, then DMs, then the rest
   function drawMessages() {
     const el = slots.m; if (!el) return;
     if (!C.hasToken()) { el.innerHTML = ''; return; }
-    const list = rows || [];
+    const list = (rows || []).map((r, i) => [r, i]).sort((a, b) => order(a[0]) - order(b[0]) || a[1] - b[1]).map(x => x[0]);
+    const cap = showAll ? 20 : 6;
     const n = list.filter(unread).length;
     const body = rows === null ? `<div class="hh-empty faint">${t('Loading…')}</div>`
       : !list.length ? `<p class="hh-empty-line faint">${ico('i-chat', 14)}${t('No messages yet. When someone writes in one of your projects, it shows here.')}</p>`
-      : `<ul class="hh-list" id="hh-list">${list.slice(0, 20).map(rowHtml).join('')}</ul>`;
+      : `<ul class="hh-list" id="hh-list">${list.slice(0, cap).map(rowHtml).join('')}</ul>${list.length > cap ? `<button type="button" class="linkish hh-all" id="hh-all">${t('Show all messages')}</button>` : ''}`;
     el.innerHTML = `<section class="sec hub-sec hh-msgs" id="hh-msgs" aria-labelledby="hh-msgs-t">
       <div class="sec-head hh-mhead"><span class="eyebrow">${t('Messages')}${n ? ` · ${n} ${t('new')}` : ''}</span><h2 id="hh-msgs-t">${t('Latest from your projects')}</h2>${fromCache && list.length ? `<span class="hh-off">${t('Saved on this device')}</span>` : ''}</div>
-      ${window.TribeMeetings ? window.TribeMeetings.nextLine() : ''}${body}</section>`;
+      ${window.TribeMeetings && !window.TribeDashboard ? window.TribeMeetings.nextLine() : ''}${body}</section>`;
+    { const a = el.querySelector('#hh-all'); if (a) a.onclick = () => { showAll = true; drawMessages(); }; }
     el.querySelectorAll('[data-hh-open]').forEach(b => b.onclick = () => go(list[+b.dataset.hhOpen]));
     el.querySelectorAll('[data-hh-reply]').forEach(b => b.onclick = () => { const r = list[+b.dataset.hhReply]; openReply = openReply === r.channel ? '' : r.channel; drawMessages(); const f = el.querySelector('.hh-reply input'); if (f) f.focus(); });
     el.querySelectorAll('[data-hh-form]').forEach(f => f.onsubmit = e => { e.preventDefault(); reply(list[+f.dataset.hhForm], f.querySelector('input')); });
@@ -162,5 +169,11 @@
   C.on('status', () => { if (slots.m && slots.m.isConnected) refresh(true); });
   addEventListener('tribe-projects-loaded', () => { if (slots.p && slots.p.isConnected) { cards.clear(); drawPreviews(); } });
 
-  window.TribeHomeHub = { mount, refresh };
+  let dsig = '';
+  if (window.TribeDigest) window.TribeDigest.on(() => {
+    if (!slots.p || !slots.p.isConnected) return;
+    const G = window.TribeDigest, sig = [...projectsNow()].sort((a, b) => recent(b) - recent(a)).slice(0, 12).map(p => p.id + ':' + G.changes(p.id)).join('|');
+    if (sig === dsig) return; dsig = sig; clearTimeout(drawPreviews.t); drawPreviews.t = setTimeout(drawPreviews, 150);
+  });   // p15: what changed, and the order
+  window.TribeHomeHub = { mount, refresh, go };
 })();
