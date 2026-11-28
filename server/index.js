@@ -243,7 +243,8 @@ const ENDPOINT_LIMITS = [
   // [method or '*', /path after \/api\//, max per minute, bucket]
   ['GET', /^inspo\/search$/, 30, 'search-inspo'], ['POST', /^inspo\/link$/, 30, 'search-link'], ['GET', /^inspo\/freesound/, 30, 'search-sound'],
   ['GET', /^gifs\/search$/, 30, 'search-gifs'], ['GET', /^assets\/search$/, 40, 'search-assets'], ['GET', /^code\/search$/, 90, 'search-code'], ['GET', /^code\/list$/, 30, 'code-list'], ['DELETE', /^code\/file$/, 60, 'code-write'], ['PUT', /^code\/file$/, 120, 'code-write'],
-  ['GET', /^(chat|channels)\/[^/]+\/search$/, 90, 'search-chat'], ['GET', /^captures(\/ask)?$/, 60, 'search-captures'], ['GET', /^talent\/public$/, 30, 'talent-public'],
+  ['GET', /^(chat|channels)\/[^/]+\/search$/, 90, 'search-chat'], ['GET', /^msgsearch$/, 150, 'search-msgs'],   // p16: message search (typing in Ctrl K)
+  ['GET', /^captures(\/ask)?$/, 60, 'search-captures'], ['GET', /^talent\/public$/, 30, 'talent-public'],
   ['GET', /^thumb(\/|$)/, 60, 'thumb'], ['*', /^(export|flint\/proof\/save|flint\/blender|projects\/[^/]+\/site-config\/publish)(\/|$)/, 12, 'export'],
   ['POST', /^(ai\/(refine|extract|tags)|llm\/(ask|chat|stream)|askai|flint\/(ask|chat)|canvasai\/(ask|plan))(\/|$)/, 40, 'ai'],
   ['POST', /^(uploads|visuals|captures|media)(\/|$)/, 40, 'upload'], ['POST', /^invites?(\/|$)/, 20, 'invite'],
@@ -382,6 +383,7 @@ function sendTo(mid, msg) { const o = online.get(mid); if (o) for (const s of o.
 // ---------- chat ----------
 const channelOk = c => /^[a-z0-9][a-z0-9-]{0,31}$/.test(c);
 let chatHook = null;
+let msgIndex = null;   // p16: message search (server/msgsearch.js), kept fresh as messages come in
 let rituals = null;   // feat/work-company: /standup answers + ritual runs (server/rituals.js)
 let captureHook = null;   // feat/captures (server/captures.js onChat)   // the secretary hears @secretary (server/secretary.js)
 // The outbox (app/ui/tribe.js) gives each message a client id (cid): the app shows it at once, the echo replaces it, and a
@@ -395,6 +397,7 @@ function postChat(channel, by, text, extra) {
   const msg = { id: id(12), at: new Date().toISOString(), by, text, ...extra };   // extra: media, replyTo, fwd (chatx.js), cid (outbox)
   if (extra && extra.cid) { cidSeen.set(`${channel}:${by}:${extra.cid}`, msg); if (cidSeen.size > 2000) cidSeen.delete(cidSeen.keys().next().value); }
   store.appendJSONL(`chat/${channel}.jsonl`, msg);
+  if (msgIndex) try { msgIndex.added(channel, msg); } catch (e) { console.error(e); }   // p16
   if (!dms.deliver(channel, msg)) broadcast({ type: 'chat', channel, message: msg });   // DMs reach only their two members
   if (by !== 'tribecode' && !channel.startsWith('dm-')) pocket.chat(channel, by, text, chansOk() && chansOk().isCustom(channel) ? (chansOk().byId(channel) || {}).name : P.byChannel(channel) ? 'general' : channel);   // @mentions + plain messages -> notification hub (p14: per project / channel settings)
   if (chatHook) try { chatHook(channel, by, text, msg); } catch (e) { console.error(e); }
@@ -539,7 +542,7 @@ const dms = makeDm({ store, getMembers: () => members, sendTo, broadcast, bus, c
 places = require('./places')({ P, store: baseStore, getMembers: () => members, online, idleAll, canSeeChannel: canSeeCh, visible: canSeeMember, agentPlace });
 let flintChat = null, agentProf = null;   // feat/p15-agents-chat: @flint in chat (server/flintchat.js), agents' chat profiles (server/agentprof.js)
 let askai = null;   // server/askai.js (made below, once coord exists): @ai for people without their own Claude
-const chatx = makeChatx({ store, id, str, getMembers: () => members, postChat, dms, sendTo, broadcast, brain, docs, loadTasks: () => loadTasks(), commands: (c, mem, t) => handleCommands(c, mem, t), pubCmd: (c, mem, t) => askai && askai.command(c, mem, t), flint: (c, mem, t, msg) => !!flintChat && flintChat.onPost(c, mem, t, msg), ask: (c, mem, t) => askai && askai.ask(c, mem, t),
+const chatx = makeChatx({ onUpdate: (c, msg) => msgIndex && msgIndex.changed(c, msg), store, id, str, getMembers: () => members, postChat, dms, sendTo, broadcast, brain, docs, loadTasks: () => loadTasks(), commands: (c, mem, t) => handleCommands(c, mem, t), pubCmd: (c, mem, t) => askai && askai.command(c, mem, t), flint: (c, mem, t, msg) => !!flintChat && flintChat.onPost(c, mem, t, msg), ask: (c, mem, t) => askai && askai.ask(c, mem, t),
   approvals, board, createTask: o => createTask(o), bus, slug, project: () => P.current() || P.defaultId(), channelOf: () => P.channelOf(P.current() || P.defaultId()), inProject: (pid, fn) => P.inProject(pid, fn),
   channelProject: ch => (P.byChannel(ch) || {}).id || (chans && chans.projectOf(ch)) || null, canSeeProject: (mem, pid) => P.canSee(mem, pid),
   canModerate: (mem, msg, ch) => { const pid = (P.byChannel(ch) || {}).id || P.current(); const by = memberById(msg.by); return perms.can(mem, 'chat.moderate', pid) && (!by || perms.outranks(mem, by, pid)); },   // feat/roles
@@ -550,6 +553,7 @@ const groupStyle = require('./groupstyle')({ P, store: baseStore, perms, getMemb
 perms.setStyle(groupStyle); chatx.votes.hooks.decided = m => groupStyle.decided(m); chatx.votes.hooks.counting = () => groupStyle.counting(P.current() || P.defaultId());
 // feat/chat2: created channels, link previews (SSRF-safe fetch + picture proxy), GIF search (server/channels.js, embeds.js, gifs.js)
 const chans = require('./channels')({ store: baseStore, P, str, broadcast, getMembers: () => members });
+msgIndex = require('./msgsearch')({ store: baseStore, P, chans, dms, getMembers: () => members });   // p16: message search
 const hubInbox = require('./hubinbox')({ store: baseStore, P, chans, dms, nameOf, memberById });   // feat/p10-home: Home's Messages
 const embeds = require('./embeds')({ store: baseStore });
 const gifs = require('./gifs')({ store: baseStore, pstore: store, P, channels: chans });
@@ -1282,6 +1286,7 @@ async function apiInProject(req, res, url) {
   }
 
   if (a === 'dms') return dms.route(req, res, { m, me, send, fail });
+  if (a === 'msgsearch' && m === 'GET') return msgIndex.route(req, res, { url, me, send, fail });   // p16: message search
   if (a === 'keys') return dms.keysRoute(req, res, { m, me, b, url, readBody, send, fail });   // feat/p12-e2ee: device public keys
   if (a === 'chat' && b) {
     if (b === 'general') b = P.channelOf(P.current());   // #general is the current project's channel

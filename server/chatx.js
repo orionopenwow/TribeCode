@@ -21,7 +21,7 @@ const pad = n => String(n).padStart(2, '0');
 const localDay = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 const clip = (s, n) => { s = String(s || '').replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n - 1) + '…' : s; };
 
-module.exports = function chatx({ store, id, str, getMembers, postChat, dms, sendTo, broadcast, brain, docs, loadTasks, commands, ask = null, pubCmd = null,
+module.exports = function chatx({ onUpdate = null, store, id, str, getMembers, postChat, dms, sendTo, broadcast, brain, docs, loadTasks, commands, ask = null, pubCmd = null,
   approvals = null, board = null, createTask = null, bus = { notify() {} }, slug = s => String(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''),
   voters = () => getMembers().filter(m => m.role !== 'agent' && m.role !== 'spectator'), channelOf = () => 'general', project = () => null, inProject = (p, fn) => fn(), voteTick = true,
   channelProject = () => null, canSeeProject = () => false, flint = null,   // feat/p15-agents-chat: @flint in chat (server/flintchat.js)
@@ -49,6 +49,7 @@ module.exports = function chatx({ store, id, str, getMembers, postChat, dms, sen
     if (!out) return null;
     const tmp = path + '.' + process.pid + '.tmp'; fs.writeFileSync(tmp, lines.join('\n')); fs.renameSync(tmp, path);
     emit(ch, { type: 'chat-update', channel: ch, message: out });
+    if (onUpdate) try { onUpdate(ch, out); } catch (e) { console.error(e); }   // p16: message search follows edits and deletes
     return out;
   }
 
