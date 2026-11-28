@@ -382,7 +382,7 @@ module.exports = function coord({ designBrief = null, P, store, id, str, broadca
         run: wrap((a, me) => {
           if (a.done) { const h = finishHandoff(a.id, me); return text(`Done: ${h.title}.`); }
           const h = take(a.id, me);
-          if (h.ask) postChat('general', 'tribecode', `🤖 ${me.name} picked up ${h.fromName}'s request: **${h.title}**`);
+          if (h.ask) postChat('general', 'tribecode', `${me.name} picked up ${h.fromName}'s request: **${h.title}**`, { icon: 'agent' });
           return text({ took: h.id, title: h.title, from: h.fromName, context: h.context, next: h.ask ? `Do what ${h.fromName} asked, answer in chat with post_chat, then take_handoff id=${h.id} done=true.` : 'Continue the work, then request_review.' });
         }),
       },

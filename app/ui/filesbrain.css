@@ -110,6 +110,9 @@ button.fb-sw, button.fb-font { cursor: pointer; }
 .fb-dp-ref img, .fb-dp-ri { width: 40px; height: 30px; border-radius: 4px; object-fit: cover; display: grid; place-items: center; background: var(--surface-2); color: var(--faint); }
 .fb-dp-ref b { display: block; font: 600 13px var(--font); color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .fb-dp-ref small { font: 12px var(--font); color: var(--faint); }
+/* p16: the same picker inside the website designer and App Creator (both sit above the app) */
+#fb-dp-sheet { z-index: 80; }
+.wdz-files .fb-dp, .apc-files .fb-dp { margin: 4px 0 12px; padding: 10px 12px; border: 1px solid var(--edge); border-radius: var(--r-sm); background: var(--surface); }
 
 /* the chat card's "Saved to Files" line (captures.js) */
 .cap-files { display: inline-flex; align-items: center; gap: 6px; margin: 8px 0 0; padding: 0; border: 0; background: none; color: var(--live-ink, var(--accent-2)); font: 600 12px var(--font); cursor: pointer; }

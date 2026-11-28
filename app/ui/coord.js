@@ -149,7 +149,7 @@
     try {
       const { agents: list } = await C.api('/coord/agents');
       const working = list.filter(a => a.online).length;
-      box.innerHTML = list.length ? `<div class="ra-head"><span class="ra-t">🤖 AI helpers</span><span class="ra-n">${working ? `${working} working` : 'none working'}</span></div>
+      box.innerHTML = list.length ? `<div class="ra-head"><span class="ra-t">${(window.TribeIcons ? window.TribeIcons.svg('agent', 14) : '')}AI helpers</span><span class="ra-n">${working ? `${working} working` : 'none working'}</span></div>
         <div class="ra-key" aria-hidden="true"><i class="k-work"></i>Working<i class="k-review"></i>Reviewing<i class="k-ask"></i>Needs you</div>
         ${list.slice(0, 6).map(a => agentCard(a, true)).join('')}${list.length > 6 ? `<button class="linkish" data-ra-all>All ${list.length} AI helpers</button>` : ''}` : '';
       box.querySelectorAll('[data-agent], [data-ra-all]').forEach(r => r.onclick = () => open('agents'));

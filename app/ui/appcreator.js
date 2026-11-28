@@ -333,7 +333,7 @@
       <p class="apc-eyebrow">Spacing</p>${seg('density', [['compact', 'Compact'], ['regular', 'Regular'], ['roomy', 'Roomy']])}
       <p class="apc-eyebrow">Icons</p>${seg('icons', [['thin', 'Thin'], ['regular', 'Regular'], ['bold', 'Bold']])}
       <p class="apc-eyebrow">Motion</p>${seg('motion', [['calm', 'Calm'], ['standard', 'Standard'], ['snappy', 'Snappy']])}
-      ${st.pid ? `<p class="apc-eyebrow">Brand kit</p><div class="apc-row"><button class="btn" id="apc-brand-in">Use the brand kit</button><button class="btn" id="apc-brand-out">Save to brand kit</button></div>` : ''}${window.TribeAssetLib ? `<p class="apc-eyebrow">Library</p><div class="apc-row"><button class="btn" id="apc-lib">Colours from the library</button></div>` : ''}`;
+      ${st.pid ? `<p class="apc-eyebrow">Brand kit</p><div class="apc-row"><button class="btn" id="apc-brand-in">Use the brand kit</button><button class="btn" id="apc-brand-out">Save to brand kit</button></div>` : ''}${window.TribeAssetLib ? `<p class="apc-eyebrow">Library</p><div class="apc-row"><button class="btn" id="apc-lib">Colours from the library</button></div>` : ''}${st.pid ? '<div class="apc-files" id="apc-files" hidden></div>' : ''}`;
     pane.querySelectorAll('[data-pre]').forEach(b => b.onclick = () => apply({ op: 'preset', id: b.dataset.pre }));
     pane.querySelectorAll('[data-acc]').forEach(b => b.onclick = () => apply({ op: 'theme', set: { accent: b.dataset.acc } }));
     pane.querySelector('#apc-acc').onchange = e => apply({ op: 'theme', set: { accent: e.target.value } });
@@ -342,6 +342,16 @@
     const bi = pane.querySelector('#apc-brand-in'); if (bi) bi.onclick = brandIn;
     const lb = pane.querySelector('#apc-lib'); if (lb) lb.onclick = () => window.TribeAssetLib.open({ kind: 'palette', onPick: x => { if (x.kind !== 'palette') return true; const p = window.TribeAssetLib.palette(x.id); if (!p) return; const dark = (() => { const n = parseInt(p.colors.bg.slice(1), 16); return ((n >> 16 & 255) * 0.3 + (n >> 8 & 255) * 0.59 + (n & 255) * 0.11) < 100; })(); apply({ op: 'theme', set: { accent: p.colors.accent, mode: dark ? 'dark' : 'light' } }); } });
     const bo = pane.querySelector('#apc-brand-out'); if (bo) bo.onclick = brandOut;
+    const ff = pane.querySelector('#apc-files'); if (ff && window.TribeFilesBrain && window.TribeFilesBrain.creatorPicker) window.TribeFilesBrain.creatorPicker(ff, { apply: fromFiles });   // p16: "From Files", as in Design Studio
+  }
+  // p16: what the person picked in Files: the first colour becomes the accent, a known font the type (one undoable
+  // edit); references go to Flint's box so the person can say what to take from them
+  function fromFiles(p) {
+    const set = {}, col = p.cols.find(h => /^#[0-9a-f]{6}$/i.test(h)), font = p.fonts.find(f => FONT_OF[f]);
+    if (col) set.accent = col; if (font) set.font = FONT_OF[font];
+    if (Object.keys(set).length) { apply({ op: 'theme', set }); note(`${tr('From Files')}: ${[col && tr('the accent colour'), font].filter(Boolean).join(', ')}.`); }
+    if (p.refs.length) { const t = `${tr('Make it feel like')} ${p.refs.map(r => r.title + (r.site ? ` (${r.site})` : '')).join('; ')}`, i = root && root.querySelector('#apc-ask-in'); if (i) { i.value = t; i.focus(); } else note(t); }
+    else if (!Object.keys(set).length) note(tr('Those fonts are not in the designer yet. Pick one under Fonts.'));
   }
   // the brand kit the website designer and the canvas share (GET|PUT /api/projects/:id/brand)
   const FONT_OF = { 'Inter': 'clean', 'Outfit': 'friendly', 'Bricolage Grotesque': 'bold', 'Space Grotesk': 'tech', 'Fraunces': 'editorial', 'DM Serif Display': 'elegant', 'Instrument Serif': 'classic', 'JetBrains Mono': 'mono', 'Silkscreen': 'pixel' };

@@ -381,7 +381,7 @@
         wrap(c, e.text, b.w - 28).forEach((l, i) => c.fillText(l, b.x + 14, b.y + 18 + i * s * 1.35));
         c.restore();
       }
-      if (e.agent) { c.font = `600 11px ${FONT}`; c.fillStyle = 'rgba(18,21,26,0.55)'; c.textBaseline = 'bottom'; c.fillText('🤖 agent', b.x + 14, b.y + b.h - 8); }
+      if (e.agent) { c.font = `600 11px ${FONT}`; c.fillStyle = 'rgba(18,21,26,0.55)'; c.textBaseline = 'bottom'; c.fillText('AI helper', b.x + 14, b.y + b.h - 8); }
     } else if (e.t === 'image') {
       const b = box(e), im = imgFor(e.src);
       if (im.complete && im.naturalWidth && !im.failed) c.drawImage(im, b.x, b.y, b.w, b.h);

@@ -518,7 +518,7 @@
     return host ? '🔒 Nothing you type here leaves it.' : '🔒 What you type stays in this tribe.';
   };
   // Early on Flint keeps it simple: a short hello and the next setup steps as nudges. He shows more as the tribe grows.
-  const NUDGE = { vision: ['✨ Say what you’re making', 'vision'], task: ['📝 Add a first task', 'newtask'], agent: ['🤖 Connect my AI', 'claude'], repo: ['🌿 Create the code repository', 'repo'] };   // feat/setup-flow: the four setup steps
+  const NUDGE = { vision: ['Say what you’re making', 'vision'], task: ['Add a first task', 'newtask'], agent: ['Connect my AI', 'claude'], repo: ['Create the code repository', 'repo'] };   // feat/setup-flow: the four setup steps
   function emptyHtml() {
     const G = window.TribeFlintGreet; if (G && G.on()) return `<div class="fl-empty">${G.html('thread')}</div>`;   // p15: Flint says hello (flintgreet.js)
     const S = window.TribeStage, lv = S ? S.level() : 'going', st = S ? S.steps() : null;

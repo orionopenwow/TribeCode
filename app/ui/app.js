@@ -184,8 +184,8 @@
     const shown = list.filter(m => m.role !== 'agent');   // agents have their own list below (coord.js #room-agents)
     const roomRow = m => `
       <div class="person ${m.online ? 'on' : ''} ${m.role === 'agent' ? 'agent' : ''}" data-follow="${esc(m.id)}" title="${m.online && m.id !== meId && m.role !== 'agent' ? 'Click to follow ' + esc(m.name) : ''}">
-      <div class="avatar" style="background:${m.role === 'agent' ? 'var(--surface-3)' : esc(m.color)};color:${ink(m.color)}">${m.role === 'agent' ? '🤖' : esc(initials(m.name))}<span class="st"></span></div>
-      <div><span>${esc(m.name)}${meId === m.id ? ' <span class="faint">(you)</span>' : ''}${(C.state().huddle || []).some(h => h.id === m.id) ? ' <span title="In the huddle">🎙️</span>' : ''}${window.TribeRoles ? window.TribeRoles.badge(m, { quiet: true }) : m.role === 'host' ? ' <span class="rm-pill">host</span>' : ''}</span><div class="what">${m.online ? (window.TribeProjects ? window.TribeProjects.whereLabel(m) : '') + esc(m.where || 'Home') : m.role === 'agent' ? 'idle' : 'offline'}</div></div></div>`;   // online: the avatar's dot; host: a small pill
+      <div class="avatar" style="background:${m.role === 'agent' ? 'var(--surface-3)' : esc(m.color)};color:${ink(m.color)}">${m.role === 'agent' ? (window.TribeIcons ? window.TribeIcons.svg('agent', 15) : '') : esc(initials(m.name))}<span class="st"></span></div>
+      <div><span>${esc(m.name)}${meId === m.id ? ' <span class="faint">(you)</span>' : ''}${(C.state().huddle || []).some(h => h.id === m.id) ? ` <span title="In the huddle" class="rm-mic">${window.TribeIcons ? window.TribeIcons.svg('mic', 12) : ''}</span>` : ''}${window.TribeRoles ? window.TribeRoles.badge(m, { quiet: true }) : m.role === 'host' ? ' <span class="rm-pill">host</span>' : ''}</span><div class="what">${m.online ? (window.TribeProjects ? window.TribeProjects.whereLabel(m) : '') + esc(m.where || 'Home') : m.role === 'agent' ? 'idle' : 'offline'}</div></div></div>`;   // online: the avatar's dot; host: a small pill
     $('#room-list').innerHTML = window.TribeProfiles ? window.TribeProfiles.grouped(shown, roomRow)   // feat/profiles: grouped by presence (Online / Idle / Do not disturb / Offline)
       : shown.slice().sort((a, b) => b.online - a.online || (a.role === 'agent') - (b.role === 'agent')).map(roomRow).join('');
     $('#room-list').querySelectorAll('[data-follow]').forEach(el => el.onclick = () => follow(el.dataset.follow));
@@ -256,7 +256,7 @@
   function chatHtml(m) {
     const sys = m.by === 'tribecode', when = new Date(m.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
     if (window.TribeChatX) window.TribeChatX.seen(m, 'general');   // chatx.js upgrades it (replies, reactions, voice notes…)
-    return `<div class="msg ${sys ? 'sys' : ''}" data-id="${esc(m.id || '')}"><div class="avatar" style="background:${sys ? 'var(--surface-3)' : esc(colorOf(m.by))};color:${sys ? 'var(--accent-2)' : ink(colorOf(m.by))}">${sys ? '🔥' : esc(initials(nameOf(m.by)))}</div>
+    return `<div class="msg ${sys ? 'sys' : ''}" data-id="${esc(m.id || '')}"><div class="avatar" style="background:${sys ? 'var(--surface-3)' : esc(colorOf(m.by))};color:${sys ? 'var(--accent-2)' : ink(colorOf(m.by))}">${sys ? (window.TribeIcons ? window.TribeIcons.svg('flame', 15) : '') : esc(initials(nameOf(m.by)))}</div>
       <div><b>${esc(nameOf(m.by))}</b><time>${when}</time><p>${md(m.text)}</p></div></div>`;
   }
   // Chat sticks to the newest message unless you've scrolled up to read history.

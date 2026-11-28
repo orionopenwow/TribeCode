@@ -68,6 +68,7 @@
     if (loading) return loading;
     loading = (async () => {
       try { data = await C.api('/hub'); } catch (e) { if (!quiet) data = data || { error: e.message }; }
+      if (data && data.insightsApi && insights.src !== 'api' && !insights.loading) setTimeout(() => loadInsights(true), 0);   // p16: the dashboard draws before /api/hub answers
       loading = null;
       if (document.body.dataset.view === 'hub') render();
       panel();

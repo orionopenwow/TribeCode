@@ -279,6 +279,7 @@
     const sel = (k, list, label) => list.length ? `<label class="cs-f"><span>${label}</span><select data-dev="${k}"><option value="">Default</option>${list.map((x, i) => `<option value="${esc(x.deviceId)}"${(localStorage.getItem('tribecode.call.' + k) || '').includes(x.deviceId) && x.deviceId ? ' selected' : ''}>${esc(x.label || `${label} ${i + 1}`)}</option>`).join('')}</select></label>` : '';
     pop.innerHTML = `<div class="cs-pm">
       ${!H().canShare() ? '<p class="cs-pm-note">Screen sharing isn\'t available on this phone. You can still watch when someone shares from a computer.</p>' : ''}
+      ${isPhone() ? `<div class="cs-pm-ovf">${['hand', 'react', 'notes', 'people'].map(k => { const b = r.querySelector(`.cs-bar [data-c="${k}"]`); return b ? `<button role="menuitem" data-c="${k}" class="cs-pm-i${b.classList.contains('on') ? ' on' : ''}">${b.innerHTML}</button>` : ''; }).join('')}</div>` : ''}
       <button role="menuitem" data-c="deaf">${me.deaf ? 'Undeafen (hear everyone)' : 'Deafen (mute everyone for me)'}</button>
       <button role="menuitem" data-c="ptt">${me.ptt ? 'Turn off push to talk' : 'Push to talk (hold Space)'}</button>
       <button role="menuitem" data-c="rec">${rec ? 'Stop recording' : 'Record the call (everyone is told)'}</button>

@@ -824,12 +824,24 @@ html[data-dev=phone] .ehide-phone,html[data-dev=tablet] .ehide-tablet,html[data-
       <label class="wdz-f"><span>Language</span><select class="input" data-seo="lang">${[['en', 'English'], ['es', 'Español'], ['pt', 'Português'], ['fr', 'Français'], ['de', 'Deutsch'], ['it', 'Italiano'], ['nl', 'Nederlands'], ['ja', '日本語'], ['zh', '中文'], ['ko', '한국어']].map(([k, l]) => `<option value="${k}"${seo.lang === k ? ' selected' : ''}>${l}</option>`).join('')}</select></label>
       <label class="wdz-f"><span>Fonts</span><select class="input" data-site="fonts">${cur ? '' : '<option value="">The template’s own</option>'}${Object.entries(FP).map(([k, f]) => `<option value="${k}"${k === cur ? ' selected' : ''}>${esc(f.name)} · ${esc(f.display)}</option>`).join('')}</select></label>
       <p class="wdz-f"><span>Spacing between sections</span></p><p class="wdz-row" role="group" aria-label="Spacing">${['compact', 'normal', 'roomy'].map(k => `<button type="button" class="btn sm" data-site="space" data-val="${k}" aria-pressed="${(c.theme.space || 'normal') === k}">${k}</button>`).join('')}</p>
+      <div class="wdz-files" id="wdz-files" hidden></div>
       <p class="wdz-row"><button type="button" class="btn sm" data-site="fill">Fill from the project</button><button type="button" class="btn sm ghost" data-site="importhtml" data-import="1">Import HTML…</button></p>
       ${c.credit ? `<p class="wdz-hint">Design credit (${esc(c.credit.license)}): “${esc(c.credit.text)}” is shown in the footer of every export, as its license asks.</p>` : ''}
       <p class="wdz-hint">No analytics or trackers are added to your site.</p>`;
     box.querySelectorAll('[data-seo]').forEach(i => i.addEventListener('change', () => { const k = i.dataset.seo; commit(k === 'name' ? { ...st.cfg, name: i.value.trim() || st.cfg.name } : S().setSeo(st.cfg, { [k]: i.value.trim() })); }));
     const fs = box.querySelector('[data-site="fonts"]'); fs.addEventListener('change', () => fs.value && commit(S().setFonts(st.cfg, fs.value)));
     if (SP()) SP().wire(box, spApi);
+    if (st.pid && window.TribeFilesBrain && window.TribeFilesBrain.creatorPicker) window.TribeFilesBrain.creatorPicker(box.querySelector('#wdz-files'), { apply: fromFiles });   // p16: "From Files", as in Design Studio
+  }
+  // p16: what the person picked in Files: the first colour becomes the accent, a font the site knows becomes the
+  // headings' font (one undoable edit), and references go to Flint's box so they can say what to take from them
+  function fromFiles(p, text) {
+    let c = st.cfg; const done = [];
+    const col = p.cols.find(h => /^#[0-9a-f]{6}$/i.test(h)); if (col) { c = S().setColor(c, col); done.push(tr('the accent colour')); }
+    const font = p.fonts.find(f => S().FONT[f]); if (font) { c = S().setFonts(c, font); done.push(font); }
+    if (done.length) { commit(c); say(`${tr('From Files')}: ${done.join(', ')}.`); }
+    if (p.refs.length) { flintDock(true); if (fui) fui.fill(`${tr('Make it feel like')} ${p.refs.map(r => r.title + (r.site ? ` (${r.site})` : '')).join('; ')}`); }
+    else if (!done.length) say(tr('Those fonts are not in the designer yet. Pick one under Fonts.'));
   }
   let picFor = null;
   async function siteAction(el) {

@@ -8,7 +8,7 @@
 //   The design flow's "From Files" picker (references, colours, fonts, pictures; "Use what Files knows").
 // Page text is shown as plain text only (escaped); nothing from a saved page runs here.
 //   window.TribeFilesBrain = { attach(o), cats(), items(), lead(cat), noCount(cat), open(it), act(k, it, a, arg), go(section),
-//     openItem(id), add(url|note), designPicker(el, textarea), optedIn(), knows(), flint(text), useInDesign(items) }
+//     openItem(id), add(url|note), designPicker(el, textarea), creatorPicker(el, { apply }), optedIn(), knows(), flint(text), useInDesign(items) }
 (function () {
   'use strict';
   const C = window.TribeClient;
@@ -284,40 +284,64 @@
     else toast('Design Studio did not load. Reload the app.');
   }
   const lineFor = it => `${it.title}${it.site ? ` (${it.site})` : ''}`;
-  async function designPicker(el, ta) {
-    if (!el || !C.connected || !C.connected() || !pid()) return;
-    let d; try { d = await C.api('/brain/design'); } catch { return; }
+  // the "From Files" sheet: references, colours, fonts; onOk({ refs, cols, fonts }) (shared by Design Studio and, p16,
+  // the website designer and App Creator, so there is one way to pull what Files knows into a design)
+  function pickSheet(d, onOk, okLabel) {
+    const m = document.createElement('div'); m.className = 'modal fb-modal'; m.id = 'fb-dp-sheet'; m.setAttribute('role', 'dialog'); m.setAttribute('aria-label', 'From Files');
+    m.innerHTML = `<div class="modal-card fb-dp-card"><div class="sec-head"><span class="eyebrow">From Files</span><h2>Pick what to start from</h2></div>
+      ${d.brief ? `<p class="fb-dp-brief">${esc(d.brief)}</p>` : ''}
+      ${d.references.length ? `<span class="eyebrow">References</span><div class="fb-dp-refs">${d.references.map((r, i) => `<label class="fb-dp-ref">${r.thumb ? `<img alt="" loading="lazy" src="${esc(thumbUrl(r.id))}">` : `<span class="fb-dp-ri">${ico('link', 16)}</span>`}<span><b>${esc(r.title)}</b><small>${esc(r.site || '')}</small></span><input type="checkbox" data-ref="${i}"></label>`).join('')}</div>` : ''}
+      ${d.colors.length ? `<span class="eyebrow">Colours</span><div class="fb-look">${d.colors.map(c => `<button type="button" class="fb-sw" data-col="${esc(c.hex)}" title="From ${esc(c.from)}"><i style="background:${/^#[0-9a-f]{6}$/i.test(c.hex) ? c.hex : 'transparent'}"></i>${esc(c.hex)}</button>`).join('')}</div>` : ''}
+      ${d.fonts.length ? `<span class="eyebrow">Fonts</span><div class="fb-look">${d.fonts.map(f => `<button type="button" class="fb-font" data-font="${esc(f.name)}" title="From ${esc(f.from)}">${esc(f.name)}</button>`).join('')}</div>` : ''}
+      <div class="fb-row"><button class="btn primary" type="button" id="fb-dp-ok">${esc(okLabel || 'Add to the description')}</button><button class="btn ghost" type="button" id="fb-dp-x">Cancel</button></div></div>`;
+    document.body.appendChild(m);
+    const back = document.activeElement;
+    const close = () => { m.remove(); if (back && back.isConnected) try { back.focus({ preventScroll: true }); } catch {} };
+    m.addEventListener('click', e => { if (e.target === m) close(); });
+    m.addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); close(); } });
+    m.querySelectorAll('[data-col],[data-font]').forEach(b => b.onclick = () => { b.classList.toggle('on'); b.setAttribute('aria-pressed', String(b.classList.contains('on'))); });
+    m.querySelector('#fb-dp-x').onclick = close;
+    m.querySelector('#fb-dp-ok').onclick = () => {
+      const refs = [...m.querySelectorAll('[data-ref]:checked')].map(i => d.references[+i.dataset.ref]), cols = [...m.querySelectorAll('[data-col].on')].map(b => b.dataset.col), fonts = [...m.querySelectorAll('[data-font].on')].map(b => b.dataset.font);
+      close(); onOk({ refs, cols, fonts });
+    };
+    const f = m.querySelector('input,button'); if (f) f.focus();
+  }
+  const pickText = p => [p.cols.length && `Colours ${p.cols.join(', ')}`, p.fonts.length && `fonts ${p.fonts.join(' and ')}`, p.refs.length && `in the spirit of ${p.refs.map(lineFor).join('; ')}`].filter(Boolean).join('; ');
+  async function designData() {
+    if (!C || !C.connected || !C.connected() || !pid()) return null;
+    let d; try { d = await C.api('/brain/design'); } catch { return null; }
     await load();
-    if (!d || !d.count) { el.innerHTML = ''; return; }
+    if (!d || !d.count) return null;
     for (const k of ['references', 'colors', 'fonts']) if (!Array.isArray(d[k])) d[k] = [];
+    return d;
+  }
+  // the compact row: "Use what Files knows" + "From Files" + what it has; o.pick(p) gets the picks, o.ok names the button
+  function pickerRow(el, d, o) {
     const on = ls.get(OPT, '1') === '1';
     el.innerHTML = `<div class="fb-dp"><label class="fb-dp-tg"><input type="checkbox" id="fb-dp-use" ${on ? 'checked' : ''}><span>Use what Files knows</span></label>
-      <button type="button" class="btn sm" id="fb-dp-open">${ico('link', 14)}From Files</button><small class="faint" id="fb-dp-n">${picks.length ? `${picks.length} picked` : `${d.references.length} link${d.references.length === 1 ? '' : 's'}, ${d.colors.length} colour${d.colors.length === 1 ? '' : 's'}`}</small></div>`;
+      <button type="button" class="btn sm" id="fb-dp-open">${ico('link', 14)}From Files</button><small class="faint" id="fb-dp-n">${o.n || `${d.references.length} link${d.references.length === 1 ? '' : 's'}, ${d.colors.length} colour${d.colors.length === 1 ? '' : 's'}`}</small></div>`;
     el.querySelector('#fb-dp-use').onchange = e => ls.set(OPT, e.target.checked ? '1' : '0');
+    el.querySelector('#fb-dp-open').onclick = () => pickSheet(d, o.pick, o.ok);
+  }
+  async function designPicker(el, ta) {
+    if (!el) return;
+    const d = await designData();
+    if (!d) { el.innerHTML = ''; return; }
     const put = s => { if (!ta) return; ta.value = (ta.value.trim() ? ta.value.trim() + '\n' : '') + s; ta.dispatchEvent(new Event('input', { bubbles: true })); };
+    const n = picks.length ? `${picks.length} picked` : '';
     if (picks.length && ta && !ta.dataset.fbPut) { ta.dataset.fbPut = '1'; put(`In the spirit of: ${picks.map(lineFor).join('; ')}`); picks = []; }
-    el.querySelector('#fb-dp-open').onclick = () => {
-      const m = document.createElement('div'); m.className = 'modal fb-modal'; m.id = 'fb-dp-sheet'; m.setAttribute('role', 'dialog'); m.setAttribute('aria-label', 'From Files');
-      m.innerHTML = `<div class="modal-card fb-dp-card"><div class="sec-head"><span class="eyebrow">From Files</span><h2>Pick what to start from</h2></div>
-        ${d.brief ? `<p class="fb-dp-brief">${esc(d.brief)}</p>` : ''}
-        ${d.references.length ? `<span class="eyebrow">References</span><div class="fb-dp-refs">${d.references.map((r, i) => `<label class="fb-dp-ref">${r.thumb ? `<img alt="" loading="lazy" src="${esc(thumbUrl(r.id))}">` : `<span class="fb-dp-ri">${ico('link', 16)}</span>`}<span><b>${esc(r.title)}</b><small>${esc(r.site || '')}</small></span><input type="checkbox" data-ref="${i}"></label>`).join('')}</div>` : ''}
-        ${d.colors.length ? `<span class="eyebrow">Colours</span><div class="fb-look">${d.colors.map(c => `<button type="button" class="fb-sw" data-col="${esc(c.hex)}" title="From ${esc(c.from)}"><i style="background:${/^#[0-9a-f]{6}$/i.test(c.hex) ? c.hex : 'transparent'}"></i>${esc(c.hex)}</button>`).join('')}</div>` : ''}
-        ${d.fonts.length ? `<span class="eyebrow">Fonts</span><div class="fb-look">${d.fonts.map(f => `<button type="button" class="fb-font" data-font="${esc(f.name)}" title="From ${esc(f.from)}">${esc(f.name)}</button>`).join('')}</div>` : ''}
-        <div class="fb-row"><button class="btn primary" type="button" id="fb-dp-ok">Add to the description</button><button class="btn ghost" type="button" id="fb-dp-x">Cancel</button></div></div>`;
-      document.body.appendChild(m);
-      const close = () => m.remove();
-      m.addEventListener('click', e => { if (e.target === m) close(); });
-      m.addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); close(); } });
-      m.querySelectorAll('[data-col],[data-font]').forEach(b => b.onclick = () => { b.classList.toggle('on'); b.setAttribute('aria-pressed', String(b.classList.contains('on'))); });
-      m.querySelector('#fb-dp-x').onclick = close;
-      m.querySelector('#fb-dp-ok').onclick = () => {
-        const refs = [...m.querySelectorAll('[data-ref]:checked')].map(i => d.references[+i.dataset.ref]), cols = [...m.querySelectorAll('[data-col].on')].map(b => b.dataset.col), fs = [...m.querySelectorAll('[data-font].on')].map(b => b.dataset.font);
-        const parts = [cols.length && `Colours ${cols.join(', ')}`, fs.length && `fonts ${fs.join(' and ')}`, refs.length && `in the spirit of ${refs.map(lineFor).join('; ')}`].filter(Boolean);
-        if (parts.length) put(parts.join('; ') + '.');
-        close();
-      };
-      const f = m.querySelector('input,button'); if (f) f.focus();
-    };
+    pickerRow(el, d, { n, pick: p => { const t = pickText(p); if (t) put(t + '.'); } });
+  }
+  // p16: the same picker inside the website designer and App Creator. o.apply(picks, text) makes the edits (colours and
+  // fonts at once, undoable; references go to Flint's box); nothing shows while Files knows nothing yet.
+  async function creatorPicker(el, o) {
+    if (!el) return false;
+    const d = await designData();
+    if (!d || !el.isConnected) { el.innerHTML = ''; el.hidden = true; return false; }
+    el.hidden = false;
+    pickerRow(el, d, { ok: 'Use these', pick: p => { if (p.refs.length || p.cols.length || p.fonts.length) o.apply(p, pickText(p)); } });
+    return true;
   }
 
   // ---------- one way in: Files (Ctrl K jumps here) ----------
@@ -363,5 +387,5 @@
   // live: a new link or note anywhere in the project refreshes the hero
   if (C && C.on) C.on('ws', m => { if (!m || (m.type !== 'brain' && m.type !== 'capture') || m.dm) return; if (m.project && m.project !== pid()) return; if (st.slot && st.slot.isConnected) { clearTimeout(st.wt); st.wt = setTimeout(reload, 600); } else st.at = 0; });
 
-  window.TribeFilesBrain = { attach, cats, items, lead, noCount, wire, open, act, go, openItem, add, submit, queryOf, noteSheet, designPicker, optedIn, knows, flint, useInDesign, reload, state: () => st };
+  window.TribeFilesBrain = { attach, cats, items, lead, noCount, wire, open, act, go, openItem, add, submit, queryOf, noteSheet, designPicker, creatorPicker, pickText, optedIn, knows, flint, useInDesign, reload, state: () => st };
 })();

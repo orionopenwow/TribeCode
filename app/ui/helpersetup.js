@@ -30,13 +30,13 @@
     return `<section class="hs-card" id="helper-setup" aria-label="Set up your helpers">
       <div class="hs-head"><span class="eyebrow mono">Your helpers · ${n} of 3</span></div>
       <ol class="hs-steps">
-        ${step('flint', s.flint, '🔥', 'Meet Flint', `<p>Flint is TribeCode's built-in guide. He shows you around, writes docs, sheets and slides, plans tasks and answers questions about your project. Ask him anything in the box at the bottom.</p><div class="hs-acts"><button class="btn sm primary" data-hs-do="flint">Got it</button></div>`)}
-        ${step('brain', s.brain, '🧠', 'Give Flint an AI', `<p>Without one, Flint answers with simple rules. Pick where his AI runs:</p>
+        ${step('flint', s.flint, (window.TribeIcons ? window.TribeIcons.svg('flame', 16) : ''), 'Meet Flint', `<p>Flint is TribeCode's built-in guide. He shows you around, writes docs, sheets and slides, plans tasks and answers questions about your project. Ask him anything in the box at the bottom.</p><div class="hs-acts"><button class="btn sm primary" data-hs-do="flint">Got it</button></div>`)}
+        ${step('brain', s.brain, (window.TribeIcons ? window.TribeIcons.svg('bolt', 16) : ''), 'Give Flint an AI', `<p>Without one, Flint answers with simple rules. Pick where his AI runs:</p>
           <div class="hs-opts"><button class="hs-opt" data-hs-brain="browser"><b>Built in</b><small>Free, runs in this browser. A one-time download.</small></button>
           <button class="hs-opt" data-hs-brain="local"><b>On this computer</b><small>Uses Ollama if you have it.</small></button>
           <button class="hs-opt" data-hs-brain="cloud"><b>Cloud AI</b><small>Your own key (Anthropic, OpenAI, Google…).</small></button></div>
           <div class="hs-acts"><button class="linkish" data-hs-do="brain">Keep simple rules for now</button></div>`)}
-        ${step('ai', s.ai, '🤖', 'Bring your own AI', `<p>Connect Claude Code, Codex, Cursor or Gemini. Your AI joins the tribe, takes tasks and builds with everyone.</p><div class="hs-acts"><button class="btn sm primary" data-hs-connect>Connect my AI</button><button class="linkish" data-hs-do="ai">Later</button></div>`)}
+        ${step('ai', s.ai, (window.TribeIcons ? window.TribeIcons.svg('agent', 16) : ''), 'Bring your own AI', `<p>Connect Claude Code, Codex, Cursor or Gemini. Your AI joins the tribe, takes tasks and builds with everyone.</p><div class="hs-acts"><button class="btn sm primary" data-hs-connect>Connect my AI</button><button class="linkish" data-hs-do="ai">Later</button></div>`)}
       </ol></section>`;
   }
   function mark(k) { const s = get(); s[k] = true; put(s); render(); }

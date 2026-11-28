@@ -57,3 +57,6 @@
 .sh-pulse span { font-size: 13px; color: var(--muted); line-height: 1.4; }
 .sh-pulse span.wait, .sh-pulse span.ship { color: var(--text); }
 @media (max-width: 820px) { .sh-commit { grid-template-columns: 22px 1fr; } .sh-commit .faint { grid-column: 2; } .sh-act .btn { flex: 1; } .sh-bar { flex-basis: 90px; } }
+
+/* p16: stroke icons instead of emoji */
+.sh-i { vertical-align: -2px; color: var(--muted); }

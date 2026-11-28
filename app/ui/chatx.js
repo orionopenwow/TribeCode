@@ -151,7 +151,7 @@
     const sys = m.by === 'tribecode', brain = m.by === 'brain', flint = m.by === 'flint', agent = isAgent(m.by), ai = (agent || flint) && !!AP(), mine = !sys && !!me() && m.by === me();
     const when = new Date(m.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
     const md = t => (window.TribeMD ? window.TribeMD.inline(t).replace(/\n/g, '<br>') : esc(t));
-    const av = sys ? `<div class="avatar" style="background:var(--surface-3);color:var(--accent-2)">🔥</div>`
+    const av = sys ? `<div class="avatar" style="background:var(--surface-3);color:var(--accent-2)">${window.TribeIcons ? window.TribeIcons.svg('flame', 15) : ''}</div>`
       : brain ? `<div class="avatar av-brain">${icon('i-brain')}</div>`
       : ai ? AP().avatar(m.by)
       : agent ? `<div class="avatar av-agent">${icon('i-sparkle')}</div>`
@@ -159,7 +159,7 @@
     const meta = `<span class="mt">${m.edited && !m.deleted ? '<span class="edited">edited</span>' : ''}<time datetime="${esc(m.at)}">${when}</time>${mine ? `<span class="tk">${TICK1}</span>` : ''}</span>`;
     let body = '';
     const rich = !sys && !m.deleted && !m.media && !m.enc && R() ? R().parts(m, ch) : null;   // no link previews for private words (a preview would ask the server)
-    if (sys) body = `<p title="${esc(when)}">${md(m.text || '')}</p>` + (m.capture && window.TribeCaptures ? window.TribeCaptures.card(m.capture, ch) : '') + (m.meeting && window.TribeMeetings ? window.TribeMeetings.card(m.meeting, ch) : '');   // p14: the meeting card (meetings.js)   // feat/captures: the capture card
+    if (sys) body = `<p title="${esc(when)}">${m.icon && /^[a-z-]{2,20}$/.test(m.icon) && window.TribeIcons ? window.TribeIcons.svg(m.icon, 13, 'sys-i') : ''}${md(m.text || '')}</p>` + (m.capture && window.TribeCaptures ? window.TribeCaptures.card(m.capture, ch) : '') + (m.meeting && window.TribeMeetings ? window.TribeMeetings.card(m.meeting, ch) : '');   // p14: the meeting card (meetings.js)   // feat/captures: the capture card
     else if (m._locked) body = `<p class="pv-locked">${window.TribeIcons ? window.TribeIcons.svg('lock', 13, 'pv-i') : ''}${esc(m._locked)}${META}</p>`;
     else if (m.deleted) body = `<p class="gone">${m.removedBy ? 'removed by a moderator' : 'message deleted'}${META}</p>`;
     else {
