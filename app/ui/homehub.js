@@ -85,6 +85,7 @@
     if (!('IntersectionObserver' in window)) { nodes.slice(0, 6).forEach(load); return; }
     io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { io.unobserve(e.target); load(e.target); } }), { rootMargin: '1200px' });   // p15: the cards sit below Right now, Today and Messages
     nodes.forEach(n => io.observe(n));
+    clearTimeout(lazyCards.t); lazyCards.t = setTimeout(() => el.querySelectorAll('.hh-card').forEach(n => { if (n.querySelector('.hh-pic-load') && n.isConnected) { n.__hh = 0; load(n); } }), 1500);   // p15: a card the observer missed (redrawn mid-load, or far down the page) still loads
   }
 
   // ---------- messages ----------

@@ -128,12 +128,12 @@
         ${idCard(on, tribe, pj, live, sub)}
         ${hubOn && window.TribeDashboard ? '<div class="dash-root" id="dash-root"></div>' : ''}<!-- p15: Right now · While you were away · Today (dashboard.js) -->
         ${hubOn ? '' : '<div id="hub-finv-slot"></div>'}<!-- p13: invites from friends, Join / Not now (friendinvite.js) -->
-        ${hubOn ? '<div class="hh-stack"><div id="hub-msgs-slot"></div><div id="hub-prev-slot"></div></div>' : '<div id="hub-band-slot"></div>'}<!-- feat/p10-home: in a tribe, your messages and every project's preview; else the band (dashband.js) -->
+        ${hubOn ? `<div class="hh-stack"><div id="hub-msgs-slot"></div><div id="hub-prev-slot"></div>${isPhone() && on && pj.length && window.TribeDashboard ? phoneProjects(pj) : ''}</div>` : '<div id="hub-band-slot"></div>'}<!-- p15: phones: your projects as rows right after Messages (the swipe strip steps aside) --><!-- feat/p10-home: in a tribe, your messages and every project's preview; else the band (dashband.js) -->
         ${hubOn && window.TribeDashboard ? '<div class="dash-more" id="dash-more"></div>' : ''}${hubOn ? '<div id="hub-finv-slot"></div>' : ''}<!-- p15: Your AI helpers · Friends, then invites -->
         ${hubOn ? "" : gsHero(on)}
-        <div id="hub-flint-slot"></div>
-        ${isPhone() && on && pj.length ? phoneProjects(pj) : ''}
-        <div class="hub-two hub-bottom">${notesSec(on)}${activitySec(on)}</div>
+        ${hubOn ? '' : '<div id="hub-flint-slot"></div>'}<!-- p15: on the dashboard, Flint lives in the right panel -->
+        ${isPhone() && on && pj.length && !(hubOn && window.TribeDashboard) ? phoneProjects(pj) : ''}
+        ${hubOn && window.TribeDashboard ? '' : `<div class="hub-two hub-bottom">${notesSec(on)}${activitySec(on)}</div>`}<!-- p15: Messages and Right now cover these on the dashboard -->
         ${isPhone() ? sec('AI insights', 'Worth a look', `<div class="ai-cards" id="hub-ins-phone">${insightCards()}</div>`, 'id="hub-insights"') : ''}
         <footer class="hub-foot" id="hub-foot"><button type="button" class="linkish" id="hub-site">${ico('i-net', 13)}TribeCode website</button></footer>
       </div>`;
@@ -142,7 +142,7 @@
       if (hubOn && window.TribeHomeHub) window.TribeHomeHub.mount(el.querySelector('#hub-prev-slot'), el.querySelector('#hub-msgs-slot'));
       if (hubOn && window.TribeDashboard) { window.TribeDashboard.mount(el.querySelector('#dash-root')); window.TribeDashboard.mountMore(el.querySelector('#dash-more')); }   // p15: your dashboard
       else if (window.TribeDashBand && !blankPj()) window.TribeDashBand.mountHome(el.querySelector('#hub-band-slot'));   // a blank first project: the sentence below is the one start
-      if (window.TribeFlint && window.TribeFlint.mountDashboard) window.TribeFlint.mountDashboard(el.querySelector('#hub-flint-slot'));
+      if (window.TribeFlint && window.TribeFlint.mountDashboard && el.querySelector('#hub-flint-slot')) window.TribeFlint.mountDashboard(el.querySelector('#hub-flint-slot'));
       if (window.TribeFriendInvite && C.hasToken()) window.TribeFriendInvite.mountHome(el.querySelector('#hub-finv-slot'));   // feat/flint-ai: Flint on the Dashboard
     });
   }
@@ -150,7 +150,8 @@
   // Phones have no rail: your projects are rows on Home; tapping one opens it (and its bottom rack).
   function phoneProjects(pj) {
     const pulses = (PJ().pulses && PJ().pulses()) || {};
-    return sec('Your projects', 'Jump in', `<div class="hub-pjs" id="hub-pjs">${pj.map(p => `<button class="hub-pj" data-pj-go="${esc(p.id)}">${PJ().face(p, 'sm')}<span><b>${esc(p.name)}</b><small>${esc(p.bio || (p.counts && p.counts.tasks ? `${p.counts.tasks} open tasks` : 'Open the project'))}</small></span>${pulses[p.id] ? '<i class="hub-pj-dot" aria-label="unread"></i>' : ''}${ico('i-chev', 15)}</button>`).join('')}</div>`, 'id="hub-pjs-sec"');
+    const G = window.TribeDigest, list = G ? [...pj].sort((a, b) => G.recency(b.id) - G.recency(a.id)) : pj;   // p15: most recently active first, with what changed
+    return sec('Your projects', G ? 'Jump back in' : 'Jump in', `<div class="hub-pjs" id="hub-pjs">${list.map(p => `<button class="hub-pj" data-pj-go="${esc(p.id)}">${PJ().face(p, 'sm')}<span><b>${esc(p.name)}</b><small${G && G.changes(p.id) ? ' class="hh-chg"' : ''}>${esc((G && G.changes(p.id)) || p.bio || (p.counts && p.counts.tasks ? `${p.counts.tasks} open tasks` : 'Open the project'))}</small></span>${pulses[p.id] ? '<i class="hub-pj-dot" aria-label="unread"></i>' : ''}${ico('i-chev', 15)}</button>`).join('')}</div>`, 'id="hub-pjs-sec"');
   }
 
   // ---------- the one hero: two big choices (Getting started, or Quick start once you're in) ----------
@@ -438,7 +439,7 @@
   function notesSec(on) {
     const mine = scratch.notes().filter(n => n.text && n.text.trim()).slice(0, 3);
     const rows = mine.map(n => `<button class="hub-li" data-mynote="${esc(n.id || '')}">${ico('i-doc', 14)}<span><b>${esc(noteTitle(n.text))}</b><small>${esc(ago(n.updated || n.at))}</small></span>${ico('i-chev', 14)}</button>`).join('');
-    return sec('Your notes', '<span class="emo" aria-hidden="true">📝</span>Notes', `<button class="note-start" id="hub-note-new">${ico('i-plus', 18)}<span><b>Start a note</b><small>It goes straight into your docs</small></span></button>
+    return sec('Your notes', `${window.TribeIcons ? window.TribeIcons.svg('notes', 18, 'emo') : ''}Notes`, `<button class="note-start" id="hub-note-new">${ico('i-plus', 18)}<span><b>Start a note</b><small>It goes straight into your docs</small></span></button>
       ${rows ? `<div class="hub-list hub-mynotes">${rows}</div>` : ''}`, 'id="hub-notes"', `<button class="linkish" id="hub-notes-all">Files</button>`);
   }
   async function startNote() {
@@ -580,7 +581,7 @@
     return `<span class="ha-av" style="background:${esc((m && m.color) || (it.kind === 'commit' ? '#6C7CFF' : '#2A313C'))}">${esc(([...name.trim()][0] || '').toUpperCase() || '?')}</span>`;
   }
   function activitySec(on) {
-    const head = inner => sec('Across your projects', '<span class="emo" aria-hidden="true">🧭</span>Recent activity', inner, 'id="hub-stream"');
+    const head = inner => sec('Across your projects', `${window.TribeIcons ? window.TribeIcons.svg('pulse', 18, 'emo') : ''}Recent activity`, inner, 'id="hub-stream"');
     if (!on) {
       const local = scratch.notes().slice(0, 4), nm = ((window.TribeStore && window.TribeStore.get().name) || 'Me');
       return head(local.length ? `<div class="hub-act" id="hub-feed">${local.map(n => `<div class="ha-row static"><span class="ha-av" style="background:var(--accent)">${esc(([...nm][0] || '').toUpperCase())}</span><span class="ha-t"><span class="ha-l1"><b>You</b><span class="ha-at">${esc(ago(n.updated || n.at))}</span></span><span class="ha-text">${esc(n.text.split('\n')[0])}</span><span class="ha-l3"><small>Scratchpad note</small><span class="ha-tag">On this device</span></span></span></div>`).join('')}</div>`
@@ -655,12 +656,24 @@
     const all = insights.src === 'api' && insights.items ? insights.items : [], seen = new Set();
     const isDev = it => it.source === 'explorer' && !it.project;
     const api = all.filter(it => !isDev(it) && !(it.id === 'h:ollama')), dev = all.filter(isDev);
-    const list = [...fallbackInsights(), ...api].filter(it => { const k = String(it.title || '').toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, 8);
+    let list = [...fallbackInsights(), ...api].filter(it => { const k = String(it.title || '').toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, 8);
+    // p15: the dashboard's Right now and Today already show approvals, mentions, tasks and meetings: here, only health and
+    // suggestions that are not shown elsewhere, three at a time (the rest behind More)
+    let extra = [];
+    if (window.TribeDigest && dashOn()) {
+      const norm = x => String(x || '').toLowerCase().replace(/[^a-z0-9@ ]+/g, ' ').replace(/\s+/g, ' ').trim();
+      const shown = window.TribeDigest.facts().map(f => norm(f.title) + ' | ' + norm(f.detail));
+      list = list.filter(it => ['health', 'suggestion'].includes(it.kind || 'suggestion') && !/catch up/i.test(it.label || (it.action && it.action.label) || '')
+        && !shown.some(x => { const n = norm(it.title); return n && (x.includes(n) || n.includes(x.split(' | ')[0])); }));
+      extra = list.slice(3); list = list.slice(0, 3);
+    }
     insActs = {};
     const devHtml = dev.length ? `<details class="ai-dev"><summary>Test robot notes (${dev.length}) <span class="faint">· for TribeCode's makers</span></summary><div class="ai-cards">${dev.slice(0, 8).map((it, i) => card(it, 'd' + i)).join('')}</div></details>` : '';
     if (!list.length) return '<p class="ai-cards-empty">Nothing to flag right now.</p>' + devHtml;
-    return list.map((it, i) => card(it, 'k' + i)).join('') + devHtml;
+    return list.map((it, i) => card(it, 'k' + i)).join('') + (extra.length ? `<details class="ai-more"><summary>More (${extra.length})</summary><div class="ai-cards">${extra.map((it, i) => card(it, 'm' + i)).join('')}</div></details>` : '') + devHtml;
   }
+  addEventListener('load', () => { if (window.TribeDigest) window.TribeDigest.on(() => { clearTimeout(drawInsights.t); drawInsights.t = setTimeout(drawInsights, 200); }); });   // p15: Right now changed: the insights filter follows
+  const dashOn = () => mode === 'home' && C.hasToken() && (projects().length > 0 || hadPj()) && !!window.TribeDashboard && !blankPj();   // p15: the same test as render()'s hubOn
   function card(it, key) {
     const [icon, label] = INS[it.kind] || INS.suggestion, run = insightRun(it); if (run) insActs[key] = run;
       return `<div class="ai-card k-${esc(it.kind || 'suggestion')}" data-ins="${esc(it.id || key)}"><div class="ai-card-k">${ico(icon, 13)}<span>${esc(label)}</span></div><b>${esc(it.title)}</b>${it.body ? `<p>${esc(it.body)}</p>` : ''}
@@ -1341,6 +1354,6 @@
   setTimeout(() => { panel(); scratch.sync(); fromHash(); }, 0);
   if (document.body.dataset.view === 'hub') setTimeout(onShow, 0);   // app.js may have shown the hub before this file loaded
   window.TribeHub = { open, onShow, onHide, mode: () => mode, last, remember, resume, scratch, refresh: () => load(true), data: () => data, panel, reloadFiles: () => upList().then(() => { if (mode === 'docs') refreshFiles(); }),   // feat/dropzone
-    openNote: id => { open('docs'); setTimeout(() => noteEditor(id), 60); }, jump,
+    openNote: id => { open('docs'); setTimeout(() => noteEditor(id), 60); }, jump, startNote,   // p15: the dashboard's caught-up state offers Start a note
     editText: src => noteEditor(null, false, src), openFile, newMenu: a => { if (mode !== 'docs' || !fv) open('docs'); setTimeout(() => fv && fv.studio(a && a.isConnected ? a : $('#dc-new')), mode === 'docs' ? 0 : 80); }, files: () => fv };   // feat/setup-local: localfiles.js opens local docs and files here   // feat/flint: Flint opens the note it captured
 })();

@@ -39,8 +39,9 @@
         <span class="dn-tx"><span class="dn-k">${esc(t(KIND[f.kind] || ''))}</span><b>${esc(f.title)}</b>${f.detail ? `<small>${esc(f.detail)}</small>` : ''}</span>
         <span class="dn-acts">${f.alt ? `<button type="button" class="btn sm" data-dn-alt="${i}">${esc(f.alt.label)}</button>` : ''}<button type="button" class="btn sm primary" data-dn-go="${i}">${esc(f.action.label)}</button></span></li>`;
     const sug = suggestion();
+    const note = !!(window.TribeHub && window.TribeHub.startNote);
     const body = top.length ? `<ul class="dn-list">${top.map(item).join('')}</ul>${facts.length > 3 ? `<button type="button" class="linkish dn-more" id="dn-more">${ic('inbox', 13)}${esc(fill('{n} more waiting · open your inbox', { n: facts.length - 3 }))}</button>` : ''}`
-      : `<div class="dn-calm">${sug ? `<p>${esc(sug.text)}</p><button type="button" class="btn sm" id="dn-sug">${esc(sug.label)}</button>` : `<p>${esc(t('Nothing is waiting for you. New approvals, messages and meetings show up here first.'))}</p>`}</div>`;
+      : `<div class="dn-calm">${sug ? `<p>${esc(sug.text)}</p>` : `<p>${esc(t('Nothing is waiting for you. New approvals, messages and meetings show up here first.'))}</p>`}<span class="dn-calm-acts">${note ? `<button type="button" class="btn sm" id="dn-note">${ic('notes', 13)}${esc(t('Start a note'))}</button>` : ''}${sug ? `<button type="button" class="btn sm primary" id="dn-sug">${esc(sug.label)}</button>` : ''}</span></div>`;
     return `<section class="hero-card dash-now${top.length ? '' : ' calm'}" id="dash-now" aria-labelledby="dash-now-t">
       <div class="dn-head"><span class="eyebrow">${esc(t('Right now'))}</span>${off ? `<span class="dn-off">${esc(t('Saved on this device'))}</span>` : ''}</div>
       <h2 id="dash-now-t">${esc(head)}</h2>${body}</section>`;
@@ -150,6 +151,7 @@
     el.querySelectorAll('[data-dn-go]').forEach(b => b.onclick = () => run(b, (facts[+b.dataset.dnGo] || {}).action));
     el.querySelectorAll('[data-dn-alt]').forEach(b => b.onclick = () => run(b, (facts[+b.dataset.dnAlt] || {}).alt));
     const m = el.querySelector('#dn-more'); if (m) m.onclick = () => window.TribeNotify && window.TribeNotify.openInbox();
+    const nb = el.querySelector('#dn-note'); if (nb) nb.onclick = () => window.TribeHub.startNote();
     const s = el.querySelector('#dn-sug'); if (s) s.onclick = () => { const x = suggestion(); if (x) x.go(); };
     const tasks = facts.filter(f => f.kind === 'task');
     el.querySelectorAll('[data-dl-task]').forEach(b => b.onclick = () => { const f = tasks[+b.dataset.dlTask]; if (f) f.action.go(); });

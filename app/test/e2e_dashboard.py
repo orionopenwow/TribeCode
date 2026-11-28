@@ -26,7 +26,7 @@ def shot(pg, name, full=False):
     if full:   # the page scrolls inside the window: grow the window to the dashboard's height for one picture
         h = pg.evaluate("(() => { const v = document.querySelector('#view-hub'); return v ? v.scrollHeight + 120 : innerHeight; })()")
         pg.set_viewport_size({"width": vp["width"], "height": min(4000, max(vp["height"], h))}); pg.wait_for_timeout(400)
-    pg.screenshot(path=str(SHOTS / f'dash-{name}.png'))
+    pg.screenshot(path=str(SHOTS / (f'dash2-{name[2:]}.png' if name.startswith('2-') else f'dash-{name}.png')))
     if full: pg.set_viewport_size(vp); pg.wait_for_timeout(200)
 
 def api(path, method="GET", body=None, token=None, project=None):
@@ -100,7 +100,16 @@ def main():
             assert host.evaluate("getComputedStyle(document.querySelector('#dash-tip')).opacity") == "1" and "Your dashboard" in host.inner_text("#dash-tip")
             shot(host, "flame-hover")
             host.mouse.move(700, 500); host.wait_for_timeout(250)
+            # p15 follow-up: nothing below repeats what's above; the right panel doesn't repeat Right now; no emoji in chrome
+            for gone in ["#hub-flint-slot", "#hub-notes", "#hub-stream", "#hub-note-new"]: assert host.locator(f"#view-hub {gone}").count() == 0, f"{gone} is not on the dashboard"
+            host.wait_for_function("!!document.querySelector('#home-ai-cards')", timeout=8000); host.wait_for_timeout(600)
+            ins = host.inner_text("#home-ai-cards")
+            for dup in ["Publish the bakery website", "Write the about page", "check the menu page"]: assert dup not in ins, f"insights repeat Right now: {dup}"
+            assert host.locator("#home-ai-cards > .ai-card").count() <= 3, "three insights at most, the rest behind More"
+            fc = host.evaluate("(document.querySelector('#room-focus') || {}).innerText || ''")
+            assert not any(e in fc for e in "🎯🤖📤🗳🚀✅⚡"), fc
             shot(host, "desktop-busy", full=True)
+            shot(host, "2-desktop-busy", full=True)
             print("ok  the flame says Your dashboard (aria + hover label) and shows a badge with the urgent count")
 
             # actions: Approve
@@ -139,8 +148,9 @@ def main():
             host.evaluate("TribeMeetings.load(); TribeDigest.refresh(true)")
             host.wait_for_function("document.querySelector('#dash-now') && document.querySelector('#dash-now').innerText.includes('all caught up')", timeout=15000)
             assert host.locator("#dash-now #dn-sug").count() == 1, "one gentle suggestion"
+            assert host.locator("#dash-now #dn-note").count() == 1, "Start a note, folded into the caught-up state"
             host.wait_for_function("document.querySelector('#rail-logo .dash-bd').hidden", timeout=8000)
-            shot(host, "desktop-caught-up", full=True)
+            shot(host, "desktop-caught-up", full=True); shot(host, "2-desktop-caught-up", full=True)
             print("ok  caught up: You're all caught up + one suggestion; the badge is gone")
 
             # the coach mark: once per device, never over an intro
@@ -181,7 +191,7 @@ def main():
             ys = host.evaluate("['#dash-now', '#hh-msgs'].map(s => Math.round(document.querySelector(s).getBoundingClientRect().top + scrollY))")
             assert ys[0] < ys[1], ys
             sw = host.evaluate("document.documentElement.scrollWidth"); assert sw <= 390, f"sideways scroll at 390: {sw}"
-            shot(host, "phone")
+            shot(host, "phone"); shot(host, "2-phone", full=True)
             # an urgent thing again: a new approval, then the rack's flame in a project
             ok(api("/approvals", "POST", {"title": "Add Zoe to Garden", "risk": "medium", "to": [hid]}, mtok, main_pid))
             host.evaluate("TribeApp.show('tasks')"); host.wait_for_timeout(800)

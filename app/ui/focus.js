@@ -45,18 +45,19 @@
     ].filter(Boolean).join('\n');
   }
 
+  const fi = n => (window.TribeIcons ? window.TribeIcons.svg(n, 14, 'fc-i') : '');   // p15: stroke icons, no emoji in chrome
   function draw(d) {
     const box = $('#room-focus'); if (!box) return;
     if (!C.connected() || !d) { box.innerHTML = ''; return; }
     const t = d.now, n = d.next;
-    box.innerHTML = `<div class="fc-head"><span class="fc-t">🎯 Your focus</span>${d.review ? `<button class="fc-badge" data-fc="review" title="Tasks waiting for a review">${d.review} to review</button>` : ''}</div>
+    box.innerHTML = `<div class="fc-head"><span class="fc-t">${fi('flag')}Your focus</span>${d.review ? `<button class="fc-badge" data-fc="review" title="Tasks waiting for a review">${d.review} to review</button>` : ''}</div>
       <button class="fc-now ${t ? '' : 'empty'}" data-fc="${t ? 'task' : 'pick'}">
         <small class="eyebrow">${t ? (t.status === 'doing' ? 'Working on' : t.status === 'review' ? 'Waiting for review' : 'Yours, not started') : 'Nothing assigned to you'}</small>
         <b>${esc(t ? t.title : n ? `Next up: ${n.title}` : 'Add a first task')}</b>
         ${d.mine.length > 1 ? `<span class="fc-more">+${d.mine.length - 1} more of yours</span>` : ''}</button>
       <div class="fc-lane"><span class="fc-k eyebrow">Your part of the code</span>${d.lanes.length ? `<span class="fc-areas">${d.lanes.map(a => `<code>${esc(a)}</code>`).join('')}</span>` : `<form class="fc-claim" data-fc-claim><input class="input" maxlength="200" placeholder="e.g. src/ui/ or docs/story.md" aria-label="Your part of the code"><button class="btn sm" type="submit">Claim</button></form>`}</div>
-      <button class="btn sm fc-prompt" data-fc="prompt" title="Copies instructions that keep your AI helper in your part of the code">🤖 Copy prompt for my AI</button>
-      <div class="fc-ship">${d.ship && d.ship.request && d.ship.request.status === 'pending' ? `<button class="fc-sh on" data-fc="ship" title="A ship request is waiting">🗳️ Vote: ship ${d.ship.request.count} saved change${d.ship.request.count === 1 ? '' : 's'}</button>` : d.ship && d.ship.canShip ? `<button class="fc-sh on" data-fc="ship" title="Review what changed and ship it to GitHub">🚀 ${d.ship.count} ready to ship</button>` : d.ship && d.ship.enabled ? '<button class="fc-sh" data-fc="ship" title="Everything is on GitHub">✅ All shipped</button>' : ''}<button class="fc-sh" data-fc="share" title="Copy progress, the GitHub link and an invite">📤 Share progress</button>${d.ship && d.ship.turbo && d.ship.turbo.on ? '<span class="fc-turbo" title="Turbo ships approved work at calm moments">⚡ Turbo</span>' : ''}</div>
+      <button class="btn sm fc-prompt" data-fc="prompt" title="Copies instructions that keep your AI helper in your part of the code">${fi('agent')}Copy prompt for my AI</button>
+      <div class="fc-ship">${d.ship && d.ship.request && d.ship.request.status === 'pending' ? `<button class="fc-sh on" data-fc="ship" title="A ship request is waiting">${fi('vote')}Vote: ship ${d.ship.request.count} saved change${d.ship.request.count === 1 ? '' : 's'}</button>` : d.ship && d.ship.canShip ? `<button class="fc-sh on" data-fc="ship" title="Review what changed and ship it to GitHub">${fi('bolt')}${d.ship.count} ready to ship</button>` : d.ship && d.ship.enabled ? `<button class="fc-sh" data-fc="ship" title="Everything is on GitHub">${fi('check')}All shipped</button>` : ''}<button class="fc-sh" data-fc="share" title="Copy progress, the GitHub link and an invite">${fi('copy')}Share progress</button>${d.ship && d.ship.turbo && d.ship.turbo.on ? `<span class="fc-turbo" title="Turbo ships approved work at calm moments">${fi('bolt')}Turbo</span>` : ''}</div>
       `;
     // v0.21: a brand-new project (no tasks, no part of the code, nothing to ship) has nothing to focus on yet: Next steps
     // says what to do, and new docs, sheets and slides start from Files or the + menu. So the card stays out of the way.

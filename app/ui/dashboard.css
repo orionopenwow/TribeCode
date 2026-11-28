@@ -31,6 +31,9 @@
 .dn-more { display: inline-flex; align-items: center; gap: 6px; margin-top: 12px; font-size: 13px; }
 .dn-calm { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
 .dn-calm p { flex: 1 1 260px; }
+.dn-calm-acts { display: flex; gap: 8px; flex-wrap: wrap; }
+.ai-more > summary { cursor: pointer; padding: 6px 2px; color: var(--muted); font-size: 13px; }
+.ai-more > summary:hover { color: var(--text); }
 
 /* ---- While you were away ---- */
 .dash-away { display: flex; align-items: flex-start; gap: 8px; margin: -16px 0 0; padding: 0 2px; color: var(--muted); font-size: 13.5px; line-height: 1.55; }
@@ -125,3 +128,6 @@
   .df-acts .df-cl { display: none; }
   .da-st { display: none; }
 }
+
+/* p15 follow-up: phones list your projects as rows after Messages; the swipe strip would repeat them */
+@media (max-width: 820px) { .hh-stack:has(#hub-pjs-sec) #hub-prev-slot { display: none; } .hh-stack #hub-pjs-sec { margin: 0; } }
