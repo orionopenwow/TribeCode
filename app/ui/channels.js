@@ -140,7 +140,7 @@
     m.innerHTML = `<div class="menu-label">${c.main ? '#general' : '#' + esc(c.name)}</div>
       ${canManage ? `<button role="menuitem" data-a="edit">${c.main ? 'Emoji and topic…' : 'Rename, emoji, topic…'}</button>` : ''}
       <button role="menuitem" data-a="bg">Background…</button>
-      ${canManage && !c.main ? `<button role="menuitem" data-a="arch">${c.archived ? 'Unarchive' : 'Archive channel'}</button>` : ''}`;
+      ${canManage && !c.main ? `<button role="menuitem" data-a="arch">${c.archived ? 'Unarchive' : 'Archive channel'}</button>` : ''}${window.TribeChan2 && !c.archived ? window.TribeChan2.menuHtml(c) : ''}`;   // p16-chan: sections, announcements, old messages
     document.body.appendChild(m);
     const r = anchor.getBoundingClientRect();
     m.style.top = Math.max(8, Math.min(innerHeight - m.offsetHeight - 8, r.bottom + 4)) + 'px';
@@ -151,6 +151,7 @@
       if (b.dataset.a === 'edit') edit(id);
       if (b.dataset.a === 'bg') background(id);
       if (b.dataset.a === 'arch') archive(id, !c.archived);
+      if (b.dataset.a.startsWith('c2-') && window.TribeChan2) window.TribeChan2.menuAct(b.dataset.a, id);
     });
     const f = m.querySelector('button'); if (f) f.focus();
   }

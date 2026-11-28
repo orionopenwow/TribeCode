@@ -434,7 +434,8 @@
         const said = talk.get(ch.d.id), sayNow = said && said.until > Date.now() ? said.text : '';
         const you = focusOn && focusOn.until > Date.now() && focusOn.id === ch.d.id;
         const b = you ? `<span class="os-you">${esc(tr(focusOn.label || 'This is you'))}</span>` : sayNow ? `<span class="os-say">${esc(sayNow)}</span>`
-          : kind ? `<span class="os-bubble ${kind}"${kind === 'ask' ? ' data-os-hand="1"' : ''}>${src ? `<img class="os-bub" src="${src}" alt="" style="width:${bw}px">` : ''}<span class="os-bubble-t">${esc(tr(kind === 'ask' ? 'Raised hand: needs your OK' : 'Done'))}</span></span>` : '';
+          : kind ? `<span class="os-bubble ${kind}"${kind === 'ask' ? ' data-os-hand="1"' : ''}>${src ? `<img class="os-bub" src="${src}" alt="" style="width:${bw}px">` : ''}<span class="os-bubble-t">${esc(tr(kind === 'ask' ? 'Raised hand: needs your OK' : 'Done'))}</span></span>`
+          : ch.d.kind !== 'agent' && ((C.state().members || []).find(x => x.id === ch.d.id) || {}).state === 'dnd' ? `<span class="os-say os-dnd">${window.TribeIcons ? window.TribeIcons.svg('moon', 12) : ''}${esc(tr('Do not disturb'))}</span>` : '';   // p16-chan: a sign while do not disturb is on
         const [main, owner] = String(ch.d.name || '').split(' · ');
         const sub = ch.d.kind === 'agent' && owner ? `${owner.split(' ')[0]}'s` : '';
         const tool = ch.d.kind === 'agent' ? String(ch.d.agentKind || 'other').toLowerCase().replace(/[^a-z]/g, '') : '';

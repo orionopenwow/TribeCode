@@ -375,6 +375,11 @@
     if (!m.item) return;
     const NG = window.TribeNotifGroups;   // p14: per project / channel settings (notifgroups.js); the server already applied them
     if (NG && !NG.allows(m.item)) return;
+    if (window.TribeStatus && window.TribeStatus.dndOn && window.TribeStatus.dndOn()) {   // p16-chan: do not disturb: no pop-up, sound or desktop alert; the inbox still fills
+      window.__c2Muted = (window.__c2Muted || 0) + 1;
+      if (!m.item.transient && !items.some(x => x.id === m.item.id)) { items.unshift(m.item); items = items.slice(0, 200); render(); }
+      return;
+    }
     if (m.pocket) { desktopNotify(m.item); return; }
     if (m.item.transient) {   // p14: a plain message under "All messages": a sound, unless you are looking at that channel
       const D = window.TribeDM, here = !document.hidden && window.TribeApp && window.TribeApp.view && window.TribeApp.view() === 'chat' && D && NG && NG.refOf(D.current()) === m.item.ref;

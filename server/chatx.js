@@ -25,7 +25,7 @@ module.exports = function chatx({ store, id, str, getMembers, postChat, dms, sen
   approvals = null, board = null, createTask = null, bus = { notify() {} }, slug = s => String(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''),
   voters = () => getMembers().filter(m => m.role !== 'agent' && m.role !== 'spectator'), channelOf = () => 'general', project = () => null, inProject = (p, fn) => fn(), voteTick = true,
   channelProject = () => null, canSeeProject = () => false, flint = null,   // feat/p15-agents-chat: @flint in chat (server/flintchat.js)
-  canModerate = () => false, muteBlock = () => '', audit = () => {} }) {   // feat/roles (server/perms.js): delete anyone's message, mutes, audit log   // project-scoped access for writes into other channels (forward)
+  canModerate = () => false, muteBlock = () => '', audit = () => {}, customEmoji = () => false, announceLock = () => false }) {   // p16-chan: the tribe's own emoji as reactions; announcement channels   // feat/roles (server/perms.js): delete anyone's message, mutes, audit log   // project-scoped access for writes into other channels (forward)
   fs.mkdirSync(store.p('chat', 'media'), { recursive: true });
   const member = mid => getMembers().find(m => m.id === mid);
   const file = ch => `chat/${ch}.jsonl`;
@@ -282,6 +282,7 @@ module.exports = function chatx({ store, id, str, getMembers, postChat, dms, sen
       const text = str(body.text, 4000); if (!text) return fail(res, 400, 'empty message');
       const voted = command(ch, me, text); if (voted) return send(res, 200, { message: voted });
       const orig = body.replyTo ? find(ch, String(body.replyTo)) : null;
+      if (!orig && announceLock(me, ch)) return fail(res, 403, 'Only leads post here. You can react, or reply to a message.');   // p16-chan
       const extra = orig ? { replyTo: { id: orig.id, by: orig.by, text: orig.deleted ? 'message deleted' : clip(orig.text || (orig.media ? (orig.media.kind === 'voice' ? 'Voice note' : orig.media.kind === 'file' ? `File: ${orig.media.name || ''}` : 'Image') : ''), 160) } } : {};
       const cid = typeof body.cid === 'string' && /^[A-Za-z0-9_-]{6,40}$/.test(body.cid) ? body.cid : null;   // the outbox's client id
       const msg = postChat(ch, me.id, text, { ...extra, ...(cid ? { cid } : {}) }); if (!cid || msg.cid !== cid || Date.now() - Date.parse(msg.at) < 1500) onPost(ch, me, text, msg);
@@ -292,7 +293,7 @@ module.exports = function chatx({ store, id, str, getMembers, postChat, dms, sen
     if (!target) return fail(res, 404, 'message not found');
 
     if (m === 'POST' && action === 'react') {
-      const e = String(body.emoji || ''); if (!okEmoji(e)) return fail(res, 400, 'unknown reaction');
+      const e = String(body.emoji || ''); if (!okEmoji(e) && !customEmoji(e)) return fail(res, 400, 'unknown reaction');
       if (target.deleted) return fail(res, 400, 'message was deleted');
       let added = false;
       const msg = update(ch, target.id, x => {

@@ -35,7 +35,8 @@
   function close() { if (el) { el.remove(); el = null; } const s = $('#ep-scrim'); if (s) s.remove(); if (opts && opts.onClose) try { opts.onClose(); } catch {} opts = null; }
   function cell(e, i) {
     const sel = opts.selected && opts.selected.includes(e);
-    return `<button type="button" class="ep-c ${sel ? 'on' : ''}" data-e="${esc(e)}" data-i="${i}" tabindex="-1" aria-label="${esc(nameOf(e) || e)}" title="${esc(nameOf(e) || e)}">${esc(e)}</button>`;
+    const img = window.TribeChan2 ? window.TribeChan2.emojiImg(e) : '';   // p16-chan: the tribe's own emoji (:name:)
+    return `<button type="button" class="ep-c ${sel ? 'on' : ''}${img ? ' ep-cx' : ''}" data-e="${esc(e)}" data-i="${i}" tabindex="-1" aria-label="${esc(nameOf(e) || e)}" title="${esc(nameOf(e) || e)}">${img || esc(e)}</button>`;
   }
   function draw() {
     const q = el.querySelector('.ep-q').value.trim().toLowerCase();
@@ -43,10 +44,12 @@
     const add = list => list.map(e => { items.push(e); return cell(e, i++); }).join('');
     if (q) {
       const words = q.split(/\s+/);
-      const hits = ALL.filter(it => words.every(w => it.n.split(' ').some(k => k.startsWith(w)) || it.n.includes(w))).map(it => withTone(it, tone));
+      const hits = (window.TribeChan2 ? window.TribeChan2.customList().filter(x => words.every(w => x.includes(w))) : []).concat(ALL.filter(it => words.every(w => it.n.split(' ').some(k => k.startsWith(w)) || it.n.includes(w))).map(it => withTone(it, tone)));
       body.innerHTML = hits.length ? `<div class="ep-sec" data-sec="search"><div class="ep-h">Results</div><div class="ep-grid">${add(hits.slice(0, 160))}</div></div>` : `<p class="ep-none">No emoji for “${esc(q)}”</p>`;
     } else {
-      body.innerHTML = `<div class="ep-sec" data-sec="freq"><div class="ep-h">Frequently used</div><div class="ep-grid">${add(freq().map(e => { const it = byE.get(e); return it ? withTone(it, tone) : e; }))}</div></div>`
+      const cx = window.TribeChan2 ? window.TribeChan2.customList() : [], tribe = (window.TribeClient && window.TribeClient.state().tribe && window.TribeClient.state().tribe.name) || 'Tribe emoji';   // p16-chan
+      body.innerHTML = `<div class="ep-sec" data-sec="freq"><div class="ep-h">Frequently used</div><div class="ep-grid">${add(freq().filter(e => !/^:/.test(e) || cx.includes(e)).map(e => { const it = byE.get(e); return it ? withTone(it, tone) : e; }))}</div></div>`
+        + (window.TribeChan2 && window.TribeClient && window.TribeClient.connected() ? `<div class="ep-sec" data-sec="tribe"><div class="ep-h ep-h-tribe"><span>${esc(tribe)}</span><button type="button" class="ep-add" data-ep-add>Add emoji</button></div><div class="ep-grid">${add(cx)}</div></div>` : '')
         + CATS.map(c => `<div class="ep-sec" data-sec="${c.id}"><div class="ep-h">${esc(c.label)}</div><div class="ep-grid">${add(c.items.map(it => withTone(it, tone)))}</div></div>`).join('');
     }
     focusI = Math.min(focusI, Math.max(0, items.length - 1)); mark();
@@ -58,7 +61,7 @@
     if (scroll) b.scrollIntoView({ block: 'nearest' });
     const sec = b.closest('.ep-sec'); if (sec) el.querySelectorAll('.ep-tab').forEach(t => t.setAttribute('aria-selected', String(t.dataset.cat === sec.dataset.sec)));
   }
-  function preview(e) { const p = el.querySelector('.ep-pv'); p.innerHTML = e ? `<span class="ep-pv-e">${esc(e)}</span><span class="ep-pv-n">${esc(nameOf(e) || 'emoji')}</span>` : '<span class="ep-pv-n">Pick an emoji</span>'; }
+  function preview(e) { const p = el.querySelector('.ep-pv'); p.innerHTML = e ? `<span class="ep-pv-e">${(window.TribeChan2 && window.TribeChan2.emojiImg(e)) || esc(e)}</span><span class="ep-pv-n">${esc(nameOf(e) || 'emoji')}</span>` : '<span class="ep-pv-n">Pick an emoji</span>'; }
   function pick(e) { if (!e || !opts) return; used(e); const fn = opts.onPick, keep = opts.keepOpen; if (!keep) close(); try { fn(e); } catch (err) { console.error(err); } }
   function cols() { const g = el.querySelector('.ep-grid'); if (!g) return 8; return Math.max(1, getComputedStyle(g).gridTemplateColumns.split(' ').length); }
 
@@ -85,6 +88,7 @@
     el.addEventListener('click', e => {
       const c = e.target.closest('.ep-c'); if (c) { e.stopPropagation(); return pick(c.dataset.e); }
       const tb = e.target.closest('.ep-tab'); if (tb) { q.value = ''; draw(); const s = el.querySelector(`.ep-sec[data-sec="${tb.dataset.cat}"]`); if (s) { el.querySelector('.ep-body').scrollTop = s.offsetTop - el.querySelector('.ep-body').offsetTop; const f = s.querySelector('.ep-c'); if (f) { focusI = Number(f.dataset.i); mark(); } } return; }
+      if (e.target.closest('[data-ep-add]')) { e.stopPropagation(); close(); return window.TribeChan2 && window.TribeChan2.manageEmoji(); }   // p16-chan
       if (e.target.closest('.ep-tone')) { el.querySelector('.ep-tones').classList.toggle('hidden'); return; }
       const t = e.target.closest('[data-tone]'); if (t) { tone = t.dataset.tone; ls.set(TONE, tone); el.querySelector('.ep-tone').textContent = TONES.find(x => x[0] === tone)[1]; el.querySelectorAll('[data-tone]').forEach(x => x.setAttribute('aria-checked', String(x.dataset.tone === tone))); el.querySelector('.ep-tones').classList.add('hidden'); draw(); q.focus(); }
     });
