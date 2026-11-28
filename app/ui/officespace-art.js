@@ -165,7 +165,18 @@
 
   // ---------- pets: 6 columns (walk 0-2, rest 3-5) by 3 rows (down, up, right), 16x32 ----------
   function pet(name) { return memo('pet' + name, () => { const im = got(`pets/${name}/pet.png`); if (!im) return null; const c = canvas(96, 96); c.getContext('2d').drawImage(im, 0, 0); return { c, left: flipped(c) }; }); }
-  function drawPet(ctx, p, dir, col, x, y) { if (!p) return; if (dir === 3) ctx.drawImage(p.left, (5 - col) * 16, 64, 16, 32, x - 8, y - 32, 16, 32); else ctx.drawImage(p.c, col * 16, [0, 32, 64][dir] || 0, 16, 32, x - 8, y - 32, 16, 32); }
+  // the pet sheet: rows 0-1 (down, up) are 6 frames 16 wide (3 walking, 3 sitting); row 2 (side) is 3 frames 32 wide.
+  // Side frames used to be cut at 16 px, so half the cat vanished whenever it walked left or right.
+  function drawPet(ctx, p, dir, col, x, y) {
+    if (!p) return;
+    if (dir === 2 || dir === 3) {
+      const c = Math.max(0, Math.min(2, col | 0));   // the side row has only walking frames
+      if (dir === 3) ctx.drawImage(p.left, (2 - c) * 32, 64, 32, 32, x - 16, y - 32, 32, 32);
+      else ctx.drawImage(p.c, c * 32, 64, 32, 32, x - 16, y - 32, 32, 32);
+      return;
+    }
+    ctx.drawImage(p.c, Math.max(0, Math.min(5, col | 0)) * 16, dir === 1 ? 32 : 0, 16, 32, x - 8, y - 32, 16, 32);
+  }
 
   // ---------- bubbles (Pixel Agents' 11x13 speech bubbles) and Flint (ours, redrawn at this scale) ----------
   function fromRows(rows, pal) {
