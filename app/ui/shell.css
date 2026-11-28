@@ -370,7 +370,9 @@ body.dark .compose .cx-btn, body.dark .m2-cbtn { color: #D9DFE7; }
 .room-pane > .room-head + * { margin-top: -6px; }
 /* p16: the side panel is shown and hidden by one Flint button in the title bar (right of Help); no floating tab, no X */
 .tb-right #panel-toggle { order: 98; } .tb-right #win-ctl { order: 99; }
-.window .tb-right #panel-toggle[aria-pressed="true"] { color: var(--accent); }   /* Flint is showing */
+.tb-right #panel-toggle img { width: 22px; height: 22px; image-rendering: pixelated; opacity: .55; filter: grayscale(.6); transition: opacity var(--dur-fast, .12s) var(--ease-out, ease), filter var(--dur-fast, .12s) var(--ease-out, ease); }
+.tb-right #panel-toggle[aria-pressed="true"] img, .tb-right #panel-toggle:hover img { opacity: 1; filter: none; }   /* Flint is showing */
+@media (prefers-reduced-motion: reduce) { .tb-right #panel-toggle img { transition: none; } }
 #panel-close { display: none !important; }
 @media (min-width: 821px) {
   .panel-reopen svg.i { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 2; }
