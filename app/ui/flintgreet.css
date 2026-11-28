@@ -1,0 +1,37 @@
+/* Flint says hello (app/ui/flintgreet.js): the greeting in an empty Flint panel and the once-a-day startup bubble.
+   Flat matte, theme tokens only, 1px borders, no shadows. */
+.flg { display: flex; flex-direction: column; gap: 10px; }
+.flg-top { display: flex; gap: 10px; align-items: flex-start; }
+.flg-av { width: 32px; height: 32px; flex: none; display: grid; place-items: center; border-radius: 50%; background: var(--chip); }
+.flg-t { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.flg-hi { font-size: 15px; font-weight: 600; color: var(--text); line-height: 1.35; }
+.flg-ctx { margin: 0; font-size: 13.5px; line-height: 1.5; color: var(--muted); }
+.flg-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.flg-chips .fl-chip { flex: none; height: 30px; font-size: 13px; white-space: nowrap; }
+
+/* desktop: the top of the right panel, clear of its close button */
+.fl-greet { margin: 4px 0 14px; padding: 14px 40px 14px 2px; border-bottom: 1px solid var(--edge); }
+.panel:has(#flint.has-msgs) .fl-greet, .panel.previewing .fl-greet { display: none; }
+
+/* phones: the full-screen thread */
+.ff-thread .flg-hi { font-size: 17px; }
+.ff-thread .flg-ctx { font-size: 15px; }
+.ff-thread .flg-chips { padding-left: 0; }
+.ff-thread .flg-chips .fl-chip { height: 36px; font-size: 14px; padding: 0 14px; border-radius: 18px; }
+
+/* the startup bubble: small, beside Flint's Ask box; fades by itself */
+.flg-bubble { position: fixed; z-index: 55; width: min(320px, calc(100vw - 32px)); display: grid; grid-template-columns: auto 1fr; gap: 6px 10px; align-items: start;
+  padding: 12px 12px 10px; border: 1px solid var(--edge-pop); border-radius: 14px; background: var(--raised, var(--surface-2)); color: var(--text);
+  animation: flg-in var(--dur-base) var(--ease-out) both; }
+.flg-bubble.out { opacity: 0; transform: translateY(6px); transition: opacity var(--dur-base) var(--ease-in), transform var(--dur-base) var(--ease-in); }
+.flg-bubble .flg-hi { font-size: 14px; }
+.flg-bubble .flg-ctx { font-size: 13px; }
+.flg-bacts { grid-column: 2; display: flex; align-items: center; gap: 6px; justify-content: flex-end; }
+.flg-x { width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center; color: var(--faint); background: none; border: 0; cursor: pointer; }
+.flg-x:hover { background: var(--hover); color: var(--text); }
+.flg-bubble.ph { width: min(300px, calc(100vw - 24px)); padding: 10px 10px 8px; gap: 4px 8px; }
+.flg-bubble.ph .flg-av { width: 28px; height: 28px; }
+.flg-bubble.ph .flg-hi { font-size: 13.5px; }
+.flg-bubble.ph .flg-ctx { font-size: 12.5px; }
+@keyframes flg-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .flg-bubble, .flg-bubble.out { animation: none; transition: none; transform: none; } }

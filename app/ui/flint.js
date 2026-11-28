@@ -251,7 +251,7 @@
   // the specific phrases the routes below handle well on their own (flintlocal.js lets them keep those)
   const LEGACY = ['inviteClaude', 'status', 'summarize', 'helper', 'connect', 'hosting', 'website', 'focus', 'prompt', 'preview', 'inspo', 'dress', 'asset', 'make', 'customize', 'task', 'note', 'doStep', 'nav'];
   const legacyHit = raw => { const text = String(raw || '').trim().replace(/\s+/g, ' '), t = text.toLowerCase(); return LEGACY.some(k => { const m = RX[k].exec(k === 'inspo' ? text : t); return m && (k !== 'task' || (m[1] && m[1].trim())); }); };
-  const LH = { clear: () => (sink && sink.clearAll ? sink.clearAll() : clear()), say: (text, acts, extra) => say(text, acts || [], extra), act, legacy: text => legacyRoute(text, false, true), special, legacyHit, task: (title, extra, quiet) => task(title, extra, quiet), guide: async t => { { const a0 = await appAnswer(t, 0.35); if (a0) return a0; } const Q = window.TribeQuick; if (Q) { await Q.load(); const c = Q.answer(t); if (c) return say(c.text, c.acts.map(x => act(x[0], x[1], x[2])), c.extra); } const ab = await appAnswer(t); if (ab) return ab; const g = await guideSearch(t); return g ? guideReply(g) : null; }, modelOnline: () => !!model.online && !(B() && B().choice() === 'none') };
+  const LH = { clear: () => (sink && sink.clearAll ? sink.clearAll() : clear()), say: (text, acts, extra) => say(text, acts || [], extra), me: text => push('me', text), act, legacy: text => legacyRoute(text, false, true), special, legacyHit, task: (title, extra, quiet) => task(title, extra, quiet), guide: async t => { { const a0 = await appAnswer(t, 0.35); if (a0) return a0; } const Q = window.TribeQuick; if (Q) { await Q.load(); const c = Q.answer(t); if (c) return say(c.text, c.acts.map(x => act(x[0], x[1], x[2])), c.extra); } const ab = await appAnswer(t); if (ab) return ab; const g = await guideSearch(t); return g ? guideReply(g) : null; }, modelOnline: () => !!model.online && !(B() && B().choice() === 'none') };
   async function legacyRoute(raw, specialsDone, viaLocal) {
     const text = String(raw || '').trim().replace(/\s+/g, ' '), t = text.toLowerCase();
     let m;
@@ -520,6 +520,7 @@
   // Early on Flint keeps it simple: a short hello and the next setup steps as nudges. He shows more as the tribe grows.
   const NUDGE = { vision: ['✨ Say what you’re making', 'vision'], task: ['📝 Add a first task', 'newtask'], agent: ['🤖 Connect my AI', 'claude'], repo: ['🌿 Create the code repository', 'repo'] };   // feat/setup-flow: the four setup steps
   function emptyHtml() {
+    const G = window.TribeFlintGreet; if (G && G.on()) return `<div class="fl-empty">${G.html('thread')}</div>`;   // p15: Flint says hello (flintgreet.js)
     const S = window.TribeStage, lv = S ? S.level() : 'going', st = S ? S.steps() : null;
     if (lv !== 'going' && st) {   // the next steps are big cards at the top of the panel; Flint just says hi
       return `<div class="fl-empty"><p class="fl-hi"><b>Hi, I'm Flint.</b> ${lv === 'new' ? 'Pick a step above and I’ll show you where it happens.' : 'Nice start. Ask me anything, or pick the next step above.'}</p></div>`;
@@ -757,5 +758,5 @@
   }
   { const slot = document.getElementById('hub-flint-slot'); if (slot) setTimeout(() => mountDashboard(slot), 0); }   // Home drew before Flint loaded
   window.TribeFlint = { mount, mounts: () => [...mounts], mountDashboard, redraw: () => { save(); draw(); }, prefill, focus, openFull, closeFull, ask: send, thread: () => thread.slice(), clear, status: () => ({ ...model }), nudge,
-    say: (text, acts, extra) => say(text, acts || [], extra), act, step: async t => { push('me', t); await route(t); }, think: async t => { await refreshModel(); if (!model.online) return false; await modelReply(t); return true; } };   // v0.27.1: flintmem.js uses say/act/step/think
+    say: (text, acts, extra) => say(text, acts || [], extra), me: text => push('me', text), act, step: async t => { push('me', t); await route(t); }, think: async t => { await refreshModel(); if (!model.online) return false; await modelReply(t); return true; } };   // v0.27.1: flintmem.js uses say/act/step/think
 })();

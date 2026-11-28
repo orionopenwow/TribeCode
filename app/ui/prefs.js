@@ -11,7 +11,7 @@
   const S = window.TribeStore, C = () => window.TribeClient, html = document.documentElement;
   const toast = m => window.TribeApp && window.TribeApp.toast(m);
   const DEF = { sound: true, toasts: true, homePage: '', spellcheck: true, contrast: false, focus: 'normal', readable: false, motion: 'system', captions: false, announce: false,
-    readTicks: true, showTyping: true, sync: false, projectHome: 'ask', flintTips: true, flintVoice: false };
+    readTicks: true, showTyping: true, sync: false, projectHome: 'ask', flintTips: true, flintVoice: false, flintHello: true };
   const SYNC_KEYS = ['theme', 'themeSystem', 'themeDark', 'themeLight', 'themePicked', 'density', 'look', 'color', 'prefs', 'shortcuts'];
   const get = () => Object.assign({}, DEF, S.get().prefs || {});
   function set(patch) { S.set({ prefs: patch }); apply(); return get(); }
