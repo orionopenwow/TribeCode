@@ -1,0 +1,65 @@
+/* Message search (p16, app/ui/msgsearch.js): a flat panel over a flat scrim on computers, full screen on phones. */
+.ms-layer { position: fixed; inset: 0; z-index: 260; background: var(--scrim); display: flex; justify-content: center; align-items: flex-start; padding: 7vh 16px 16px; }
+.ms-card { width: min(760px, 100%); max-height: 86vh; display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--edge-pop); border-radius: var(--r-lg); overflow: hidden; animation: ms-in var(--dur-base) var(--ease-out); }
+@keyframes ms-in { from { opacity: 0; transform: translateY(var(--rise, 6px)); } to { opacity: 1; transform: none; } }
+.ms-top { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-bottom: 1px solid var(--edge); color: var(--muted); }
+.ms-top input { flex: 1; min-width: 0; border: 0; background: none; color: var(--text); font: 500 16px var(--font); outline: none; padding: 4px 0; }
+.ms-top input::-webkit-search-cancel-button { display: none; }
+.ms-x { width: 34px; height: 34px; display: grid; place-items: center; border: 0; border-radius: var(--r-sm); background: none; color: var(--muted); cursor: pointer; flex: none; }
+.ms-x:hover, .ms-x:focus-visible { background: var(--surface-2); color: var(--text); outline: none; }
+
+.ms-filters { display: flex; flex-wrap: wrap; gap: 8px; padding: 10px 14px; border-bottom: 1px solid var(--edge); }
+.ms-f { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 4px 0 10px; border: 1px solid var(--edge); border-radius: var(--r-sm); background: var(--surface-2); color: var(--muted); font-size: 13px; }
+.ms-f > span { font-family: var(--mono); font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--faint); }
+.ms-f select { border: 0; background: none; color: var(--text); font: 500 13px var(--font); max-width: 170px; padding: 0 2px; outline: none; cursor: pointer; }
+.ms-f select option, .ms-f select optgroup { background: var(--surface); color: var(--text); }
+.ms-f:focus-within { border-color: var(--accent); }
+.ms-dates { display: inline-flex; align-items: center; gap: 6px; color: var(--faint); }
+.ms-dates[hidden] { display: none; }
+.ms-dates input { height: 32px; border: 1px solid var(--edge); border-radius: var(--r-sm); background: var(--surface-2); color: var(--text); font: 13px var(--font); padding: 0 8px; color-scheme: dark; }
+body:not(.dark) .ms-dates input { color-scheme: light; }
+.ms-chip { height: 32px; padding: 0 12px; border: 1px solid var(--edge); border-radius: var(--r-sm); background: var(--surface-2); color: var(--text); font: 500 13px var(--font); cursor: pointer; transition: border-color var(--dur-quick) var(--ease-out), background-color var(--dur-quick) var(--ease-out); }
+.ms-chip[aria-pressed="true"] { border-color: var(--accent); background: var(--ember-tint); }
+
+.ms-body { overflow: auto; padding: 18px 14px 16px; overscroll-behavior: contain; }
+.ms-head { display: flex; flex-direction: column; gap: 4px; padding: 0 6px 12px; }
+.ms-head h2 { margin: 0; font: 800 20px/1.2 var(--display); color: var(--text); letter-spacing: -.01em; }
+.ms-list { display: flex; flex-direction: column; gap: 6px; }
+.ms-row { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border: 1px solid var(--edge); border-radius: var(--r-sm); background: var(--canvas); cursor: pointer; transition: border-color var(--dur-quick) var(--ease-out), background-color var(--dur-quick) var(--ease-out); }
+.ms-row:hover, .ms-row:focus-visible { border-color: var(--edge-pop); background: var(--surface-2); outline: none; }
+.ms-row:focus-visible { border-color: var(--accent); }
+.ms-where { display: flex; align-items: center; gap: 6px; font: 12px var(--mono); color: var(--faint); min-width: 0; }
+.ms-where .ms-ch { color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.ms-where time { margin-left: auto; flex: none; }
+.ms-priv { display: inline-flex; align-items: center; gap: 4px; color: var(--live-ink, var(--live)); font-family: var(--font); flex: none; }
+.ms-ctx { margin: 0 0 0 38px; font-size: 13px; line-height: 1.45; color: var(--faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ms-ctx b { color: var(--muted); font-weight: 600; }
+.ms-hit { display: flex; gap: 10px; align-items: flex-start; }
+.ms-av { width: 28px; height: 28px; border-radius: 50%; flex: none; display: grid; place-items: center; font: 700 11px var(--font); color: var(--white); }
+.ms-msg { min-width: 0; }
+.ms-msg b { font-size: 13px; color: var(--text); }
+.ms-msg p { margin: 2px 0 0; font-size: 14px; line-height: 1.5; color: var(--text); overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+.ms-msg mark, .pal-item mark { background: color-mix(in srgb, var(--accent) 26%, transparent); color: inherit; border-radius: 3px; padding: 0 1px; }
+.ms-more { margin: 12px auto 0; display: block; }
+.ms-more[hidden] { display: none; }
+
+/* Ctrl K: the Messages group's label */
+.pal-group { padding: 10px 12px 4px; }
+
+/* the message you jumped to */
+.msg.ms-found { background: color-mix(in srgb, var(--accent) 12%, transparent); transition: background-color var(--dur-slow) var(--ease-out); }
+.msg.dx.ms-found .mb { border-color: var(--accent); }
+
+@media (max-width: 820px) {
+  .ms-layer { padding: 0; background: var(--canvas); }
+  .ms-card { width: 100%; max-height: none; height: 100%; border: 0; border-radius: 0; }
+  .ms-top { padding: calc(env(safe-area-inset-top, 0px) + 10px) 12px 10px 16px; }
+  .ms-filters { flex-wrap: nowrap; overflow-x: auto; padding: 8px 16px; scrollbar-width: none; }
+  .ms-filters::-webkit-scrollbar { display: none; }
+  .ms-f, .ms-chip, .ms-dates { flex: none; }
+  .ms-f select { max-width: 130px; }
+  .ms-body { padding: 14px 16px calc(env(safe-area-inset-bottom, 0px) + 16px); }
+  .ms-head { padding: 0 0 10px; }
+  .ms-ctx { margin-left: 0; }
+}
+@media (prefers-reduced-motion: reduce) { .ms-card { animation: none; } .ms-row, .ms-chip, .msg.ms-found { transition: none; } }

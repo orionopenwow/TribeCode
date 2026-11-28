@@ -57,9 +57,11 @@
     const q = $('#pal-input').value.trim().toLowerCase();
     const extra = providers.flatMap(f => { try { return f(q) || []; } catch (e) { console.error(e); return []; } });
     const dests = new Set([...items, ...extra].filter(it => it.dest).map(it => norm(it.label)));
-    shown = [...items, ...extra].filter(it => it.dest || it.kind !== 'Go to' || !dests.has(norm(it.label))).map(it => [it.score !== undefined ? it.score : score(q, it), it]).filter(([s]) => s >= 0).sort((a, b) => b[0] - a[0]).slice(0, 12).map(([, it]) => it);
+    const ranked = [...items, ...extra].filter(it => it.dest || it.kind !== 'Go to' || !dests.has(norm(it.label))).map(it => [it.score !== undefined ? it.score : score(q, it), it]).filter(([s]) => s >= 0).sort((a, b) => b[0] - a[0]).map(([, it]) => it);
+    const grouped = ranked.filter(it => it.group).slice(0, 6);   // p16: a group (Messages) keeps its rows together, after the rest
+    shown = [...ranked.filter(it => !it.group).slice(0, 12 - grouped.length), ...grouped];
     sel = Math.min(sel, Math.max(0, shown.length - 1));
-    $('#pal-list').innerHTML = shown.length ? shown.map((it, i) => `<button class="pal-item ${i === sel ? 'on' : ''}" data-i="${i}"><span class="k">${it.kind}</span>${it.icon && /^[\w-]+$/.test(it.icon) ? `<svg class="i pal-ic" aria-hidden="true"><use href="#${it.icon}"/></svg>` : ''}<span class="l">${esc(it.label)}</span>${it.hint ? `<span class="h">${esc(it.hint)}</span>` : ''}</button>`).join('')
+    $('#pal-list').innerHTML = shown.length ? shown.map((it, i) => `${it.group && (!i || shown[i - 1].group !== it.group) ? `<div class="pal-group eyebrow">${esc(it.group)}</div>` : ''}<button class="pal-item ${i === sel ? 'on' : ''}" data-i="${i}"><span class="k">${it.kind}</span>${it.icon && /^[\w-]+$/.test(it.icon) ? `<svg class="i pal-ic" aria-hidden="true"><use href="#${it.icon}"/></svg>` : ''}<span class="l">${esc(it.label)}</span>${it.hint ? `<span class="h">${esc(it.hint)}</span>` : ''}</button>`).join('')
       : window.TribeUI.emptyHTML({ kind: 'no-results', bare: true, cls: 'pal-none', title: 'Nothing matches', line: 'Try another word.' });
     $('#pal-list').querySelectorAll('[data-i]').forEach(b => { b.onmousemove = () => { if (sel !== +b.dataset.i) { sel = +b.dataset.i; $('#pal-list').querySelectorAll('[data-i]').forEach(x => x.classList.toggle('on', +x.dataset.i === sel)); } }; b.onclick = () => run(+b.dataset.i); });
   }
@@ -81,5 +83,5 @@
   });
   document.addEventListener('input', e => { if (e.target.id === 'pal-input') { sel = 0; draw(); } });
   document.addEventListener('click', e => { if (e.target.id === 'palette') close(); });
-  window.TribePalette = { open, close, register: fn => providers.push(fn) };
+  window.TribePalette = { open, close, register: fn => providers.push(fn), refresh: () => { if (!$('#palette').classList.contains('hidden')) draw(); } };   // p16: refresh redraws when a provider's answer arrives
 })();
