@@ -524,7 +524,7 @@ const pocket = makeNotify({ store, bus, getMembers: () => members, sendTo, postC
   chanCreated: ref => (chansOk() && chansOk().isCustom(ref) && (chans.byId(ref) || {}).created) || null, testClock: process.env.TRIBE_TEST === '1',
   muted: (to, from) => (!!profiles && !!from && profiles.isMuted(to, from)) || (!!moderation && moderation.isBlocked(to, from)),   // feat/profiles: do not disturb, muted people
   publicUrl: () => (args['public-url'] || process.env.TRIBE_PUBLIC_URL || share.publicUrl() || (lanUrls()[0] || {}).url || `http://localhost:${PORT}`).replace(/\/+$/, '') });
-let shipHub = null, syncHub = null, folderHome = null, versionsHub = null;   // feat/ship-flow: a ship vote decided from a phone (one-tap approval) counts as that person's vote
+let shipHub = null, syncHub = null, folderHome = null, versionsHub = null, livingHub = null;   // feat/ship-flow: a ship vote decided from a phone (one-tap approval) counts as that person's vote
 let publishOnApproval = null;   // v0.27 publish: an approved "publish" request from an AI helper (server/publish.js)
 let companyHub = null;   // v0.27 company: decided approvals land in the company's decision log (server/company.js)
 const approvals = makeApprovals({ counting: a => perms.counting(a && a.project ? a.project : undefined), passMark: perms.passMark, store, id, str, bus, getMembers: () => members, postChat, broadcast: m => { broadcast(m); if (shipHub && m && m.type === 'approval') try { shipHub.onApproval(m.approval); } catch (e) { console.error('ship:', e.message); } if (syncHub && m && m.type === 'approval') try { syncHub.onApproval(m.approval); } catch (e) { console.error('sync:', e.message); } if (companyHub && m && m.type === 'approval') try { companyHub.onApproval(m.approval); } catch (e) { console.error('company:', e.message); } if (publishOnApproval && m && m.type === 'approval') try { publishOnApproval(m.approval); } catch (e) { console.error('publish:', e.message); } }, hub: pocket, project: () => P.current(), canSee: (m, pid) => !pid || P.canSee(m, pid),
@@ -586,10 +586,13 @@ const coord = makeCoord({ designBrief: (pid, kind, me) => (aiGuides ? aiGuides.b
 const ship = shipHub = require('./ship')({ styleOf: pid => perms.styleOf(pid), counting: pid => perms.counting(pid), passMark: perms.passMark, P, store, hubFor, approvals, getMembers: () => members, loadTasks: () => loadTasks(), createTask: o => createTask(o), postChat, broadcast, bus, str, nameOf,
   can: (m, cap) => m.role === 'host' || perms.can(m, cap, P.current()), pushAuth: () => githubAuth.pushAuth(), coord, claims, id, brain });
 // feat/folder-sync: a folder on this computer as the project's home (server/folderhome.js), GitHub as its synced copy (server/sync.js)
-syncHub = require('./sync')({ onShipped: (pid, me, entry) => checksHub && checksHub.onShipped(pid, me, entry), P, W, base: baseStore, getMembers: () => members, approvals, broadcast, postChat, nameOf, perms, pushAuth: () => githubAuth.pushAuth(), brain, resetHub,
+syncHub = require('./sync')({ serial: (pid, fn) => (livingHub ? livingHub.serial(pid, fn) : fn()), loose: (pid, me) => (livingHub ? livingHub.savedNow(pid, null, []) : null), onShipped: (pid, me, entry) => checksHub && checksHub.onShipped(pid, me, entry), P, W, base: baseStore, getMembers: () => members, approvals, broadcast, postChat, nameOf, perms, pushAuth: () => githubAuth.pushAuth(), brain, resetHub,
   checkShared: (p, pid) => folderHome.checkShared(p, pid), display: p => folderHome.display(p), tribeName: () => tribe.name, log: m => console.error('  ' + m) });
 folderHome = require('./folderhome')({ P, W, baseStore, isLocal, broadcast, perms, resetHub, postChat, nameOf, str, appRoot: path.join(__dirname, '..'), onSave: (pid, files) => { syncHub.onSave(pid); versionsHub.onSave(pid, files); }, log: m => console.error('  ' + m) });
-versionsHub = require('./versions')({ P, W, perms, broadcast, nameOf, syncLog: pid => syncHub.load(pid).log, log: m => console.error('  ' + m) });   // feat/folder-sync: Versions (server/versions.js)
+versionsHub = require('./versions')({ P, W, perms, broadcast, nameOf, syncLog: pid => syncHub.load(pid).log, plainDir: pid => baseStore.p('projects', String(pid).replace(/[^\w-]/g, '')), canRestore: (me, pid) => !livingHub || livingHub.canMain(me, pid), log: m => console.error('  ' + m) });
+// p15: the living repo: each save a version with its author, and who can change the main version (server/living.js, docs/LIVING-REPO.md)
+livingHub = require('./living')({ P, W, base: baseStore, perms, approvals, broadcast, postChat, bus, getMembers: () => members, versions: versionsHub, sync: () => syncHub, log: m => console.error('  ' + m) });
+approvals.onDecided(a => livingHub.onDecided(a));   // feat/folder-sync: Versions (server/versions.js)
 folderHome.watchAll();
 bus.on('notify', n => { if (n && n.type === 'release') syncHub.onRelease(P.current() || P.defaultId(), n.ref).catch(() => {}); });
 const agentnet = makeAgentNet({ P, store, id, str, broadcast, bus, getMembers: () => members, presenceFor, loadTasks: () => loadTasks(), saveTask: t => saveTask(t), createTask: o => createTask(o), approvals, coord, nameOf });
@@ -606,7 +609,7 @@ const assetLib = require('./assets')({ P, root: require('./tpldir').root(), base
 const assist = require('./assist')({ P, store, brain, docs, loadTasks: () => loadTasks(), getMembers: () => members, presenceFor, postChat, coord, shelf, str, nameOf, madeKind: id => { const k = String(id || '').replace(/[^\w-]/g, ''); return !k ? '' : baseStore.readJSON(`.tribe/website/${k}.config.json`, null) ? 'site' : baseStore.readJSON(`.tribe/appdesign/${k}.json`, null) ? 'app' : ''; } });   // feat/assist: vision drafting + suggested tasks (server/assist.js)
 // feat/viewers: asset viewers (server/files.js) + phone app mode (server/phoneapp.js)
 const assetFiles = require('./files')({ P });
-const codeFiles = require('./codefiles')({ perms, P, claims, identity: W.identity, member: id => members.find(x => x.id === id), broadcast });   // feat/files-code: the read-only Code view of Files (server/codefiles.js)
+const codeFiles = require('./codefiles')({ perms, P, claims, identity: W.identity, member: id => members.find(x => x.id === id), broadcast, living: livingHub });   // feat/files-code: the read-only Code view of Files (server/codefiles.js)
 const uploads = require('./uploads')({ store: baseStore, P, nameOf, broadcast, can: (me, cap) => perms.can(me, cap) });   // the Files center: any file type, yours or the project's
 const dropzone = require('./dropzone')({ isLocal });   // feat/dropzone: the desktop app's dropped paths (host, this computer only)
 const connections = require('./connections')({ P, store: baseStore, uploads, visuals, postChat, nameOf, broadcast, isLocal });   // feat/mcp-directory: special connections (ArtCraft…), host only
@@ -788,7 +791,12 @@ brainHub = require('./brainhub')({ P, store, captures, docs, dms, llm, nameOf, l
   changed: pid => brainChanged(pid) });   // p13 Files · What we know
 brainChanged = pid => { try { const h = hubFor(pid); if (h && h.context) h.context.touch(); } catch {} try { aiGuides.queueFolder(pid, 4000); } catch {} };
 designFiles.after(pid => aiGuides.queueFolder(pid));
-designFiles.after(pid => { try { syncHub.onSave(pid); } catch {} });   // p12: the GitHub backup takes the design files a moment after each save (when it is on)
+designFiles.after(pid => { try { syncHub.onSave(pid); } catch {} });
+designFiles.after((pid, kind, by) => { try {   // p15: a design save is a version by the person who made it (living.js)
+  const w = versionsHub.where(pid, { plain: true }); if (!w) return;
+  const rel = path.relative(fs.realpathSync(w.dir), designFiles.dirOf(pid, kind)).replace(/\\/g, '/'); if (!rel || rel.startsWith('..')) return;
+  livingHub.saved(pid, (by && memberById(by)) || null, [rel], { label: kind === 'site' ? 'the website' : 'the app' }).catch(e => console.error('  living: ' + e.message));
+} catch {} });   // p12: the GitHub backup takes the design files a moment after each save (when it is on)
 copiesLog = require('./copies')({ base: baseStore, P, nameOf });
 const netHub = require('./network')({ base: baseStore, P, getMembers: () => members, memberById, nameOf, publicMember, presenceFor, isOnline: mid => online.has(mid), perms, bus, sendTo, postChat,   // p13: how we're connected + invites from the friends list
   saveMembers, pushPresence, pushProjects: () => rooms.pushProjects(), tribe, share, lanUrls, cloud: !!CLOUD, id,
@@ -1112,6 +1120,7 @@ async function apiInProject(req, res, url) {
   if (a === 'projects' && c === 'sync') return syncHub.route(req, res, ctx());   // feat/folder-sync: GitHub sync (server/sync.js)
   if (a === 'projects' && c === 'folder') return folderHome.route(req, res, ctx());
   if (a === 'projects' && c === 'versions') return versionsHub.route(req, res, ctx());
+  if (a === 'projects' && c === 'living') return livingHub.route(req, res, ctx());   // p15: the living repo (server/living.js)
   if (a === 'notify') { const h = await pocket.route(req, res, { m, b, c, me, readBody, send, fail }); if (h !== null) return; }
 
   if (a === 'tribe' && b === 'desktop') return tribeFolder.route(req, res, { ...ctx(), isLocal });   // p13: the tribe's folder on the Desktop (server/tribefolder.js)

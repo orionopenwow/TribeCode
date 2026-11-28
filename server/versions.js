@@ -26,15 +26,23 @@ const SAVE_MS = Number(process.env.TRIBE_VERSIONS_SAVE_MS) || 3000;
 const fail = (status, msg) => Object.assign(new Error(msg), { status });
 const SHA = /^[0-9a-f]{4,40}$/;
 
-module.exports = function versions({ P, W, perms, broadcast, nameOf, syncLog = () => [], log = () => {} }) {
+module.exports = function versions({ P, W, perms, broadcast, nameOf, syncLog = () => [], plainDir = () => null, canRestore = () => true, log = () => {} }) {
   const writer = (me, pid) => !!me && !['spectator', 'guest'].includes(me.role) && P.canSee(me, pid);
   // which git, and how to call it
-  function where(pid) {
-    const p = P.get(pid); if (!p || !p.repo || !fs.existsSync(p.repo)) return null;
-    const dir = p.repo;
-    if (W.isRepo(dir)) return { kind: 'git', dir, pre: [] };
-    if (!p.folder) return null;
+  // p15: a project with no folder and no code still keeps a private history where its design files are written
+  // (designfiles.js home: the code folder, else <tribe>/projects/<id>): made by the living repo (living.js, o.plain),
+  // shown here once it exists.
+  function where(pid, o = {}) {
+    const p = P.get(pid); if (!p) return null;
+    if (p.repo && fs.existsSync(p.repo)) {
+      const dir = p.repo;
+      if (W.isRepo(dir)) return { kind: 'git', dir, pre: [] };
+      if (p.folder) { const gd = path.join(dir, '.tribe', 'history'); return { kind: 'history', dir, gd, pre: ['--git-dir', gd, '--work-tree', dir] }; }
+    }
+    const dir = (p.repo && fs.existsSync(p.repo) && p.repo) || plainDir(pid);
+    if (!dir || !fs.existsSync(dir)) return null;
     const gd = path.join(dir, '.tribe', 'history');
+    if (!o.plain && !fs.existsSync(path.join(gd, 'HEAD'))) return null;
     return { kind: 'history', dir, gd, pre: ['--git-dir', gd, '--work-tree', dir] };
   }
   async function git(w, args, o = {}) { const r = await run('git', [...w.pre, ...args], { cwd: w.dir, timeout: o.timeout || 60_000, env: { GIT_TERMINAL_PROMPT: '0' } }); return r; }
@@ -66,20 +74,20 @@ module.exports = function versions({ P, W, perms, broadcast, nameOf, syncLog = (
     timers.set(pid, setTimeout(() => { timers.delete(pid); snapshot(pid, null, files && files.length === 1 ? `Saved ${files[0]}` : `Saved ${files ? files.length : ''} files`.replace('  ', ' ')).catch(e => log('versions: ' + e.message)); }, SAVE_MS));
   }
 
-  async function list(pid) {
+  async function list(pid, rel) {
     const w = where(pid); if (!w) return { kind: null, list: [], dirty: 0, tags: [] };
     await ensure(w);
     const head = await git(w, ['rev-parse', '--verify', '--quiet', 'HEAD']);
     const dirty = (await git(w, ['status', '--porcelain', '--', '.', ':(exclude).tribe'])).out.split('\n').filter(Boolean).length;
     if (head.code) return { kind: w.kind, list: [], dirty, tags: [] };
-    const r = await git(w, ['log', '-200', '--shortstat', '--format=%x1e%H%x1f%an%x1f%aI%x1f%s']);
+    const r = await git(w, ['log', '-200', '--shortstat', '--format=%x1e%H%x1f%an%x1f%aI%x1f%s%x1f%ae%x1f%(trailers:key=Tribe-By,valueonly,separator=%x2c)%x1f%P', ...(rel ? ['--', relOk(rel)] : [])]);
     const tags = await tagList(w);
     const shipped = new Map(syncLog(pid).filter(e => e.sha).map(e => [e.sha.slice(0, 40), e]));
     const list = r.out.split('\x1e').filter(x => x.trim()).map(chunk => {
-      const [line, ...rest] = chunk.trim().split('\n'); const [sha, author, at, subject] = line.split('\x1f');
+      const [line, ...rest] = chunk.trim().split('\n'); const [sha, author, at, subject, email, by, parents] = line.split('\x1f');
       const st = rest.join(' '), n = Number((st.match(/(\d+) files? changed/) || [])[1] || 0);
       const s = shipped.get(sha);
-      return { sha, short: sha.slice(0, 7), author, at, message: subject, files: n, tags: tags.filter(t => t.sha === sha).map(t => t.label), shipped: s ? { why: s.why, pr: s.pr || null } : null };
+      return { sha, short: sha.slice(0, 7), author, email: email || '', by: (by || '').trim(), merge: String(parents || '').trim().split(' ').length > 1, at, message: subject, files: n, tags: tags.filter(t => t.sha === sha).map(t => t.label), shipped: s ? { why: s.why, pr: s.pr || null } : null };
     });
     return { kind: w.kind, list, dirty, tags };
   }
@@ -140,11 +148,11 @@ module.exports = function versions({ P, W, perms, broadcast, nameOf, syncLog = (
     const p = P.get(b); if (!p || !P.canSee(me, b)) return f(res, 404, 'project not found');
     const sub = parts[3], act = parts[4];
     try {
-      if (!sub && m === 'GET') return send(res, 200, await list(b));
+      if (!sub && m === 'GET') return send(res, 200, await list(b, url.searchParams.get('path')));
       const w = where(b); if (!w) return f(res, 400, 'This project has no folder or code repository yet, so there is no history to keep.');
       await ensure(w);
       const needW = () => { if (!writer(me, b)) throw fail(403, 'read-only'); };
-      if (!sub && m === 'POST') { needW(); const body = await readBody(req); const v = await snapshot(b, me, body.message || `Saved by ${me.name}`); return send(res, 200, { version: v, note: v ? null : 'Nothing changed since the last version.' }); }
+      if (!sub && m === 'POST') { needW(); if (!canRestore(me, b)) throw fail(403, 'Only a lead saves a version of the main copy here.'); const body = await readBody(req); const v = await snapshot(b, me, body.message || `Saved by ${me.name}`); return send(res, 200, { version: v, note: v ? null : 'Nothing changed since the last version.' }); }
       if (sub === 'compare' && m === 'GET') {
         const a = await resolveSha(w, url.searchParams.get('a')), bb = url.searchParams.get('b') ? await resolveSha(w, url.searchParams.get('b')) : null;
         if (bb) return send(res, 200, { a, b: bb, files: await filesOf(w, bb, a), diff: await diff(w, bb, url.searchParams.get('path'), a) });
@@ -156,11 +164,12 @@ module.exports = function versions({ P, W, perms, broadcast, nameOf, syncLog = (
       if (!act && m === 'GET') { const info = (await git(w, ['log', '-1', '--format=%an%x1f%aI%x1f%s%x1f%b', sha])).out.split('\x1f'); return send(res, 200, { sha, author: info[0], at: info[1], message: info[2], body: info[3] || '', files: await filesOf(w, sha) }); }
       if (act === 'diff' && m === 'GET') return send(res, 200, { sha, diff: await diff(w, sha, url.searchParams.get('path')) });
       if (act === 'zip' && m === 'GET') return zip(w, sha, res, String(p.name || p.id).replace(/[^\w.-]+/g, '-'));
-      if (act === 'restore-file' && m === 'POST') { needW(); return send(res, 200, await restoreFile(b, sha, (await readBody(req)).path, me)); }
-      if (act === 'restore' && m === 'POST') { needW(); return send(res, 200, await restoreAll(b, sha, me)); }
+      const needMain = () => { if (!canRestore(me, b)) throw fail(403, 'Only a lead can put back an earlier version here. Ask one of them.'); };
+      if (act === 'restore-file' && m === 'POST') { needW(); needMain(); return send(res, 200, await restoreFile(b, sha, (await readBody(req)).path, me)); }
+      if (act === 'restore' && m === 'POST') { needW(); needMain(); return send(res, 200, await restoreAll(b, sha, me)); }
       if (act === 'tag' && m === 'POST') { needW(); return send(res, 200, await tag(b, sha, (await readBody(req)).name, me)); }
       return f(res, 404, 'not found');
     } catch (e) { return f(res, e.status || 500, e.message); }
   }
-  return { route, list, snapshot, onSave, restoreFile, restoreAll, tag, where };
+  return { route, list, snapshot, onSave, restoreFile, restoreAll, tag, where, ensure };
 };

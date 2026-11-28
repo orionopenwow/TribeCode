@@ -14,6 +14,10 @@
 // after every save), "Backed up a minute ago", what is and isn't backed up, where to see it on GitHub, and "Get the latest
 // from GitHub" for a friend when nobody's computer is on (copies.js fromGitHub). savedTail(pid) is the quiet words the
 // designers add to "Saved" while the backup is on.
+// p15 (the living repo, server/living.js, docs/LIVING-REPO.md): the card also holds "Who can change the main version"
+// (Everyone · Leads and admins · Nobody without an OK; leads pick, everyone sees), "History" (versions.js) and how many
+// changes are waiting for an OK. They work with no GitHub at all. "Get the latest from GitHub" brings GitHub's changes
+// into the project on this computer (sync.js pull) and falls back to the friend's read-only copy when it can't.
 // Public: window.TribeGitHubConnect = { open(o), mount(el, o) -> { value(), resolve() }, slug(name), status(), chip(el, o), backup(el, o), savedTail(pid) }
 (function () {
   'use strict';
@@ -212,8 +216,9 @@
     if (!el) return;
     const pid = o.pid || pidNow(); if (!pid) { el.innerHTML = ''; return; }
     el.classList.add('ghb'); el.dataset.state = 'loading';
-    let s = {}, offline = false;
+    let s = {}, offline = false, lv = null;
     try { const r = await C().api(`/projects/${encodeURIComponent(pid)}/sync`); s = (r && r.status) || {}; offline = !!(r && r._fromCopy); } catch { offline = true; }
+    if (!offline) try { lv = await C().api(`/projects/${encodeURIComponent(pid)}/living`); } catch {}
     if (!el.isConnected) return;
     const linked = s.connected && s.kind === 'github', on = linked && s.mode === 'auto' && !s.paused;
     backupOn.set(pid, on);
@@ -228,8 +233,10 @@
         <li><b>${esc(T('Never'))}:</b> ${esc(T('keys, passwords and sign-ins, the tribe’s own settings, and anyone’s private messages.'))}</li></ul></details>
       <div class="ghb-acts">${linked ? '' : `<button type="button" class="btn primary" data-ghb="connect">${esc(T('Back up to GitHub'))}</button>`}
         ${linked ? `<button type="button" class="btn" data-ghb="get">${esc(T('Get the latest from GitHub'))}</button>` : ''}</div>
+      ${lv ? ruleHtml(pid, lv) : ''}
       <p class="ghb-msg faint" data-ghb-msg aria-live="polite"></p>`;
     const msg = el.querySelector('[data-ghb-msg]');
+    if (lv) wireRule(el, pid, lv, msg, () => backup(el, o));
     const sw = el.querySelector('[data-ghb="on"]');
     if (sw) sw.onchange = async () => {
       const want = sw.checked; sw.disabled = true;
@@ -242,11 +249,39 @@
     if (g) g.onclick = async () => {
       const CP = window.TribeCopies; if (!CP) return;
       g.disabled = true; msg.textContent = T('Getting…');
+      if (!offline) {   // p15: on the tribe's computer, GitHub's changes come into the project itself
+        try { await C().api(`/projects/${encodeURIComponent(pid)}/sync/pull`, { method: 'POST', body: {} }); g.disabled = false; msg.textContent = T('Got the latest from GitHub.'); return; }
+        catch (e) { if (e && e.status === 409) { g.disabled = false; msg.textContent = e.message || ''; return; } }
+      }
       const r = await CP.fromGitHub(pid).catch(() => ({ ok: false, why: T('Can’t reach GitHub from here right now.') }));
       g.disabled = false;
       msg.textContent = r.ok ? T('Got the latest from GitHub. Open the website or app to see it.') : r.why;
       if (r.ok) try { dispatchEvent(new CustomEvent('tribe:copies-got', { detail: { pid, from: 'github' } })); } catch {}
     };
+  }
+  // ---------- p15: who can change the main version, History, changes waiting for an OK ----------
+  const RULES = [['everyone', 'Everyone', 'Every save goes straight into the main version.'],
+    ['leads', 'Leads and admins', 'Others’ changes wait for an OK from a lead. AI helpers always wait.'],
+    ['nobody', 'Nobody without an OK', 'Every change waits for a lead’s OK, even a lead’s own.']];
+  function ruleHtml(pid, lv) {
+    const id = 'ghb-rule-' + String(pid).replace(/[^\w-]/g, ''), cur = RULES.find(r => r[0] === lv.rule) || RULES[0], n = (lv.waiting || []).length, mine = (lv.waiting || []).filter(w => w.mine).length;
+    const wait = n ? (lv.can && lv.can.decide ? T(n === 1 ? '1 change waiting for your OK' : '{n} changes waiting for your OK', { n }) : mine ? T('Your changes are waiting for an OK') : T(n === 1 ? '1 change waiting for an OK' : '{n} changes waiting for an OK', { n })) : '';
+    return `<section class="ghb-rule" data-ghb-rule>
+        <span class="ghb-lab" id="${id}">${esc(T('Who can change the main version'))}</span>
+        <div class="ghb-seg" role="radiogroup" aria-labelledby="${id}">${RULES.map(([k, l]) => `<button type="button" role="radio" data-rule="${k}" aria-checked="${k === cur[0]}"${lv.can && lv.can.edit ? '' : ' disabled'}>${esc(T(l))}</button>`).join('')}</div>
+        <p class="ghb-rule-why faint" data-ghb-why>${esc(T(cur[2]))}${lv.can && lv.can.edit ? '' : ' ' + esc(T('The owner or a lead picks this.'))}</p>
+        <div class="ghb-hist"><button type="button" class="btn sm" data-ghb="history">${esc(T('History'))}</button>${n ? `<button type="button" class="linkish ghb-wait" data-ghb="waiting">${esc(wait)}</button>` : ''}</div>
+      </section>`;
+  }
+  function wireRule(el, pid, lv, msg, redraw) {
+    el.querySelectorAll('[data-rule]').forEach(b => b.onclick = async () => {
+      if (b.getAttribute('aria-checked') === 'true') return;
+      el.querySelectorAll('[data-rule]').forEach(x => { x.disabled = true; });
+      try { await C().api(`/projects/${encodeURIComponent(pid)}/living`, { method: 'PUT', body: { rule: b.dataset.rule } }); await redraw(); const m = el.querySelector('[data-ghb-msg]'); if (m) m.textContent = T('Saved.'); }
+      catch (e) { msg.textContent = (e && e.message) || ''; el.querySelectorAll('[data-rule]').forEach(x => { x.disabled = false; }); }
+    });
+    const h = el.querySelector('[data-ghb="history"]'); if (h) h.onclick = () => window.TribeVersions && window.TribeVersions.open(pid);
+    const w = el.querySelector('[data-ghb="waiting"]'); if (w) w.onclick = () => { const first = (lv.waiting || [])[0]; if (window.TribeVersions) window.TribeVersions.open(pid, { waiting: first && first.key }); };
   }
   addEventListener('tribe:github-connected', () => document.querySelectorAll('.ghb').forEach(el => backup(el, { pid: el.dataset.pid || undefined })));
   window.TribeGitHubConnect = { open, mount, slug, parse, status, chip, backup, savedTail };
