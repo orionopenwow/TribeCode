@@ -93,7 +93,7 @@
 .cal-adev:hover { background: var(--surface-3); border-color: var(--edge-pop); border-left-color: var(--evc); }
 .cal-adev span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 .cal-week.one-day .cal-row, .cal-week.one-day .cal-grid { grid-template-columns: 56px minmax(0, 1fr); }
-.cal-allday .cal-gut { white-space: nowrap; padding-right: 6px; font-size: 9px; letter-spacing: .02em; }
+.cal-allday .cal-gut { white-space: nowrap; padding-right: 6px; font-size: 11px; letter-spacing: 0; }
 .cal-scroll { flex: 1; overflow-y: auto; min-height: 0; position: relative; }
 .cal-grid { display: grid; grid-template-columns: 56px repeat(7, minmax(0, 1fr)); position: relative; }
 .cal-hl { position: absolute; left: 56px; right: 0; height: 1px; background: var(--stroke); pointer-events: none; z-index: 1; }

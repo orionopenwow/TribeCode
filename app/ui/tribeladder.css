@@ -91,3 +91,5 @@
   body.m2-in-chat .tlv-chat:has(.tlv-cw:empty) { width: 26px; padding: 0; justify-content: center; }
   body.m2-in-chat #chan-switch { flex-shrink: 0; max-width: 46vw; }   /* the channel's name keeps its room; the status gives way to its dot */
 }
+
+@media (max-width: 820px) { #tlv-chat, #tlv-line { min-height: 36px; min-width: 36px; } }   /* phone tap targets ≥ 36px */

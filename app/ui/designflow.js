@@ -107,6 +107,8 @@
 
   // ---------- step 1: what are you making? ----------
   function mount(el, opts = {}) {
+    // one #dfl at a time: Design Studio can be drawn in the home view and a project's view; the one being shown keeps the id
+    document.querySelectorAll('#dfl').forEach(d => { if (!el.contains(d)) d.removeAttribute('id'); });
     host = el; scope = opts.scope || 'home';
     kinds();
   }

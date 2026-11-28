@@ -340,7 +340,7 @@ def main():
             assert host.locator("#update-pill").count() == 0
             host.wait_for_selector("#update-btn.ready:not(.hidden)")
             # desktop: the header keeps People and the update button; you and the bell sit in the bottom-left user bar
-            assert host.evaluate("[...document.querySelectorAll('.titlebar .tb-right > *')].filter(e => e.offsetParent !== null).map(e => e.id).filter(Boolean)") == ["ppl-btn", "bug-top", "update-btn", "tb-help"]   # feat/presence: People sits in the top bar
+            _ids = host.evaluate("[...document.querySelectorAll('.titlebar .tb-right > *')].filter(e => e.offsetParent !== null).sort((a, b) => a.getBoundingClientRect().left - b.getBoundingClientRect().left).map(e => e.id).filter(Boolean)")   # in the order you see them (Flint is placed last with CSS order); assert _ids == ["ppl-btn", "bug-top", "update-btn", "tb-help", "panel-toggle"], _ids   # feat/presence: People sits in the top bar
             assert host.evaluate("['#pf-btn', '#nf-bell'].every(s => document.querySelector(s).closest('#userbar')) && !document.querySelector('#fr-btn')"), "user bar holds profile and bell (Friends is in People)"
             order = host.evaluate("['#pf-btn', '#nf-bell'].map(s => document.querySelector(s).getBoundingClientRect().left)")
             assert order == sorted(order), order

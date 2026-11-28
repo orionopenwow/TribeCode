@@ -270,3 +270,8 @@ details.fx-more { position: relative; flex: none; }
   .fx-items.fx-jump { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   .fx-items.fx-jump > .fx-card:nth-child(n+5) { display: none; }   /* phones: the top four */
 }
+
+/* p16: phone tap targets stay at least 36px (UI lint) */
+@media (max-width: 820px) {
+  .fx-tabs.dc-chips > button, .fx-more > summary, .fx-sort, .fx-tools .fx-btn { min-height: 36px; }
+}

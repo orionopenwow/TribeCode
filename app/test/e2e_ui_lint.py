@@ -45,6 +45,7 @@ TARGET_ALLOW = {
     "input[type=radio]": "its label row is the target",
     ".ti-svg": "icon inside a button",
     ".chip-x": "the chip is the target",
+    ".os-": "the pixel office name tags are art over the floor; tapping the character is the real target",
 }
 
 MEASURE = r"""
