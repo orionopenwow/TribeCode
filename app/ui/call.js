@@ -57,7 +57,7 @@
     r.innerHTML = `<header class="cs-top"><div class="cs-title"><span class="eyebrow">Huddle</span><b class="cs-name">Call</b><span class="cs-rec hidden" title="Being recorded">${ico('dot', 12)}REC</span><span class="cs-lock hidden">Locked</span><button class="cs-noteson hidden" data-c="notes" title="Notes is on: what people say is transcribed for the meeting notes">${ico('dot', 10)}<span>Notes on</span></button></div>
         <div class="cs-topb"><button class="cs-ib" data-c="view" title="Speaker view / grid">${ico('speaker')}</button><button class="cs-ib" data-c="min" title="Back to the app (Esc)">${ico('x')}</button></div></header>
       <div class="cs-body"><div class="cs-grid" role="list"></div><aside class="cs-side hidden" aria-label="Call panel"></aside></div>
-      <div class="cs-present hidden"></div><div class="cs-knock hidden"></div><div class="cs-notice hidden" role="status"></div><div class="cs-warn hidden" role="alert"></div><div class="cs-cc hidden" aria-live="polite"></div><div class="cs-floats" aria-hidden="true"></div>
+      <div class="cs-present hidden"></div><div class="cs-knock hidden"></div><div class="cs-notice hidden" role="status"></div><div class="cs-warn hidden" role="alert"></div><div class="cs-alone hidden"></div><div class="cs-cc hidden" aria-live="polite"></div><div class="cs-floats" aria-hidden="true"></div>
       <footer class="cs-bar">
         <button class="cs-b" data-c="mic">${ico('mic')}<span>Mute</span></button>
         <button class="cs-b" data-c="cam">${ico('cam')}<span>Camera</span></button>
@@ -159,7 +159,7 @@
     if (me.ptt && !talk) { talk = document.createElement('button'); talk.className = 'cs-b talk'; talk.dataset.c = 'talk'; talk.innerHTML = `${ico('mic')}<span>Hold to talk</span>`; r.querySelector('.cs-bar').prepend(talk); }
     else if (!me.ptt && talk) talk.remove();
   }
-  function render() { if (!open) return; renderGrid(); renderBar(); renderSide(); renderPresent(); renderKnock(); renderNotice(); renderCC(); renderWarn(); }
+  function render() { if (!open) return; renderGrid(); renderBar(); renderSide(); renderPresent(); renderKnock(); renderNotice(); renderCC(); renderWarn(); renderAlone(); }
 
   // ---------- Notes: the notice, live captions on the stage, a connection warning ----------
   function renderNotice() {
@@ -178,6 +178,14 @@
     const rows = ls.map(l => `<div class="cs-ccl"><b style="color:${esc(colorOf(l.by))}">${esc(l.name)}</b> ${esc(l.text)}</div>`);
     if (mine) rows.push(`<div class="cs-ccl faint"><b>${esc(nameOf(meId()))}</b> ${esc(mine)}</div>`);
     b.innerHTML = rows.slice(-2).join('') || '<div class="cs-ccl faint">Captions show here as people talk.</div>';
+  }
+  // p15 (local-first): a call with nobody else in it says so calmly, in the call, with the one action (never a pop-up)
+  function renderAlone() {
+    const r = root(); if (!r) return; const b = $('.cs-alone', r); if (!b) return;
+    const alone = H() && H().inCall && H().inCall() && !H().roster().some(m => m.id !== meId()) && window.TribeLadder;
+    b.classList.toggle('hidden', !alone);
+    const html = alone ? window.TribeLadder.shareLine((window.TribeI18n ? window.TribeI18n.t('It’s just you here for now. Share this tribe and friends can join the call.', 'It’s just you here for now. Share this tribe and friends can join the call.') : 'It’s just you here for now. Share this tribe and friends can join the call.'), 'huddle') : '';
+    if (b.__h !== html) { b.innerHTML = html; b.__h = html; }
   }
   function renderWarn() {
     const r = root(); if (!r) return; const b = $('.cs-warn', r);

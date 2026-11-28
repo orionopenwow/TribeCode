@@ -125,6 +125,8 @@ body.in-call-stage .screen-win { display: none; }   /* the stage already shows s
 .cs-noteson.hidden, .cs-notice.hidden, .cs-warn.hidden, .cs-cc.hidden { display: none; }
 .cs-notice, .cs-warn { position: fixed; left: 50%; transform: translateX(-50%); top: 64px; z-index: 802; display: flex; align-items: center; gap: 10px; padding: 8px 12px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); max-width: min(640px, calc(100% - 32px)); font-size: 13.5px; line-height: 1.45; }
 .cs-warn { top: auto; bottom: 96px; border-color: var(--alert); }
+.cs-alone { position: fixed; left: 50%; transform: translateX(-50%); bottom: 96px; z-index: 801; width: min(520px, calc(100% - 32px)); }   /* p15: just you in the call */
+.cs-alone.hidden { display: none; }
 .cs-cc { position: fixed; left: 50%; transform: translateX(-50%); bottom: 92px; z-index: 801; width: min(720px, calc(100% - 32px)); display: grid; gap: 4px; padding: 8px 12px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); font-size: 15px; line-height: 1.45; pointer-events: none; }
 .cs-ccl b { font-weight: 700; margin-right: 4px; }
 .cs-ccl.faint { color: var(--muted); }

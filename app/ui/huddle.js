@@ -195,7 +195,7 @@
     local.stopMeter = meter(local, l => setLevel(meId(), muted ? 0 : l));
     C.send({ type: 'huddle-join', muted, ...(opts.dm ? { dm: opts.dm } : {}) });
     // a tribe that lives only on this phone has nobody to call yet (offline.js solo mode): say what would help
-    try { if (window.TribeOffline && window.TribeOffline.solo && window.TribeOffline.solo() && window.TribeNextOpts) setTimeout(() => window.TribeNextOpts.nudge('huddle'), 600); } catch {}
+    // p15: a call with nobody else in it says so in the call bar itself (renderBar), never as a pop-up
     sync(roster);
     if (opts.video) toggleCamera();
     emit('join');
@@ -367,7 +367,7 @@
           <button class="hbtn ${screen ? 'on' : ''}" id="h-share" title="Share your screen" aria-pressed="${!!screen}">🖥</button>
           <button class="hbtn" id="h-stage" title="Open the call (Ctrl Shift U)">⤢</button>
           <button class="hbtn leave" id="h-leave" title="Leave the call">Leave</button>
-        </div>`
+        </div>${!roster.some(m => m.id !== meId()) && window.TribeLadder ? window.TribeLadder.shareLine(window.TribeI18n ? window.TribeI18n.t('It’s just you here for now. Share this tribe and friends can join the call.', 'It’s just you here for now. Share this tribe and friends can join the call.') : 'It’s just you here for now. Share this tribe and friends can join the call.', 'huddle') : ''}`
       : `<button class="item" id="h-join"><svg class="i" style="width:16px;height:16px;color:var(--accent-2)"><use href="#i-mic"/></svg>${n ? 'Join huddle' : 'Start a huddle'}<span class="n">${n ? n + ' in' : ''}</span></button>${n ? `<div class="hrow small">${faces}</div>` : ''}`;
     const q = s => box.querySelector(s);
     if (q('#h-join')) q('#h-join').onclick = () => join();

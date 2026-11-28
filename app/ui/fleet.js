@@ -363,7 +363,10 @@
     if (!hasTribe()) { st.data = null; return paint(null); }
     if (!el.querySelector('.fl-page')) paint(undefined);
     try { const d = await load(scope); if (n === seq && el.isConnected && (!opts.alive || opts.alive())) paint(d); }
-    catch (e) { if (n === seq) { const h = el.querySelector('.fl-hero .fl-title'); if (h) h.textContent = 'The fleet could not load'; toast(e.message); } }
+    catch (e) {
+      // p15 (local-first): a tribe kept in this browser has no AI helpers to list yet: the calm empty floor, never an error toast
+      if (n === seq && window.TribeOffline && window.TribeOffline.solo && window.TribeOffline.solo()) { const h = el.querySelector('.fl-hero'); if (h && window.TribeNextOpts) h.innerHTML = window.TribeNextOpts.card('agents'); return; }
+      if (n === seq) { const h = el.querySelector('.fl-hero .fl-title'); if (h) h.textContent = 'The fleet could not load'; toast(e.message); } }
   }
 
   window.TribeFleet = { render, load, hero, rows, list, how, wire, openAgent, copy, connect: addHelper, state: () => st, setData: d => { st.data = d; } };

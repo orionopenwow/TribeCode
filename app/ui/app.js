@@ -68,6 +68,8 @@
   }
   // p13: act = { label, run } adds one button (Undo after a delete); the toast then stays a little longer
   function toast(msg, kind, act) {
+    // p15 (local-first): your own tribe never gets a floating "needs a host / online" note; the place says it inline
+    try { const N = window.TribeNextOpts, O = window.TribeOffline; if (N && O && O.solo && O.solo() && N.WHY.some(f => N.why(f) === String(msg || ''))) return; } catch {}
     let t = $('.toast'); if (!t) { t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'status'); t.setAttribute('aria-live', 'polite'); document.body.appendChild(t); }
     const k = TOAST_ICON[kind] ? kind : toastKind(msg);
     t.className = `toast t-${k}`; t.innerHTML = '';

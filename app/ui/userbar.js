@@ -28,12 +28,14 @@
     const st_ = $('#ub-st');
     if (local) {
       const db = O.state && O.state(), pid = db && (db.current || ((db.projects || [])[0] || {}).id), h = ((O.homes && O.homes()) || {})[pid] || {};
-      st_.textContent = h.github ? 'Only you · copy on GitHub' : 'Only you';   // feat/real-tribe: who can see it; where it is saved is on the dashboard card
-      st_.classList.add('ub-where'); st_.setAttribute('role', 'button'); st_.tabIndex = 0; st_.title = 'Sharing and backup';
+      const D = window.TribeStatus && window.TribeStatus.now();   // p15: the same plain words as everywhere ("Just you · on this computer")
+      st_.textContent = D ? D.label + (h.github ? ' · GitHub' : '') : 'Just you';
+      if (D) { st_.dataset.tone = D.tone; st_.dataset.ring = D.ring || ''; }
+      st_.classList.add('ub-where', 'ts-line'); st_.setAttribute('role', 'button'); st_.tabIndex = 0; st_.title = (D && D.sub) || '';
     } else {
       // p10: the one place that says where the tribe runs and whether you're connected (tribestatus.js); tap for what it means
       const D = window.TribeStatus && window.TribeStatus.now();
-      if (D) { const L0 = window.TribeStatus.copyLine && D.tone !== 'quiet' ? window.TribeStatus.copyLine() : { n: 0 }, L = { n: Math.max(0, (L0.n | 0) - (C && C.outbox ? C.outbox().length : 0)) }; /* p12: the outbox already shows as "· 1 waiting"; only design changes add "· 1 to send" */ st_.textContent = L.n ? `${D.label} · ${(window.TribeI18n && window.TribeI18n.t ? window.TribeI18n.t('{n} to send', '{n} to send') : '{n} to send').split('{n}').join(L.n)}` : D.label; st_.dataset.toSend = L.n; st_.dataset.tone = D.tone; st_.classList.add('ub-where', 'ts-line'); st_.setAttribute('role', 'button'); st_.tabIndex = 0; st_.title = D.sub; }
+      if (D) { const L0 = window.TribeStatus.copyLine && D.tone !== 'quiet' ? window.TribeStatus.copyLine() : { n: 0 }, L = { n: Math.max(0, (L0.n | 0) - (C && C.outbox ? C.outbox().length : 0)) }; /* p12: the outbox already shows as "· 1 waiting"; only design changes add "· 1 to send" */ st_.textContent = L.n ? `${D.label} · ${(window.TribeI18n && window.TribeI18n.t ? window.TribeI18n.t('{n} to send', '{n} to send') : '{n} to send').split('{n}').join(L.n)}` : D.label; st_.dataset.toSend = L.n; st_.dataset.tone = D.tone; st_.dataset.ring = D.ring || ''; st_.classList.add('ub-where', 'ts-line'); st_.setAttribute('role', 'button'); st_.tabIndex = 0; st_.title = D.sub; }
       else {
         st_.textContent = on ? (m && m.role === 'host' ? 'On this computer' : 'Online') : (C && C.hasToken && C.hasToken() && !(O && O.asleep && O.asleep()) ? 'Reconnecting…' : 'Just you for now');
         st_.classList.remove('ub-where'); st_.removeAttribute('role'); st_.removeAttribute('tabindex'); st_.title = '';

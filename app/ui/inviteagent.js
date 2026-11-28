@@ -79,7 +79,7 @@
     copiedCode = false; made = {}; target = {}; ask = null; showSetup = {};
     // feat/easy-start: a tribe that lives in this browser has no address an AI could reach yet: say so, with the one button
     if (window.TribeOffline && window.TribeOffline.solo && window.TribeOffline.solo()) {
-      el.innerHTML = `<div class="io-calm"><p>Your own AI (Claude, ChatGPT, Cursor and others) joins through a link, which works once this tribe is online. Flint, the built-in helper, already works here.</p><button type="button" class="btn primary" id="ia-online">Put this tribe online</button></div>`;
+      el.innerHTML = `<div class="io-calm"><p>Your own AI (Claude, ChatGPT, Cursor and others) joins through a link once you share this tribe. Flint, the built-in helper, already works here.</p><button type="button" class="btn primary" id="ia-online">Share this tribe</button></div>`;
       el.querySelector('#ia-online').onclick = () => { if (window.TribeInvite && window.TribeInvite.close) window.TribeInvite.close(); if (window.TribeShare) window.TribeShare.online('agents'); };
       return;
     }
