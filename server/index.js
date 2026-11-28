@@ -310,7 +310,7 @@ const agentSeen = new Map(); // agent id -> { at, where, project }
 const AGENT_IDLE = 3 * 60_000;
 function presence() {
   return members.filter(m => !(m.invited && m.removed)).map(m => {
-    if (m.role === 'agent') { const a = agentSeen.get(m.id); const on = !!a && Date.now() - a.at < AGENT_IDLE; return { ...publicMember(m), owner: m.owner, ...(m.invited ? { invited: true, ownerName: nameOf(m.owner), paused: !!m.paused } : {}), ...(inviteClaude ? { agentKind: inviteClaude.kindOf(m), about: inviteClaude.aboutOf(m), doing: inviteClaude.doing(m) } : {}), online: on, where: on ? a.where : null, since: a ? new Date(a.at).toISOString() : null, project: on ? a.project || null : null }; }
+    if (m.role === 'agent') { const a = agentSeen.get(m.id); const on = !!a && Date.now() - a.at < AGENT_IDLE; return { ...publicMember(m), owner: m.owner, ...(m.invited ? { invited: true, ownerName: nameOf(m.owner), paused: !!m.paused } : {}), ...(inviteClaude ? { agentKind: inviteClaude.kindOf(m), about: inviteClaude.aboutOf(m), doing: inviteClaude.doing(m) } : {}), ...(agentProf ? agentProf.pub(m.id) : {}), online: on, where: on ? a.where : null, since: a ? new Date(a.at).toISOString() : null, project: on ? a.project || null : null }; }
     const o = online.get(m.id); return { ...publicMember(m), online: !!o, where: o ? o.where : null, since: o ? o.since : null, project: o ? o.project || null : null };
   }).map(e => (profiles ? profiles.decorate(e, memberById(e.id) || e, idleAll(e.id)) : e));   // feat/profiles
 }
@@ -537,8 +537,9 @@ const canSeeCh = (me, ch) => {   // fix/security-2: typing only in channels you 
 };
 const dms = makeDm({ store, getMembers: () => members, sendTo, broadcast, bus, canSeeChannel: canSeeCh });
 places = require('./places')({ P, store: baseStore, getMembers: () => members, online, idleAll, canSeeChannel: canSeeCh, visible: canSeeMember, agentPlace });
+let flintChat = null, agentProf = null;   // feat/p15-agents-chat: @flint in chat (server/flintchat.js), agents' chat profiles (server/agentprof.js)
 let askai = null;   // server/askai.js (made below, once coord exists): @ai for people without their own Claude
-const chatx = makeChatx({ store, id, str, getMembers: () => members, postChat, dms, sendTo, broadcast, brain, docs, loadTasks: () => loadTasks(), commands: (c, mem, t) => handleCommands(c, mem, t), pubCmd: (c, mem, t) => askai && askai.command(c, mem, t), ask: (c, mem, t) => askai && askai.ask(c, mem, t),
+const chatx = makeChatx({ store, id, str, getMembers: () => members, postChat, dms, sendTo, broadcast, brain, docs, loadTasks: () => loadTasks(), commands: (c, mem, t) => handleCommands(c, mem, t), pubCmd: (c, mem, t) => askai && askai.command(c, mem, t), flint: (c, mem, t, msg) => !!flintChat && flintChat.onPost(c, mem, t, msg), ask: (c, mem, t) => askai && askai.ask(c, mem, t),
   approvals, board, createTask: o => createTask(o), bus, slug, project: () => P.current() || P.defaultId(), channelOf: () => P.channelOf(P.current() || P.defaultId()), inProject: (pid, fn) => P.inProject(pid, fn),
   channelProject: ch => (P.byChannel(ch) || {}).id || (chans && chans.projectOf(ch)) || null, canSeeProject: (mem, pid) => P.canSee(mem, pid),
   canModerate: (mem, msg, ch) => { const pid = (P.byChannel(ch) || {}).id || P.current(); const by = memberById(msg.by); return perms.can(mem, 'chat.moderate', pid) && (!by || perms.outranks(mem, by, pid)); },   // feat/roles
@@ -611,6 +612,7 @@ const uploads = require('./uploads')({ store: baseStore, P, nameOf, broadcast, c
 const dropzone = require('./dropzone')({ isLocal });   // feat/dropzone: the desktop app's dropped paths (host, this computer only)
 const connections = require('./connections')({ P, store: baseStore, uploads, visuals, postChat, nameOf, broadcast, isLocal });   // feat/mcp-directory: special connections (ArtCraft…), host only
 profiles = require('./profiles')({ P, store: baseStore, getMembers: () => members, pushPresence: () => pushPresence() });   // feat/profiles
+agentProf = require('./agentprof')({ store: baseStore, getMembers: () => members, saveMembers: () => saveMembers(), pushPresence: () => pushPresence(), profiles, perms, P, chans, postChat: (...x) => postChat(...x), dms, broadcast: m => broadcast(m) });   // feat/p15-agents-chat
 moderation = require('./moderation')({ store: baseStore, getMembers: () => members, bus, id, limited, log: m => console.log('  moderation: ' + m) });   // feat/appstore (docs/APP-STORE.md)
 // feat/settings-tabs: settings sync, who can DM me, typing, my data, sign out other devices, deletion with a grace period (server/mysettings.js)
 const mine = require('./mysettings')({ store: baseStore, getMembers: () => members, memberById: mid => members.find(x => x.id === mid), hash, id, saveMembers: () => saveMembers(), devices,
@@ -784,6 +786,7 @@ mcpFlow = makeMcpFlow({ flow, P });
 // feat/ai-guides: the master guides, the project brief and the read tools an AI helper designs with (server/aiguides.js),
 // and the AGENTS.md a project folder gets (when the project is made, and whenever a design is written into the folder)
 aiGuides = require('./aiguides')({ P, base: baseStore, perms, site: siteDesign, app: appCreator, motion: motionStudio, requests: () => changeReq, files: designFiles, readVision: () => readVision(), facts: () => flintFacts.load(), tasks: () => loadTasks(), brain: pid => (brainHub ? brainHub.agentsLines(pid) : []), nameOf, members: () => members, log: m => console.error('  ' + m) });
+flintChat = require('./flintchat')({ store, llm, kb: flintKB, facts: flintFacts, loadTasks: () => loadTasks(), plan, brainHub: { search: (...x) => (brainHub ? brainHub.search(...x) : []) }, postChat: (...x) => postChat(...x), sendTo, getMembers: () => members, dms, P, chans, nameOf, log: m => console.error('  ' + m) });   // feat/p15-agents-chat
 brainHub = require('./brainhub')({ P, store, captures, docs, dms, llm, nameOf, loadTasks: () => loadTasks(), facts: () => flintFacts.load(), repoStatus: pid => { const h = hubFor(pid); return h && h.status ? h.status() : null; }, broadcast: m => broadcast(m), log: m => console.error('  ' + m),
   changed: pid => brainChanged(pid) });   // p13 Files · What we know
 brainChanged = pid => { try { const h = hubFor(pid); if (h && h.context) h.context.touch(); } catch {} try { aiGuides.queueFolder(pid, 4000); } catch {} };
@@ -820,7 +823,7 @@ const mcp = makeMcp({
     },
   },
   resources: () => aiGuides.resources, prompts: () => aiGuides.prompts,
-  docs, claims, extraTools: { ...aiGuides.mcpTools, ...agentTools, ...appCreator.mcpTools, ...motionStudio.mcpTools, ...visuals.mcpTools, ...mcpFlow.tools, ...makeWorkshopMcp(workshop, { current: () => P.current() }), ...require('./mcp-preview')(preview, P), ...whiteboard.mcpTools, ...showcase.mcpTools, ...siteDesign.mcpTools, ...suggestEngine.mcpTools, ...captures.mcpTools, ...(brainHub ? brainHub.mcpTools : {}), ...assetLib.mcpTools, ...company.mcpTools, ...taskFlow.mcpTools, ...ledger.mcpTools, ...seatpilot.mcpTools, ...talent.mcpTools /* v0.27 company */, ...market.mcpTools, ...academy.mcpTools, ...flintMem.mcpTools, ...publishHub.mcpTools, ...jamHub.mcpTools, ...pinsHub.mcpTools, ...buildKit.mcpTools, ...canvasAI.mcpTools, ...inviteClaude.mcpTools() }, port: PORT, gate: { tool: (me, n, a) => office.refuse() || inviteClaude.gateTool(me, n, a), listable: (me, n) => inviteClaude.listable(me, n) }, coordTools: h => { const shipTools = ship.mcpTools(h); return { ...coord.mcpTools(h), ...agentnet.mcpTools(h), ...canvasAI.mcpTools, ...shipTools, ...syncHub.mcpTools(h, shipTools), ...checksHub.mcpTools(h) }; },   // sync wraps ship_status and adds ship_now; request_ship and the rest stay
+  docs, claims, extraTools: { ...aiGuides.mcpTools, ...agentTools, ...appCreator.mcpTools, ...motionStudio.mcpTools, ...visuals.mcpTools, ...mcpFlow.tools, ...makeWorkshopMcp(workshop, { current: () => P.current() }), ...require('./mcp-preview')(preview, P), ...whiteboard.mcpTools, ...showcase.mcpTools, ...siteDesign.mcpTools, ...suggestEngine.mcpTools, ...captures.mcpTools, ...(brainHub ? brainHub.mcpTools : {}), ...assetLib.mcpTools, ...company.mcpTools, ...taskFlow.mcpTools, ...ledger.mcpTools, ...seatpilot.mcpTools, ...talent.mcpTools /* v0.27 company */, ...market.mcpTools, ...academy.mcpTools, ...flintMem.mcpTools, ...agentProf.mcpTools, ...publishHub.mcpTools, ...jamHub.mcpTools, ...pinsHub.mcpTools, ...buildKit.mcpTools, ...canvasAI.mcpTools, ...inviteClaude.mcpTools() }, port: PORT, gate: { tool: (me, n, a) => office.refuse() || inviteClaude.gateTool(me, n, a), listable: (me, n) => inviteClaude.listable(me, n) }, coordTools: h => { const shipTools = ship.mcpTools(h); return { ...coord.mcpTools(h), ...agentnet.mcpTools(h), ...canvasAI.mcpTools, ...shipTools, ...syncHub.mcpTools(h, shipTools), ...checksHub.mcpTools(h) }; },   // sync wraps ship_status and adds ship_now; request_ship and the rest stay
   chat: {
     post(me, text, channel) {   // feat/chat2: optional channel ("design", "#design"); #general by default
       const tx = str(text, 4000); if (!tx) return; const muted = perms.muteBlock(me); if (muted) throw new Error(muted);   /* feat/roles */
@@ -828,6 +831,7 @@ const mcp = makeMcp({
       if (!ch) throw new Error(`No channel ${String(channel).slice(0, 40)} in this project.`);
       // Chat is for people: an agent speaks in a channel only when someone addressed it there (server/askai.js addressed);
       // anything else goes to its owner's private chat. Slash commands (/task, /vote) still work.
+      if (me.role === 'agent' && agentProf && !tx.startsWith('/') && !agentProf.mayPost(me, ch)) throw new Error(`Your owner keeps you out of that channel. You may speak in: ${(agentProf.pub(me.id).agentProfile.channels || []).map(x => '#' + x).join(', ')}.`);   // feat/p15-agents-chat
       if (me.role === 'agent' && me.owner && !tx.startsWith('/') && !String(ch).startsWith('dm-') && askai && !askai.addressed(me, ch)) { postChat(dms.nameFor(me.owner, me.id), me.id, tx, { aside: 'channel' }); return { private: true }; }
       if (chatx.command(ch, me, tx)) return; postChat(ch, me.id, tx); handleCommands(ch, me, tx);
     },
@@ -1153,6 +1157,7 @@ async function apiInProject(req, res, url) {
     if (me.role === 'agent') return fail(res, 403, 'agents keep their names');
     const body = await readBody(req), mem = memberById(me.id);
     const name = body.name !== undefined ? str(body.name, 32) : mem.name; if (!name) return fail(res, 400, 'name required');
+    if (body.name !== undefined && agentProf) { const bad = agentProf.takenForPerson(name, me.id); if (bad) return fail(res, 409, bad); }   // feat/p15-agents-chat
     mem.name = name; if (body.color !== undefined) mem.color = color(body.color);
     if (body.mode !== undefined) { if (['beginner', 'intermediate', 'advanced'].includes(body.mode)) mem.mode = body.mode; else delete mem.mode; }   // experience mode follows you to every device
     saveMembers(); pushPresence();
@@ -1192,6 +1197,7 @@ async function apiInProject(req, res, url) {
   if (a === 'code') return codeFiles.route(req, res, ctx());   // feat/files-code
   if (a === 'moderation') return moderation.route(req, res, ctx());   // feat/appstore: report, block, filter
   if (a === 'places') return places.route(req, res, { me, send, fail, readBody, b, m });   // feat/presence: where everyone is
+  if (a === 'agentprofile') return agentProf.route(req, res, { ...ctx(), visible: mid => presenceFor(me).some(x => x.id === mid) });   // feat/p15-agents-chat
   if (a === 'profile') return profiles.route(req, res, ctx(), { visible: mid => presenceFor(me).some(x => x.id === mid) });   // feat/profiles
   if (a === 'channels') return chans.route(req, res, ctx());   // feat/chat2
   if (a === 'embeds') return embeds.route(req, res, ctx());    // feat/chat2
@@ -1286,6 +1292,7 @@ async function apiInProject(req, res, url) {
     }
     if (m === 'POST') {
       if (me.role === 'spectator') return fail(res, 403, 'spectators can read but not post');
+      if (me.role === 'agent' && agentProf && !agentProf.mayPost(me, b)) return fail(res, 403, 'its owner keeps this AI helper out of this channel');   // feat/p15-agents-chat
       const muted = perms.muteBlock(me); if (muted) return fail(res, 403, muted);   // feat/roles
       const body = await readBody(req);
       if (body.enc && dms.isDm(b)) {   // feat/p12-e2ee: a private message arrives sealed; the host stores only that

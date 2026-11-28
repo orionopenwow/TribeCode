@@ -6,29 +6,40 @@
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const slug = n => String(n || '').toLowerCase().replace(/\s+/g, '-');
   const first = n => String(n || '').split(/\s+/)[0];
+  const tok = n => String(n || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+  const T = s => (window.TribeI18n && window.TribeI18n.t ? window.TribeI18n.t(s, s) || s : s);
   let pop = null, items = [], sel = 0, input = null, start = -1;
 
   function candidates(q) {
     const st = C() && C().state(); if (!st || !st.me) return [];
     const me = st.me, ms = st.members || [], out = [];
     const agents = ms.filter(m => m.role === 'agent' && m.owner);
+    // feat/p15-agents-chat: Flint first, then each agent under the name its owner gave it (with its picture and role)
+    out.push({ tok: 'flint', t: 'Flint', s: T('Guide · answers here'), kind: 'agent', id: 'flint', on: true });
+    const named = a => !!(a.agentProfile && a.agentProfile.named), role = a => (a.agentProfile && a.agentProfile.role) || '';
     const mine = agents.find(a => a.owner === me.id);
-    if (mine) out.push({ tok: 'my-claude', t: 'My Claude', s: 'Public: answers here for everyone', kind: 'agent', on: !!mine.online });
+    if (mine) out.push({ tok: named(mine) ? tok(mine.name) : 'my-claude', t: named(mine) ? mine.name : 'My Claude', s: role(mine) || 'Public: answers here for everyone', kind: 'agent', id: mine.id, on: !!mine.online });
     for (const a of agents.filter(a => a.owner !== me.id)) {
       const o = ms.find(m => m.id === a.owner); if (!o) continue;
-      out.push({ tok: `${slug(first(o.name))}s-claude`, t: `${first(o.name)}'s Claude`, s: 'Public command, their rules apply', kind: 'agent', on: !!a.online });
+      out.push({ tok: named(a) ? tok(a.name) : `${slug(first(o.name))}s-claude`, t: named(a) ? a.name : `${first(o.name)}'s Claude`, s: role(a) || 'Public command, their rules apply', kind: 'agent', id: a.id, on: !!a.online });
     }
     out.push({ tok: 'ai', t: 'Tribe AI', s: 'Whichever AI is free right now', kind: 'ai', on: true });
-    for (const m of ms.filter(m => m.role !== 'agent' && m.id !== me.id)) out.push({ tok: slug(first(m.name)), t: m.name, s: 'Mention', kind: 'person', on: !!m.online });
+    for (const m of ms.filter(m => m.role !== 'agent' && m.id !== me.id)) out.push({ tok: slug(first(m.name)), t: m.name, s: 'Mention', kind: 'person', id: m.id, on: !!m.online });
     const lq = q.toLowerCase();
     return out.filter(x => !lq || x.tok.includes(lq) || x.t.toLowerCase().includes(lq)).slice(0, 8);
+  }
+  function icon(x) {
+    const AP = window.TribeAgentProf, IC = window.TribeIcons;
+    if (x.kind === 'agent' && x.id && AP) return AP.avatar(x.id, 'mn-av');
+    if (x.kind === 'person' && x.id && window.TribeProfiles && window.TribeProfiles.avatar) { const m = (C().state().members || []).find(y => y.id === x.id); if (m) return window.TribeProfiles.avatar(m, 'mn-av'); }
+    return IC ? IC.svg(x.kind === 'ai' ? 'sparkle' : 'user', 16) : '';
   }
   function close() { if (pop) pop.remove(); pop = null; items = []; start = -1; }
   function draw() {
     if (!items.length) return close();
     if (!pop) { pop = document.createElement('div'); pop.className = 'mn-pop'; pop.setAttribute('role', 'listbox'); pop.id = 'mention-pop'; document.body.appendChild(pop); }
     pop.innerHTML = items.map((x, i) => `<button type="button" role="option" class="mn-opt${i === sel ? ' on' : ''}" aria-selected="${i === sel}" data-i="${i}">
-      <span class="mn-ic" aria-hidden="true">${x.kind === 'agent' ? '🤖' : x.kind === 'ai' ? '✨' : '👤'}</span><span class="mn-t"><b>@${esc(x.tok)}</b><small>${esc(x.t)} · ${esc(x.s)}${x.kind !== 'ai' && !x.on ? ' · offline' : ''}</small></span></button>`).join('');
+      <span class="mn-ic" aria-hidden="true">${icon(x)}</span><span class="mn-t"><b>@${esc(x.tok)}</b><small>${esc(x.t)} · ${esc(x.s)}${x.kind !== 'ai' && !x.on ? ' · offline' : ''}</small></span></button>`).join('');
     const r = input.getBoundingClientRect();
     pop.style.left = Math.max(8, r.left) + 'px'; pop.style.width = Math.min(360, r.width) + 'px';
     pop.style.bottom = (window.innerHeight - r.top + 6) + 'px';

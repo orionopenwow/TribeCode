@@ -29,7 +29,8 @@
 
   const me = () => (C.state().me || {}).id;
   const member = id => (C.state().members || []).find(m => m.id === id);
-  const nameOf = id => (id === 'tribecode' ? 'TribeCode' : id === 'brain' ? 'Local Brain' : (member(id) || {}).name || 'someone');
+  const nameOf = id => (id === 'tribecode' ? 'TribeCode' : id === 'brain' ? 'Local Brain' : id === 'flint' ? 'Flint' : (member(id) || {}).name || 'someone');
+  const AP = () => window.TribeAgentProf;   // feat/p15-agents-chat: Flint and agents as chat members (agentprof.js)
   const colorOf = id => (member(id) || {}).color || '#6C7CFF';
   const cur = () => (window.TribeDM ? window.TribeDM.current() : 'general');
   const listFor = ch => (ch === 'general' ? $('#chat-list') : $('#dm-list'));
@@ -97,7 +98,7 @@
     inkCache.set(key, out); return out;
   }
   const isAgent = id => (member(id) || {}).role === 'agent';
-  const tintOf = id => (isAgent(id) || id === 'brain' ? '#38C6B1' : id === 'tribecode' ? '#F26B1D' : colorOf(id));
+  const tintOf = id => (id === 'brain' ? '#38C6B1' : id === 'tribecode' || id === 'flint' ? '#F26B1D' : isAgent(id) ? (member(id) || {}).color || '#38C6B1' : colorOf(id));
   const face = id => { const c = tintOf(id); return `<i class="rx-f" style="background:${esc(c)};color:${ink(c)}">${isAgent(id) ? '✦' : esc(initials(nameOf(id)).slice(0, 1))}</i>`; };
   const TICK1 = '<svg class="i" viewBox="0 0 24 24"><path d="m4.5 12.5 4.5 4.5 10-10"/></svg>';
   const TICK2 = '<svg class="i" viewBox="0 0 24 24"><path d="m1.5 12.5 4.5 4.5 10-10"/><path d="m11.5 16 1 1 10-10"/></svg>';
@@ -147,11 +148,12 @@
       if (v && v.s === 'ok') m = { ...m, text: v.text, _priv: true };
       else { if (E && (!v || v.s === 'wait')) E.open(m, ch).then(() => rerender(m.id)); m = { ...m, text: '', _locked: E ? E.lockedLine(v) : 'Private message' }; }
     }
-    const sys = m.by === 'tribecode', brain = m.by === 'brain', agent = isAgent(m.by), mine = !sys && !!me() && m.by === me();
+    const sys = m.by === 'tribecode', brain = m.by === 'brain', flint = m.by === 'flint', agent = isAgent(m.by), ai = (agent || flint) && !!AP(), mine = !sys && !!me() && m.by === me();
     const when = new Date(m.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
     const md = t => (window.TribeMD ? window.TribeMD.inline(t).replace(/\n/g, '<br>') : esc(t));
     const av = sys ? `<div class="avatar" style="background:var(--surface-3);color:var(--accent-2)">🔥</div>`
       : brain ? `<div class="avatar av-brain">${icon('i-brain')}</div>`
+      : ai ? AP().avatar(m.by)
       : agent ? `<div class="avatar av-agent">${icon('i-sparkle')}</div>`
       : `<div class="avatar" style="background:${esc(colorOf(m.by))};color:${ink(colorOf(m.by))}">${esc(initials(nameOf(m.by)))}</div>`;
     const meta = `<span class="mt">${m.edited && !m.deleted ? '<span class="edited">edited</span>' : ''}<time datetime="${esc(m.at)}">${when}</time>${mine ? `<span class="tk">${TICK1}</span>` : ''}</span>`;
@@ -180,12 +182,12 @@
     }
     const day = new Date(m.at), today = new Date().toDateString() === day.toDateString(), yest = new Date(Date.now() - 864e5).toDateString() === day.toDateString();
     const stamp = `${today ? 'Today' : yest ? 'Yesterday' : day.toLocaleDateString([], { month: 'short', day: 'numeric' })} at ${when}`;
-    const nm = `<b class="nm" style="--nc:${esc(nameInk(tintOf(m.by)))}">${esc(nameOf(m.by))}${agent ? icon('i-sparkle', 'nm-g') : ''}${window.TribeRoles && !sys ? window.TribeRoles.badge(m.by) : ''}<time class="nm-t">${esc(stamp)}</time></b>`;
+    const nm = `<b class="nm" style="--nc:${esc(nameInk(tintOf(m.by)))}"${ai ? ` title="${esc(AP().owner(m.by))}"` : ''}>${esc(nameOf(m.by))}${ai ? AP().tags(m.by) : agent ? icon('i-sparkle', 'nm-g') : ''}${window.TribeRoles && !sys && !ai ? window.TribeRoles.badge(m.by) : ''}<time class="nm-t">${esc(stamp)}</time></b>`;
     const gut = `<time class="gut-t" aria-hidden="true">${esc(when)}</time>`;   // continuation lines: the time shows in the gutter on hover
     const kind = m.deleted ? '' : m.vote ? 'has-vote' : m.media && m.media.kind === 'voice' ? 'has-vn' : m.media && m.media.kind === 'image' ? (m.text ? 'has-img' : 'has-img img-solo')
       : Array.isArray(m.images) && m.images.length ? 'has-img has-grid' : rich && rich.only ? 'has-img img-solo has-gif' : m.gist ? 'gist-msg' : '';
     const more = sys || m.deleted ? '' : `<button class="msg-more" aria-label="Message actions" title="More">${icon('i-more')}</button>`;
-    return `<div class="msg dx ${m.enc ? 'pv-msg' : ''} ${sys ? 'sys' : ''} ${brain ? 'brain' : ''} ${agent ? 'agent' : ''} ${mine ? 'mine' : ''} ${m.deleted ? 'deleted' : ''} ${kind}" data-id="${esc(m.id)}" data-at="${esc(m.at)}" data-by="${esc(m.by)}">${av}${sys ? '' : gut}
+    return `<div class="msg dx ${m.enc ? 'pv-msg' : ''} ${sys ? 'sys' : ''} ${brain ? 'brain' : ''} ${agent ? 'agent' : ''} ${ai ? 'ai-msg' : ''} ${flint ? 'flint-msg' : ''} ${mine ? 'mine' : ''} ${m.deleted ? 'deleted' : ''} ${kind}" data-id="${esc(m.id)}" data-at="${esc(m.at)}" data-by="${esc(m.by)}">${av}${sys ? '' : gut}
       <div class="mb">${nm}${body}</div>${more}</div>`;
   }
   function rerender(id) {

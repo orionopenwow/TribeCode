@@ -24,7 +24,7 @@ const clip = (s, n) => { s = String(s || '').replace(/\s+/g, ' ').trim(); return
 module.exports = function chatx({ store, id, str, getMembers, postChat, dms, sendTo, broadcast, brain, docs, loadTasks, commands, ask = null, pubCmd = null,
   approvals = null, board = null, createTask = null, bus = { notify() {} }, slug = s => String(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''),
   voters = () => getMembers().filter(m => m.role !== 'agent' && m.role !== 'spectator'), channelOf = () => 'general', project = () => null, inProject = (p, fn) => fn(), voteTick = true,
-  channelProject = () => null, canSeeProject = () => false,
+  channelProject = () => null, canSeeProject = () => false, flint = null,   // feat/p15-agents-chat: @flint in chat (server/flintchat.js)
   canModerate = () => false, muteBlock = () => '', audit = () => {} }) {   // feat/roles (server/perms.js): delete anyone's message, mutes, audit log   // project-scoped access for writes into other channels (forward)
   fs.mkdirSync(store.p('chat', 'media'), { recursive: true });
   const member = mid => getMembers().find(m => m.id === mid);
@@ -173,6 +173,7 @@ module.exports = function chatx({ store, id, str, getMembers, postChat, dms, sen
     commands(ch, me, text);
     dms.onPost(ch, me, text, msg);
     if (msg && msg.enc) return;   // a private message: the server can't read it, so no commands, @ai or vote hints
+    if (flint && (() => { try { return flint(ch, me, text, msg); } catch (e) { console.error('flint chat', e); return false; } })()) return;   // feat/p15-agents-chat: Flint answers an @flint
     if (/(^|\s)@ai\b/i.test(text) && me.role !== 'agent' && ask) Promise.resolve(ask(ch, me, text)).catch(e => console.error('ask ai', e));   // server/askai.js
     else if (/(^|\s)@brain\b/i.test(text) && me.role !== 'agent') askBrain(ch, me, text).catch(e => console.error('brain', e));
     else if (pubCmd && me.role !== 'agent' && /@[^\s]+/.test(text) && (() => { try { return pubCmd(ch, me, text); } catch (e) { console.error('public command', e); return null; } })()) { /* an agent took a public command (askai.command) */ }

@@ -165,7 +165,7 @@ module.exports = function askai({ store, id, str, P, getMembers, presenceFor, po
     if (db.pending.filter(x => x.pub && x.by === me.id && Date.parse(x.created) > hourAgo).length >= P0.perHour) { postChat(ch, 'tribecode', `@${who} that's a lot of agent commands this hour (limit ${P0.perHour}). Try again a bit later.`); return { kind: 'limit' }; }
     const pid = P.current() || P.defaultId(), out = [];
     for (const { agent, online } of hits.slice(0, 3)) {
-      const mine = agent.owner === me.id, owner = first(nameOf(agent.owner)), label = mine ? `${who}'s ${agent.name.includes('Claude') ? 'Claude' : 'agent'}` : `${owner}'s Claude`;
+      const mine = agent.owner === me.id, owner = first(nameOf(agent.owner)), label = !agent.name.includes(' · ') ? agent.name : mine ? `${who}'s ${agent.name.includes('Claude') ? 'Claude' : 'agent'}` : `${owner}'s Claude`;   // feat/p15-agents-chat: a named agent ("Pixel") by its name
       if (!mine && policyOf(agent.owner) === 'never') { postChat(ch, 'tribecode', `@${who} ${owner} keeps their Claude to themselves. Ask them, or try @ai.`); out.push({ agent: agent.id, kind: 'never' }); continue; }
       const p = { id: 'pub-' + id(6).toLowerCase(), pub: true, by: me.id, text: str(text, 2000), channel: ch, agent: agent.id, owner: agent.owner, project: pid, status: 'new', created: new Date().toISOString() };
       db.pending.push(p); save();
