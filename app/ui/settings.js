@@ -170,6 +170,7 @@
       ${window.TribeAcademy ? row('Free AI tools', '<button class="btn" id="set-offload">Open Offload</button>', 'Some jobs don\'t need your AI: verified free tools, a ready prompt, and a way to bring the result back.', { keys: 'free bridge offload' }) : ''}`)
     + sec('Flint', `${on() && window.TribeFlintMem ? `<div class="set-row set-row-wide" id="set-flint" data-keys="memory remember skills"><div class="set-l"><b>Flint</b><small>What Flint remembers about you, how you like to learn, and the tribe's skills.</small></div><div class="set-c" id="set-flintmem"></div></div>` : ''}
       ${row('Flint\'s tips', sw('set-flint-tips', !P() || P().get().flintTips !== false, 'Flint\'s tips'), 'Short hints from Flint the first time you open something new.', { keys: 'hints tips guide autoplay' })}
+      ${row('Flint says hello when TribeCode opens', sw('set-flint-hello', !P() || P().get().flintHello !== false, 'Flint says hello when TribeCode opens'), 'Once a day at most: a short hello and the one thing worth knowing. It fades by itself.', { keys: 'greeting hello startup welcome good morning' })}
       ${row('Suggestions', seg('data-suggest', (P() && P().get().suggest) || 'gentle', [['gentle', 'Gentle'], ['often', 'Often'], ['off', 'Off']], 'Suggestions'), 'Ideas drawn from your tribe’s files, photos, edits and plans. Gentle: a few new ones a day, none in quiet hours.', { id: 'set-suggest', keys: 'ideas suggest suggestions recommend hints' })}
       ${row('Flint reads aloud', sw('set-flint-voice', P() && P().get().flintVoice, 'Flint reads aloud'), 'Flint speaks his answers with this device\'s voice.', { keys: 'voice speech speak tts' })}`)
     + sec('Cloud AI privacy', row('Allowed cloud AIs', '<div id="set-aiconsent"></div>', 'Before anything first goes to a cloud AI, TribeCode asks and names the provider. Revoke and it asks again.', { id: 'set-aiconsent-row', wide: true, keys: 'consent privacy provider revoke openai anthropic' }));
@@ -422,6 +423,7 @@
     click('#set-offload', () => { close(); window.TribeAcademy.open({ tab: 'offload' }); });
     const fm = q('#set-flintmem'); if (fm) window.TribeFlintMem.mountSettings(fm);
     click('#set-flint-tips', e => { const v = P().get().flintTips === false; P().set({ flintTips: v }); e.currentTarget.setAttribute('aria-checked', String(v)); });
+    click('#set-flint-hello', e => { const v = P().get().flintHello === false; P().set({ flintHello: v }); e.currentTarget.setAttribute('aria-checked', String(v)); if (!v && window.TribeFlintGreet) window.TribeFlintGreet.hide(); });
     click('#set-flint-voice', e => { const v = !P().get().flintVoice; P().set({ flintVoice: v }); e.currentTarget.setAttribute('aria-checked', String(v)); });
     if (q('#set-aiconsent')) consentRow(q('#set-aiconsent'));
 
