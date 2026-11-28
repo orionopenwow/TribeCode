@@ -110,7 +110,7 @@ module.exports = function designFiles({ P, base, isLocal = () => false, broadcas
     const hadHold = !!(rec.held || rec.hands);
     m[kind] = { dir, files: next, at: new Date().toISOString(), by: by || rec.by || '' }; saveMan(pid, m);
     if (hadHold) { try { broadcast({ type: 'design-files', project: pid, kind, held: 0 }); } catch {} }
-    for (const fn of afters) { try { fn(pid, kind); } catch {} }
+    for (const fn of afters) { try { fn(pid, kind, by || rec.by || ''); } catch {} }   // p15: who saved it (the living repo's author)
     return { ok: true, dir, files: Object.keys(next), wrote: todo.length, kept: kept ? kept.replace(/\\/g, '/') : '' };
   }
 

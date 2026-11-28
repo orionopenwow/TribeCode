@@ -31,7 +31,7 @@ function git(cwd, args, { max = 16 << 20, timeout = 15000 } = {}) {
 }
 const txt = b => b.toString('utf8');
 
-module.exports = function codefiles({ P, claims = null, identity = null, member = null, broadcast = () => {}, perms = null }) {
+module.exports = function codefiles({ P, claims = null, identity = null, member = null, broadcast = () => {}, perms = null, living = null }) {   // p15: living = server/living.js (each save a version; changes that wait)
   const repoOf = () => { const p = P.get(P.current() || P.defaultId()); if (!p || !p.repo) return null; try { return fs.realpathSync(p.repo); } catch { return null; } };
   const cache = new Map();   // key -> { at, v }
   const memo = async (key, ms, fn) => { const h = cache.get(key); if (h && Date.now() - h.at < ms) return h.v; const v = await fn(); cache.set(key, { at: Date.now(), v }); if (cache.size > 200) cache.delete(cache.keys().next().value); return v; };
@@ -131,7 +131,7 @@ module.exports = function codefiles({ P, claims = null, identity = null, member 
 
   // ---------- one file ----------
   const isBinary = buf => { const n = Math.min(buf.length, 8000); for (let i = 0; i < n; i++) if (buf[i] === 0) return true; return false; };
-  async function file(repo, at, rel) {
+  async function file(repo, at, rel, me = null) {
     if (!rel) throw bad(400, 'path required');
     const name = rel.split('/').pop();
     let size, buf = null;
@@ -150,6 +150,10 @@ module.exports = function codefiles({ P, claims = null, identity = null, member 
     }
     const out = { ref: at.name, path: rel, size, binary: false, tooBig: size > MAX_VIEW, hidden: SECRET.test(name), text: '' };
     if (buf) { if (isBinary(buf)) out.binary = true; else out.text = txt(buf); }
+    if (at.live && living && me && !out.hidden && !out.binary) {   // p15: your own waiting version of this file, while it waits for an OK
+      const w = await living.peek(P.current() || P.defaultId(), me, rel).catch(() => null);
+      if (w && w.text != null) { out.text = w.text; out.size = Buffer.byteLength(w.text); out.waiting = true; }
+    }
     return out;
   }
 
@@ -242,8 +246,17 @@ module.exports = function codefiles({ P, claims = null, identity = null, member 
     fs.mkdirSync(parent, { recursive: true });
     const realParent = fs.realpathSync(parent); if (realParent !== repo && !realParent.startsWith(repo + path.sep)) throw bad(400, 'paths stay inside the repo');
     try { if (fs.lstatSync(abs).isSymbolicLink()) throw bad(403, 'links can\'t be edited here'); } catch (e) { if (e.status) throw e; }
+    const pid = P.current() || P.defaultId();
+    // p15: no right to change the main version here: the save goes to their own line and waits for an OK
+    if (living && !living.canMain(me, pid)) { const r = await living.write(pid, me, rel, text); broadcast({ type: 'repo', project: pid }); return { saved: true, committed: true, waiting: true, same: !!r.same }; }
     return serial(async () => {
       fs.writeFileSync(abs, text);
+      if (living) {   // p15: one readable version per burst of saves, with the person as the author
+        const r = await living.saved(pid, me, [rel], { label: rel.split('/').pop(), message: msg });
+        broadcast({ type: 'repo', project: pid });
+        if (r.committed) { const ns = await git(repo, ['show', '--numstat', '--format=', 'HEAD', '--', rel]); const [add, del] = (txt(ns.out).trim().split('\n')[0] || '').split('\t').map(n => (/^\d+$/.test(n) ? Number(n) : 0)); broadcast({ type: 'code-saved', project: pid, path: rel, by: me.id, add: add || 0, del: del || 0, sha: String(r.sha || '').slice(0, 7) }); }
+        return { saved: true, committed: !!r.committed, sha: String(r.sha || '').slice(0, 7) };
+      }
       if (!(await isGit(repo))) return { saved: true, committed: false };
       await git(repo, ['add', '--', rel]);
       const who = identity && member ? identity(member(me.id) || me) : [];
@@ -268,8 +281,11 @@ module.exports = function codefiles({ P, claims = null, identity = null, member 
     let st; try { st = fs.lstatSync(abs); } catch { return { removed: false }; }
     if (!st.isFile()) throw bad(400, 'not a file');
     const realParent = fs.realpathSync(path.dirname(abs)); if (realParent !== repo && !realParent.startsWith(repo + path.sep)) throw bad(400, 'paths stay inside the repo');
+    const pid = P.current() || P.defaultId();
+    if (living && !living.canMain(me, pid)) { await living.write(pid, me, rel, null); return { removed: true, committed: true, waiting: true }; }   // p15
     return serial(async () => {
       fs.unlinkSync(abs);
+      if (living) { const r = await living.saved(pid, me, [rel], { label: rel.split('/').pop() }); broadcast({ type: 'repo', project: pid }); return { removed: true, committed: !!r.committed }; }
       if (!(await isGit(repo))) return { removed: true, committed: false };
       await git(repo, ['add', '-A', '--', rel]);
       const who = identity && member ? identity(member(me.id) || me) : [];
@@ -339,7 +355,7 @@ module.exports = function codefiles({ P, claims = null, identity = null, member 
       if (b === 'branches') return send(res, 200, await branches(repo));
       const at = await pick(repo, q.get('ref'));
       if (b === 'tree') return send(res, 200, await tree(repo, at, clean(q.get('path')), q.get('offset')));
-      if (b === 'file') return send(res, 200, await file(repo, at, clean(q.get('path'))));
+      if (b === 'file') return send(res, 200, await file(repo, at, clean(q.get('path')), me));
       if (b === 'list') return send(res, 200, { paths: (await allPaths(repo, at)).filter(p => { const sg = p.split('/'); return !SECRET.test(sg[sg.length - 1]) && !sg.some(x => SKIP.has(x)); }).slice(0, 3000) });   // harden: no secrets, no .git/node_modules/dist   // feat/agents-free: the AI bridge's file picker
       if (b === 'search') return send(res, 200, await search(repo, at, q.get('q')));
       if (b === 'log') return send(res, 200, await log(repo, at, clean(q.get('path'))));

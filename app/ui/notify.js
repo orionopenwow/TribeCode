@@ -92,6 +92,12 @@
     if (a.status === 'pending') {
       if (!mine(a)) return `${details}${qs}<div class="nf-actions">${risk}<span class="nf-faint">waiting on ${esc((a.toNames || []).join(', ') || 'a teammate')}</span></div>`;
       const myAgent = (C.state().members || []).some(m => m.id === a.by && m.role === 'agent' && m.owner === meId());
+      // p15: changes waiting for an OK (server/living.js): see what changed, then Approve / Ask for changes / Discard
+      if (a.kind === 'living-merge') return `${details}${qs}
+        <div class="nf-comment"><input class="input" data-cm="${esc(a.id)}" maxlength="500" placeholder="Optional note for ${esc(a.byName || 'them')}"></div>
+        <div class="nf-actions nf-living"><button class="linkish" data-lv-see="${esc(a.id)}" data-proj="${esc(a.project || '')}">See what changed</button>
+          <span style="flex:1"></span>
+          <button class="btn nf-discard" data-lv-discard="${esc(a.id)}" data-proj="${esc(a.project || '')}">Discard</button><button class="btn nf-deny" data-decide="deny" data-ap="${esc(a.id)}">Ask for changes</button><button class="btn primary nf-approve" data-decide="approve" data-ap="${esc(a.id)}">Approve</button></div>`;
       return `${details}${qs}
         <div class="nf-comment"><input class="input" data-cm="${esc(a.id)}" maxlength="500" placeholder="Optional comment, or a question for ${esc(a.byName || 'them')}">
           ${a.risk === 'low' && myAgent ? `<label class="nf-always" title="Future low-risk “${esc(a.kind)}” requests from your agent are approved automatically. Revoke in Settings."><input type="checkbox" data-always="${esc(a.id)}"> Always allow</label>` : ''}</div>
@@ -190,6 +196,19 @@
   $('#nf-list').addEventListener('click', async e => {
     const un = e.target.closest('[data-nf-undo]');
     if (un) { e.stopPropagation(); un.disabled = true; try { if (window.TribeChanges) await window.TribeChanges.undo(un.dataset.nfUndo, un.dataset.proj); un.remove(); } catch (err) { toast(err.message); un.disabled = false; } return; }
+    const lvs = e.target.closest('[data-lv-see], [data-lv-discard]');
+    if (lvs) {   // p15: the waiting line behind this card (server/living.js)
+      e.stopPropagation(); const aid = lvs.dataset.lvSee || lvs.dataset.lvDiscard, pid = lvs.dataset.proj || (C.project && C.project());
+      try {
+        const lv = await C.api(`/projects/${encodeURIComponent(pid)}/living`), w = (lv.waiting || []).find(x => x.approval === aid);
+        if (!w) { toast('Those changes aren’t waiting any more.'); return; }
+        if (lvs.dataset.lvSee) { if (window.TribeVersions) window.TribeVersions.open(pid, { waiting: w.key }); return; }
+        if (!confirm('Put these changes aside? They won’t join the main version.')) return;
+        lvs.disabled = true; await C.api(`/projects/${encodeURIComponent(pid)}/living/waiting/${encodeURIComponent(w.key)}/discard`, { method: 'POST', body: {} });
+        const r = await C.api('/approvals/' + aid).catch(() => null); if (r) approvals.set(r.approval.id, r.approval); toast('Put aside.'); render();
+      } catch (err) { toast(err.message); lvs.disabled = false; }
+      return;
+    }
     const btn = e.target.closest('[data-decide]');
     if (btn) { e.stopPropagation(); btn.disabled = true; try { await decideAp(btn.dataset.ap, btn.dataset.decide); } catch (err) { toast(err.message); btn.disabled = false; } return; }
     const ans = e.target.closest('[data-tkans]');

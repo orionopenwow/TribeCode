@@ -58,6 +58,7 @@ Pushing from the Claude cloud sandbox:
   - `workfeed.js`: Work's signed gig feed (ed25519, `/api/work/feed.json`, verify, subscribe-only import); the plan for cross-tribe Work, reviews and payments is docs/WORK-BACKEND.md.
   - `visuals.js`: screenshots.
   - `repo.js` + `context.js` + `integrator.js`: live repo, TRIBE_CONTEXT.md, gated merges.
+  - `living.js`: the living repo. Each save is a version with its author (bursts fold per person); "Who can change the main version" (Everyone / Leads and admins / Nobody without an OK); waiting changes on `people/<name>` with one approval card (Approve / Ask for changes / Discard, clash choices). docs/LIVING-REPO.md, test e2e_living_repo.
   - `board.js`: proposals and milestones.
   - `taskflow.js`: how work is shared on the Task Board: Lead assigns (assign → Accept / Decline with a reason) or Council (Open to claim, Claim, a claim limit); `/api/tasks/settings`, `/api/tasks/<id>/accept|decline|claim`, MCP `accept_task`, `decline_task`, `claim_task`. Test: `app/test/e2e_tasks_accept.py`.
   - `bugs.js`, `brain.js` (Ollama/Qwen), `mcp.js` (Claude Code tools).

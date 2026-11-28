@@ -93,6 +93,14 @@ module.exports = function approvals({ store, id, str, bus, getMembers, postChat,
     save(); broadcast({ type: 'approval', approval: view(a) }); return view(a);
   }
 
+  // p15: a waiting request whose subject grew (the living repo's "changes waiting for your OK" card) gets fresh details
+  function update(aid, { details, title } = {}) {
+    const a = get(aid); if (!a || a.status !== 'pending') return a ? view(a) : null;
+    if (details !== undefined) a.details = str(details, 4000);
+    if (title !== undefined) a.title = str(title, 160) || a.title;
+    save(); broadcast({ type: 'approval', approval: view(a) }); return view(a);
+  }
+
   // "Ask a question": goes back to the requester. Agents read it from check_approval.
   function question(aid, who, text) {
     const a = get(aid); if (!a) fail(404, 'approval not found');
@@ -161,5 +169,5 @@ module.exports = function approvals({ store, id, str, bus, getMembers, postChat,
     return null;
   }
 
-  return { onDecided: f => { if (typeof f === 'function') decidedHooks.push(f); }, create, list: () => list.map(view), decide, close, question, bulk, sweep, get: aid => view(get(aid)), rules: () => rules, route, RISKS };
+  return { onDecided: f => { if (typeof f === 'function') decidedHooks.push(f); }, create, list: () => list.map(view), decide, close, update, question, bulk, sweep, get: aid => view(get(aid)), rules: () => rules, route, RISKS };
 };

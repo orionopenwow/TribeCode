@@ -404,7 +404,7 @@
       const b = $('#cf-ed-save'); if (!b || b.disabled) return; b.disabled = true; b.textContent = 'Saving…';
       try {
         const r = await window.TribeClient.api('/code/file', { method: 'PUT', body: { path: f.path, text: f.draft, message: ($('#cf-ed-msg') || {}).value || '' } });
-        f.text = f.draft; f.editing = false; f.size = new Blob([f.text]).size; toast(r.committed ? `Saved and committed${r.sha ? ' (' + r.sha + ')' : ''}.` : 'Saved.');
+        f.text = f.draft; f.editing = false; f.size = new Blob([f.text]).size; toast(r.waiting ? 'Saved. Your change waits for an OK from a lead before it joins the main version.' : r.committed ? 'Saved as a new version.' : 'Saved.');   // p15: the living repo
         get('log', { path: f.path }).then(l => { if (file === f) { f.commits = l.commits || []; drawView(); } }).catch(() => {});
         drawView();
       } catch (e) { b.disabled = false; b.innerHTML = 'Save <small>Ctrl S</small>'; toast(e.message || 'Could not save'); }
@@ -439,6 +439,7 @@
       </header>
       <div class="cf-acts">
         <button class="btn" id="cf-copy">${svg(I.copy, 15)}Copy path</button>
+        ${live() && window.TribeVersions ? '<button class="btn" id="cf-hist" title="Every saved version of this file, who made it, and restore">History</button>' : ''}
         ${gh ? `<a class="btn" id="cf-gh" href="${esc(gh)}" target="_blank" rel="noopener noreferrer">${svg(I.out, 15)}Open on GitHub</a>` : ''}
         ${f.md && f.text ? `<button class="btn" id="cf-src">${f.source ? 'Show it rendered' : 'Show the source'}</button>` : ''}
         ${canAsk() ? `<button class="btn" id="cf-ask">${svg(I.robot, 15)}Ask an agent about this file</button>` : ''}
@@ -458,6 +459,7 @@
     </div>`;
     $('#cf-close').onclick = closeFile;
     $('#cf-copy').onclick = () => copy(f.path);
+    const hb = $('#cf-hist'); if (hb) hb.onclick = () => window.TribeVersions.open(pid(), { path: f.path });   // p15: one file's history
     const sb = $('#cf-src'); if (sb) sb.onclick = () => { file.source = !file.source; drawView(); };
     const nb = $('#cf-new'); if (nb) nb.onclick = newInMine;
     const sd = $('#cf-send'); if (sd) sd.onclick = () => sendMine(f.path, sd);

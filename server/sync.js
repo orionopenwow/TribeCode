@@ -43,7 +43,7 @@ const fail = (status, msg) => Object.assign(new Error(msg), { status });
 // Anything that looks like a credential is cut out of every message that leaves this module.
 const scrub = s => String(s || '').replace(/(gh[pousr]_|github_pat_)[A-Za-z0-9_]+/g, '[token]').replace(/\/\/[^/@\s]+@/g, '//').replace(/password=\S+/gi, 'password=[token]');
 
-module.exports = function sync({ P, W, base, getMembers, approvals, broadcast, postChat, nameOf, perms, pushAuth, brain = null, resetHub, checkShared = null, onShipped = null, display = p => p, tribeName = () => 'tribe', log = () => {} }) {
+module.exports = function sync({ serial = null, loose = null, P, W, base, getMembers, approvals, broadcast, postChat, nameOf, perms, pushAuth, brain = null, resetHub, checkShared = null, onShipped = null, display = p => p, tribeName = () => 'tribe', log = () => {} }) {
   const file = pid => `.tribe/sync/${String(pid).replace(/[^\w-]/g, '_')}.json`;
   const load = pid => { const d = base.readJSON(file(pid), null) || {}; return { settings: { ...DEFAULTS(), ...(d.settings || {}) }, log: d.log || [], conflict: d.conflict || null, lastShip: d.lastShip || null, lastPull: d.lastPull || null, lastAuto: d.lastAuto || 0, pending: d.pending || null, remote: d.remote || null }; };
   const save = (pid, s) => { fs.mkdirSync(base.p('.tribe/sync'), { recursive: true }); s.log = (s.log || []).slice(0, 50); base.writeJSON(file(pid), s); };
@@ -223,7 +223,8 @@ module.exports = function sync({ P, W, base, getMembers, approvals, broadcast, p
     if (s.settings.paused) throw fail(409, 'Sync is paused.');
     return once(pid, async () => { const dir = repoDir(pid); await commitLocal(pid, dir, s, me, null); return pullIn(pid, me, how); });
   }
-  const once = async (pid, fn) => { if (busy.has(pid)) throw fail(409, 'A ship or pull is already running.'); busy.set(pid, 1); push(pid); try { return await fn(); } finally { busy.delete(pid); push(pid); } };
+  // p15: serial = the living repo's queue for this project (living.js), so a ship never runs in the middle of a save
+  const once = async (pid, fn) => { if (busy.has(pid)) throw fail(409, 'A ship or pull is already running.'); busy.set(pid, 1); push(pid); try { return await (serial ? serial(pid, fn) : fn()); } finally { busy.delete(pid); push(pid); } };
 
   // ---------- ship ----------
   function summaryOf(files) {
@@ -243,6 +244,9 @@ module.exports = function sync({ P, W, base, getMembers, approvals, broadcast, p
   }
   async function commitLocal(pid, dir, s, me, asked) {
     if (!dir || !W.isRepo(dir)) return null;
+    // p15: with no message of their own, loose files become a version the living repo's way (living.js: plain words,
+    // folded with the last one by the same author), so History doesn't fill with "Update 1 file" entries
+    if (loose && !(asked && String(asked).trim()) && s.settings.message === 'auto' && s.settings.signAs !== 'bot') { const r = await loose(pid, me); return r && r.committed ? { message: r.message || '', files: r.files || 0 } : null; }
     protect(dir);
     await must(dir, ['add', '-A', ...pathspec(s, true)]);   // .tribe/ is in info/exclude, and unstaged below whatever happens
     // belt and braces: nothing under .tribe/ is ever staged, whatever a .gitignore says
@@ -330,6 +334,18 @@ module.exports = function sync({ P, W, base, getMembers, approvals, broadcast, p
     s.conflict = null; save(pid, s);
     await once(pid, () => pullIn(pid, me, use));
     return { ok: true, status: await status(pid) };
+  }
+
+  // p15: a person's waiting line (people/<name>, living.js) goes to GitHub too when they allow it and Backup is on.
+  // Never forced: a line that was folded after it left is simply not pushed again until it moves on.
+  async function pushRef(pid, br, me) {
+    const s = load(pid), st = s.settings;
+    if (!st.repo || st.mode !== 'auto' || st.paused || !/^people\/[a-z0-9-]{1,40}$/.test(String(br))) return { pushed: false };
+    const dir = repoDir(pid); if (!dir || !W.isRepo(dir)) return { pushed: false };
+    await healthy(st, dir); const a = auth(me);
+    const r = await git(dir, ['push', '--quiet', REMOTE, `refs/heads/${br}:refs/heads/${br}`], { pre: a.args, env: a.env });
+    if (r.code) log(`waiting line ${br}: ${r.err.split('\n')[0]}`);
+    return { pushed: !r.code };
   }
 
   // ---------- auto-ship ----------
@@ -448,5 +464,5 @@ module.exports = function sync({ P, W, base, getMembers, approvals, broadcast, p
     };
   }
 
-  return { route, status, changes, connect, disconnect, ship, pull, undo, resolve, auto, onApproval, onTaskDone, onSave, onRelease, tick, mcpTools, load, scrub };
+  return { route, status, changes, connect, disconnect, ship, pull, pushRef, undo, resolve, auto, onApproval, onTaskDone, onSave, onRelease, tick, mcpTools, load, scrub };
 };
