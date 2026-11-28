@@ -104,7 +104,7 @@ def main():
             pg.wait_for_timeout(250); SHOTS.mkdir(parents=True, exist_ok=True); pg.screenshot(path=str(SHOTS / "versions.png"))
             pg.keyboard.press("Escape"); pg.wait_for_selector("#vr", state="detached")
             # the project's right-click menu
-            pg.click(f"#pj-rail [data-pj-open='{pid}']", button="right"); pg.click("#rail-menu [data-rc='versions']"); pg.wait_for_selector("#vr [data-sha]")
+            pg.click(f"#pj-rail [data-pj-open='{pid}']", button="right"); pg.click(".ng-menu .ng-row:has-text('History')"); pg.wait_for_selector("#vr [data-sha]")
             b.close()
         assert not errors, errors
         print("e2e_versions: OK")

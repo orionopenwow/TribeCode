@@ -6,6 +6,7 @@
 //   📤 Share progress copies a plain-text summary + the GitHub link + an invite link.
 // Server: server/ship.js (/api/ship…). window.TribeShip = { refresh(), share(), mount(el), state() }
 (function () {
+  const SI = (n, z = 13) => (window.TribeIcons ? window.TribeIcons.svg(n, z, 'sh-i') : '');   // p16: stroke icons, no emoji in chrome
   'use strict';
   const C = window.TribeClient; if (!C || !C.on) return;
   const $ = (s, r = document) => r.querySelector(s);
@@ -30,7 +31,7 @@
     return card;
   }
   const lines = st => { const a = +((String(st || '').match(/(\d+) insertion/) || [])[1] || 0), r = +((String(st || '').match(/(\d+) deletion/) || [])[1] || 0); return a || r ? ` · <span class="faint">+${a} / −${r} lines</span>` : ''; };
-  function chip(p) { return `<span class="sh-who ${p.kind === 'agent' ? 'agent' : ''}" title="${p.kind === 'agent' ? `${esc(p.owner || '')}’s AI helper` : 'person'}">${p.kind === 'agent' ? '🤖' : '🧑'} ${esc(p.name)} <b>${p.count}</b></span>`; }
+  function chip(p) { return `<span class="sh-who ${p.kind === 'agent' ? 'agent' : ''}" title="${p.kind === 'agent' ? `${esc(p.owner || '')}’s AI helper` : 'person'}">${p.kind === 'agent' ? SI('agent') : SI('user')} ${esc(p.name)} <b>${p.count}</b></span>`; }
 
   function draw() {
     const card = mount(); if (!card) return;
@@ -43,11 +44,11 @@
     if (!d.enabled) { card.innerHTML = `${head}<p class="sh-note">${esc(d.blocker)}</p>`; bind(card); return; }
     const sub = d.count ? `<b>${plural(d.count, 'saved change')}</b> · ${plural(d.fileCount, 'file')}${lines(d.stat)} since the last push to GitHub`
       : '';
-    const block = d.blocker ? `<p class="sh-note ${d.count ? 'warn' : 'ok'}">${d.count ? '⚠️' : '✅'} ${esc(d.blocker)}${d.lastShip && !d.count ? ` <span class="faint">Last shipped ${esc(ago(d.lastShip.at))}.</span>` : ''}</p>` : '';
-    const commits = (d.commits || []).slice(0, 6).map(c => `<div class="sh-commit"><span class="sh-ci">${c.kind === 'agent' ? '🤖' : '💾'}</span><span class="sh-cs">${esc(c.subject)}</span><span class="faint">${esc(c.author)} · ${esc(ago(c.at))}</span></div>`).join('');
+    const block = d.blocker ? `<p class="sh-note ${d.count ? 'warn' : 'ok'}">${d.count ? SI('flag') : SI('check')} ${esc(d.blocker)}${d.lastShip && !d.count ? ` <span class="faint">Last shipped ${esc(ago(d.lastShip.at))}.</span>` : ''}</p>` : '';
+    const commits = (d.commits || []).slice(0, 6).map(c => `<div class="sh-commit"><span class="sh-ci">${c.kind === 'agent' ? SI('agent') : SI('git')}</span><span class="sh-cs">${esc(c.subject)}</span><span class="faint">${esc(c.author)} · ${esc(ago(c.at))}</span></div>`).join('');
     const more = d.count > 6 ? `<div class="faint sh-more">+${d.count - 6} more saved changes</div>` : '';
     const files = (d.files || []).slice(0, 10).map(f => `<code>${esc(f)}</code>`).join('') + (d.fileCount > 10 ? `<span class="faint">+${d.fileCount - 10} more</span>` : '');
-    const tasks = (d.tasks || []).slice(0, 5).map(t => `<span class="sh-task">${t.status === 'done' ? '✅' : '👀'} ${esc(t.title)}${t.who ? ` <span class="faint">· ${t.agent ? '🤖 ' : ''}${esc(t.who)}</span>` : ''}</span>`).join('');
+    const tasks = (d.tasks || []).slice(0, 5).map(t => `<span class="sh-task">${t.status === 'done' ? SI('check') : SI('eye')} ${esc(t.title)}${t.who ? ` <span class="faint">· ${t.agent ? SI('agent', 12) + ' ' : ''}${esc(t.who)}</span>` : ''}</span>`).join('');
     const waiting = (d.waiting || []).length ? `<p class="sh-wait">🌿 ${plural(d.waiting.length, 'branch', 'branches')} still waiting to merge first: ${d.waiting.slice(0, 3).map(b => `<code>${esc(b.branch)}</code>${b.author ? ` (${esc(b.author)})` : ''}`).join(', ')}. They join through Integrations below.</p>` : '';
     let action = '';
     if (rq) {

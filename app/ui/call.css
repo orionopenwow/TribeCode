@@ -109,8 +109,18 @@
   .cs-tile { aspect-ratio: 3 / 4; }
   .cs-av { width: 56px; height: 56px; font-size: 19px; }
   .cs-side { position: fixed; left: 0; right: 0; bottom: 0; width: auto; height: 70vh; border-left: 0; border-top: 1px solid var(--border); border-radius: var(--r-lg) var(--r-lg) 0 0; z-index: 804; }
-  .cs-bar { gap: 2px; padding: 8px 6px calc(8px + env(safe-area-inset-bottom)); flex-wrap: nowrap; overflow-x: auto; justify-content: flex-start; }
-  .cs-b { min-width: 56px; min-height: 52px; padding: 6px 4px; font-size: 10.5px; flex: none; }
+  /* p16: the bar fits a 390 phone in one row: Hand, React, Notes and People move into More (⋯), nothing scrolls sideways */
+  .cs-bar { gap: 2px; padding: 8px 6px calc(8px + env(safe-area-inset-bottom)); flex-wrap: nowrap; overflow: hidden; justify-content: space-between; }
+  .cs-b { min-width: 0; flex: 1 1 0; max-width: 72px; min-height: 52px; padding: 6px 2px; font-size: 10.5px; }
+  .cs-bar .cs-b[data-c="hand"], .cs-bar .cs-b[data-c="react"], .cs-bar .cs-b[data-c="notes"], .cs-bar .cs-b[data-c="people"] { display: none; }
+  .cs-b.leave { margin-left: 4px; }
+  .cs-b.talk { min-width: 0; max-width: 96px; }
+  .cs-b > span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .cs-pm-ovf { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2px; padding-bottom: 6px; margin-bottom: 4px; border-bottom: 1px solid var(--border); }
+  .cs-pm > .cs-pm-ovf > button { display: grid; justify-items: center; gap: 3px; padding: 8px 2px; border: 1px solid transparent; background: transparent; color: var(--text); border-radius: var(--r-sm); font-size: 11px; cursor: pointer; }
+  .cs-pm > .cs-pm-ovf > button.on { background: var(--surface-3); border-color: var(--border); }
+  .cs-pm-ovf .cs-badge { display: none; }
+  .cs-pop { max-height: calc(100dvh - 140px); overflow-y: auto; }
   .cs-tb { opacity: 1; }
   .cs-tile:not(.has-video) .cs-tb { display: none; }
 }

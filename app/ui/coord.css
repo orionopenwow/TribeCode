@@ -261,3 +261,7 @@ body.hs-on #cc-connect { display: none !important; }
 #invite-modal .modal-foot:has(#bug-team) .btn { padding-inline: 8px; }
 #invite-modal .modal-foot:has(#bug-team) > span { display: none; }
 #invite-modal .modal-foot:has(#bug-team) #bug-save { margin-left: auto; }
+
+/* p16: the heading's stroke icon */
+#room-agents .ra-t { display: inline-flex; align-items: center; gap: 6px; }
+.rm-mic svg { display: inline-block; vertical-align: -2px; }

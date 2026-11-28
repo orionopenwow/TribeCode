@@ -254,3 +254,6 @@ body.light .mt .tk.read { color: var(--live-ink); }
   body[data-view="chat"] .main > * { flex: none; width: 100%; }
   .main > #view-chat:not(.hidden) { flex: 1 1 0; min-height: 0; height: auto; width: 100%; }
 }
+
+/* p16: the system line's stroke icon (askai.js, coord.js pass { icon }) */
+.msg.sys .sys-i, .sys-i { display: inline-block; vertical-align: -2px; margin-right: 6px; color: var(--live-ink, var(--accent-2)); }

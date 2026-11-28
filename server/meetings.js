@@ -161,6 +161,32 @@ module.exports = function meetings({ P, plan, str, postChat, getMembers, sendTo,
     return live.splice(i, 1)[0];
   }
 
+  // p16: GET /api/meetings/across -> { items } meetings and calendar events from now to the end of tomorrow in every
+  // project this person can see (DM meetings only for its two people, picked-people meetings only for them, nothing
+  // they said they can't make), each with { project, projectName }. The dashboard's Today reads it.
+  function across(me, now = Date.now()) {
+    if (!me) return [];
+    const end = new Date(now); end.setHours(0, 0, 0, 0); const cut = end.getTime() + 2 * DAY;
+    const out = [], projects = (P.all ? P.all() : []).filter(p => P.canSee(me, p.id));
+    for (const p of projects.slice(0, 40)) {
+      try {
+        P.inProject(p.id, () => {
+          for (const ev of plan.all()) {
+            if (ev.kind !== 'meeting' || ev.cancelled || !visible(ev, me) || (ev.rsvp || {})[me.id] === 'no') continue;
+            if (!people(ev, p.id).includes(me.id)) continue;
+            const n = next(ev, now); if (!n || Date.parse(n.end) <= now || Date.parse(n.start) >= cut) continue;
+            out.push({ kind: 'meeting', id: ev.id, title: ev.title, start: n.start, end: n.end, rsvp: (ev.rsvp || {})[me.id] || null, dm: !!ev.dm, project: p.id, projectName: p.name || '' });
+          }
+          for (const e of plan.expand(now, cut)) {
+            if (e.kind === 'meeting' || e.cancelled || Date.parse(e.end) <= now) continue;
+            out.push({ kind: 'event', id: e.id, title: e.title, start: e.start, end: e.end, allDay: !!e.allDay, project: p.id, projectName: p.name || '' });
+          }
+        });
+      } catch { /* a project whose calendar can't be read is skipped */ }
+    }
+    return out.sort((a, b) => a.start.localeCompare(b.start)).slice(0, 30);
+  }
+
   // ---------- routes ----------
   async function route(req, res, { m, b, c, me, readBody, send, fail }) {
     if (m === 'GET' && !b) {
@@ -169,6 +195,7 @@ module.exports = function meetings({ P, plan, str, postChat, getMembers, sendTo,
         .filter(ev => ev.next && Date.parse(ev.next.end) > now - 60 * MIN).sort((x, y) => x.next.start.localeCompare(y.next.start));
       return send(res, 200, { meetings: list.slice(0, 50) });
     }
+    if (m === 'GET' && b === 'across') return send(res, 200, { items: across(me) });   // p16: the dashboard's Today, every project
     if (me.role === 'spectator' && m !== 'GET') return fail(res, 403, 'spectators are read-only');
     if (m === 'POST' && !b) { const r = create(await readBody(req) || {}, me); return r.error ? fail(res, r.status || 400, r.error) : send(res, 200, r); }
     const ev = b && plan.get(b);

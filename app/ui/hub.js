@@ -68,6 +68,7 @@
     if (loading) return loading;
     loading = (async () => {
       try { data = await C.api('/hub'); } catch (e) { if (!quiet) data = data || { error: e.message }; }
+      if (data && data.insightsApi && insights.src !== 'api' && !insights.loading) setTimeout(() => loadInsights(true), 0);   // p16: the dashboard draws before /api/hub answers
       loading = null;
       if (document.body.dataset.view === 'hub') render();
       panel();
@@ -126,6 +127,7 @@
           <button class="hpt-brand" id="hpt-brand" aria-label="Your projects"><img class="hpt-mark tc-mark" src="assets/icon.svg" alt="" width="26" height="26"><img class="brand-wm" src="assets/wordmark.svg" alt="TribeCode">${ico('i-chev', 16)}</button>
           <button class="hpt-btn" id="hpt-bell" aria-label="Notifications">${ico('i-bell', 26)}<span class="hpt-dot hidden" id="hpt-dot"></span></button></div>` : ''}
         ${idCard(on, tribe, pj, live, sub)}
+        ${hubOn && window.TribeOnboard ? '<div id="hub-welcome-slot"></div>' : ''}<!-- p16: a new member's welcome card (onboard.js) -->
         ${hubOn && window.TribeDashboard ? '<div class="dash-root" id="dash-root"></div>' : ''}<!-- p15: Right now · While you were away · Today (dashboard.js) -->
         ${hubOn ? '' : '<div id="hub-finv-slot"></div>'}<!-- p13: invites from friends, Join / Not now (friendinvite.js) -->
         ${hubOn ? `<div class="hh-stack"><div id="hub-msgs-slot"></div><div id="hub-prev-slot"></div>${isPhone() && on && pj.length && window.TribeDashboard ? phoneProjects(pj) : ''}</div>` : '<div id="hub-band-slot"></div>'}<!-- p15: phones: your projects as rows right after Messages (the swipe strip steps aside) --><!-- feat/p10-home: in a tribe, your messages and every project's preview; else the band (dashband.js) -->
@@ -141,6 +143,7 @@
       { const hs = el.querySelector('#hub-site'); if (hs) hs.onclick = () => window.TribeHelp && window.TribeHelp.website && window.TribeHelp.website(); }
       if (hubOn && window.TribeHomeHub) window.TribeHomeHub.mount(el.querySelector('#hub-prev-slot'), el.querySelector('#hub-msgs-slot'));
       if (hubOn && window.TribeDashboard) { window.TribeDashboard.mount(el.querySelector('#dash-root')); window.TribeDashboard.mountMore(el.querySelector('#dash-more')); }   // p15: your dashboard
+      if (hubOn && window.TribeOnboard) window.TribeOnboard.mountHome(el.querySelector('#hub-welcome-slot'));   // p16: the welcome card
       else if (window.TribeDashBand && !blankPj()) window.TribeDashBand.mountHome(el.querySelector('#hub-band-slot'));   // a blank first project: the sentence below is the one start
       if (window.TribeFlint && window.TribeFlint.mountDashboard && el.querySelector('#hub-flint-slot')) window.TribeFlint.mountDashboard(el.querySelector('#hub-flint-slot'));
       if (window.TribeFriendInvite && C.hasToken()) window.TribeFriendInvite.mountHome(el.querySelector('#hub-finv-slot'));   // feat/flint-ai: Flint on the Dashboard

@@ -60,7 +60,7 @@ def main():
             host.goto(BASE + "/?skipIntro=1&home=1")
             host.wait_for_function("window.TribeClient && TribeClient.connected()", timeout=15000)
             host.evaluate("TribeHub.open('home')")
-            host.wait_for_selector("#hub-instant", state="visible", timeout=15000)
+            host.wait_for_selector("#view-hub:not(.hidden) #dash-now", state="visible", timeout=15000)   # p15: Home is the dashboard; Invite a friend is TribeFlow.instant (Settings, tribecode://invite)
             shot(host, "home")
             before = len(api("/projects", token=host.evaluate("TribeStore.get().server.token"))[1].get("projects", []))
 
@@ -129,15 +129,15 @@ def main():
             host.click(".modal-card.ii [data-close]")
 
             # ---- the fresh project's overview: bio, living update, onboarding checklist ----
-            host.evaluate("TribeApp.show('home')"); host.wait_for_selector("#pj-check.hero .ock-card", timeout=15000)
+            host.evaluate("TribeApp.show('home')"); host.wait_for_selector("#pj-check .ock-card", timeout=15000)   # p15: the checklist card (no hero edge; one hero per screen)
             assert host.locator("#pj-living").count() == 0, "a fresh project leads with the checklist, no Living update yet"
-            host.wait_for_selector("#pj-check [data-step=vision]:not(.on) [data-ck=vision]", state="attached")
+            host.wait_for_selector("#pj-check [data-step=task].ock-next", state="attached")   # the next step is the first task (the vision is the line under the name)
             host.click("#pj-bio"); host.fill(".pj-bio-in", "A tiny game for friends"); host.keyboard.press("Enter")
             wait_text(host, "#pj-bio", "A tiny game for friends")
             cur = host.evaluate("TribeProjects.current()")
             assert any(x["id"] == cur and x.get("bio") == "A tiny game for friends" for x in api("/projects", token=tok)[1]["projects"]), "bio saved"
             host.click("#pj-bio"); host.fill("#pj-vis-in", "A cozy platformer.\nFor friends.\nDone: 3 levels."); host.click("#pj-vis-save")   # pass 9: the one line under the name is the vision
-            host.wait_for_selector("#pj-check [data-step=vision].on", timeout=10000, state="attached")
+            wait_text(host, "#pj-bio", "A cozy platformer", 10000)
 
             # ---- ?invite=1 (tribecode://invite, Invite-A-Friend.bat) ----
             n = len(api("/projects", token=tok)[1]["projects"])

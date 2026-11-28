@@ -27,7 +27,7 @@
   const ICON = { approval: 'shield', meeting: 'calendar', invite: 'users', mention: 'chat', dm: 'chat', task: 'checklist', vote: 'vote', update: 'download' };
   const KIND = { approval: 'Needs your OK', meeting: 'Meeting', invite: 'Invite', mention: '@mention', dm: 'Message', task: 'Task', vote: 'Vote', update: 'Update' };
 
-  let root = null, more = null, open = false, cal = { at: 0, items: [] };
+  let root = null, more = null, open = false, cal = { at: 0, items: [], across: null };
 
   // ---------- Right now ----------
   function nowHtml() {
@@ -75,6 +75,14 @@
     if (!C.connected() || Date.now() - cal.at < 30000) return;
     cal.at = Date.now();
     try { const r = await C.api('/calendar/upcoming?n=10'); cal.items = r.items || []; paint(); } catch {}
+    try { const r = await C.api('/meetings/across'); cal.across = Array.isArray(r.items) ? r.items : null; paint(); } catch { cal.across = null; }   // p16: every project you can see
+  }
+  // p16: a meeting or event from another project: its row names the project and opens it there
+  const pjName = it => it.projectName || (((PJ() && PJ().list()) || []).find(p => p.id === it.project) || {}).name || '';
+  function otherRow(it, now) {
+    const s = Date.parse(it.start), e = Date.parse(it.end), live = s <= now && e > now, mt = it.kind === 'meeting';
+    return { at: s, html: `<li class="dl-row k-${mt ? 'meeting' : 'event'} dl-other" data-dl-pj="${esc(it.project)}" data-dl-id="${esc(it.id)}" data-dl-kind="${mt ? 'meeting' : 'event'}"><span class="dl-when"><b>${esc(live ? t('Now') : it.allDay ? t('All day') : hm(s))}</b><small>${esc(dayWord(s))}</small></span>
+      <button type="button" class="dl-tx" data-dl-go="1"><b>${esc(it.title)}</b><small>${esc(mt ? t('Meeting') : t('Calendar'))}${mt ? ` · ${Math.round((e - s) / MIN)} min` : ''} · ${esc(pjName(it))}</small></button><span class="dl-acts"><button type="button" class="btn sm" data-dl-go="1">${esc(t('Open'))}</button></span></li>` };
   }
   function todayRows() {
     const now = Date.now(), end = new Date(); end.setHours(0, 0, 0, 0); const cut = end.getTime() + 2 * DAY;
@@ -83,11 +91,16 @@
       if (ev.cancelled || (ev.rsvp || {})[me] === 'no' || (ev.dm || ev.scope === 'people') && !(ev.attendees || []).includes(me)) continue;
       const o = M.nextOcc(ev, now); if (o.end <= now || o.start >= cut) continue;
       const st = M.stateOf(ev, now), mins = (o.start - now) / MIN, mine = (ev.rsvp || {})[me];
-      seen.add(ev.title + '|' + new Date(o.start).toISOString().slice(0, 16));
+      seen.add(ev.title + '|' + new Date(o.start).toISOString().slice(0, 16)); seen.add('id:' + ev.id);
       const act = st === 'live' || mins <= 10 ? `<button type="button" class="btn sm primary" data-mt-join="${esc(ev.id)}">${ic('phone', 13)}${esc(t('Join'))}</button>`
         : `<span class="dl-rsvp" role="group" aria-label="${esc(t('Are you going?'))}">${[['yes', 'Going'], ['maybe', 'Maybe'], ['no', "Can't"]].map(([a, l]) => `<button type="button" class="mtg-rb${mine === a ? ' on' : ''}" data-mt-rsvp="${a}" aria-pressed="${mine === a}">${esc(t(l))}</button>`).join('')}</span>`;
       out.push({ at: o.start, html: `<li class="dl-row k-meeting" data-meeting="${esc(ev.id)}"><span class="dl-when"><b>${esc(st === 'live' ? t('Now') : hm(o.start))}</b><small>${esc(dayWord(o.start))}</small></span>
         <button type="button" class="dl-tx" data-mt-open="${esc(ev.id)}"><b>${esc(ev.title)}</b><small>${esc(t('Meeting'))} · ${Math.round((o.end - o.start) / MIN)} min</small></button><span class="dl-acts">${act}</span></li>` });
+    }
+    if (cal.across) for (const it of cal.across) {   // p16: the other projects' meetings and events (this one's are above / below)
+      const k = it.title + '|' + new Date(Date.parse(it.start)).toISOString().slice(0, 16);
+      if (it.project === C.project() || seen.has('id:' + it.id) || seen.has(k) || Date.parse(it.end) <= now || !(Date.parse(it.start) < cut)) continue;
+      seen.add(k); out.push(otherRow(it, now));
     }
     for (const it of cal.items) {
       if (it.kind !== 'event' || it.meeting) continue;   // meetings come from meetings.js (with your answer)
@@ -156,6 +169,12 @@
     const tasks = facts.filter(f => f.kind === 'task');
     el.querySelectorAll('[data-dl-task]').forEach(b => b.onclick = () => { const f = tasks[+b.dataset.dlTask]; if (f) f.action.go(); });
     el.querySelectorAll('[data-dl-cal]').forEach(b => b.onclick = () => App() && App().show('calendar'));
+    el.querySelectorAll('.dl-other [data-dl-go]').forEach(b => b.onclick = async () => {   // p16: open it in its own project
+      const row = b.closest('.dl-other'), pid = row.dataset.dlPj, id = row.dataset.dlId, mt = row.dataset.dlKind === 'meeting';
+      try { if (PJ() && PJ().switchTo && pid !== C.project()) await PJ().switchTo(pid, mt ? undefined : 'calendar'); } catch {}
+      if (mt && window.TribeMeetings) { try { await window.TribeMeetings.load(); } catch {} window.TribeMeetings.openId(id); }
+      else if (!mt && App()) App().show('calendar');
+    });
     el.querySelectorAll('[data-da]').forEach(b => b.onclick = () => (window.TribePeople && window.TribePeople.open ? window.TribePeople.open(b.dataset.da) : window.TribeAgentsHub && window.TribeAgentsHub.open({ global: true })));
     el.querySelectorAll('[data-df-msg]').forEach(b => b.onclick = () => window.TribeDM && window.TribeDM.open(b.dataset.dfMsg));
     el.querySelectorAll('[data-df-call]').forEach(b => b.onclick = () => window.TribeCall && window.TribeCall.callPerson(b.dataset.dfCall));

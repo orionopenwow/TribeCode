@@ -9,6 +9,7 @@
 // Routes: GET /api/ask (what @ai would use right now, for the phone's "Ask AI" row), POST /api/ask {text, channel},
 //         GET/PUT /api/ask/policy {policy: ask|always|never} (who may use my Claude).
 'use strict';
+const SPARK = { icon: 'sparkle' };   // p16: the chat's system line shows a stroke icon (chatx.js), never an emoji
 
 const POLICIES = ['ask', 'always', 'never'];
 
@@ -75,14 +76,14 @@ module.exports = function askai({ store, id, str, P, getMembers, presenceFor, po
     db.pending.push(p); save();
     if (r.kind === 'mine' || !r.needsOk) {
       deliver(p);
-      postChat(ch, 'tribecode', `🤖 ${r.kind === 'mine' ? `${first(me.name)}'s Claude` : `${first(nameOf(p.owner))}'s Claude`} is on ${first(me.name)}'s question.`);
+      postChat(ch, 'tribecode', `${r.kind === 'mine' ? `${first(me.name)}'s Claude` : `${first(nameOf(p.owner))}'s Claude`} is on ${first(me.name)}'s question.`, SPARK);
       return { kind: r.kind, agent: r.agent.id };
     }
     const ap = approvals.create({ title: `Let your Claude answer ${first(me.name)}'s question?`, details: `"${q}"\n\nApprove and ${r.agent.name} answers in the chat. ` +
       `To skip this step next time: Settings › Friends can ask my Claude › Always.`, risk: 'low', kind: 'ask-claude', to: [p.owner] }, me);
     p.approval = ap.id; p.status = ap.status === 'approved' ? 'approved' : 'waiting'; save();
     if (p.status === 'approved') deliver(p);
-    else postChat(ch, 'tribecode', `🤖 Asked ${first(nameOf(p.owner))} to let their Claude answer ${first(me.name)}. One tap on their phone.`);
+    else postChat(ch, 'tribecode', `Asked ${first(nameOf(p.owner))} to let their Claude answer ${first(me.name)}. One tap on their phone.`, SPARK);
     return { kind: 'theirs', agent: r.agent.id, approval: ap.id };
   }
 
@@ -90,7 +91,7 @@ module.exports = function askai({ store, id, str, P, getMembers, presenceFor, po
     let changed = false;
     for (const p of db.pending.filter(x => x.status === 'waiting')) {
       const ap = approvals.get ? approvals.get(p.approval) : null; if (!ap || ap.status === 'pending') continue;
-      if (ap.status === 'approved') P.inProject(p.project, () => { (p.pub ? deliverPublic : deliver)(p); postChat(p.channel, 'tribecode', `🤖 ${first(nameOf(p.owner))} said yes: their Claude is on ${first(nameOf(p.by))}'s question.`); });
+      if (ap.status === 'approved') P.inProject(p.project, () => { (p.pub ? deliverPublic : deliver)(p); postChat(p.channel, 'tribecode', `${first(nameOf(p.owner))} said yes: their Claude is on ${first(nameOf(p.by))}'s question.`, SPARK); });
       else { p.status = 'denied'; changed = true; P.inProject(p.project, () => postChat(p.channel, 'tribecode', `@${first(nameOf(p.by))} ${first(nameOf(p.owner))}'s Claude can't take that one right now. Try again later, or ask in chat.`)); }
     }
     if (changed) save();
@@ -171,13 +172,13 @@ module.exports = function askai({ store, id, str, P, getMembers, presenceFor, po
       db.pending.push(p); save();
       if (mine || policyOf(agent.owner) === 'always') {
         deliverPublic(p);
-        postChat(ch, 'tribecode', online ? `🤖 ${label} is on it.` : `🤖 ${label} is offline. It gets this as soon as it connects.`);
+        postChat(ch, 'tribecode', online ? `${label} is on it.` : `${label} is offline. It gets this as soon as it connects.`, SPARK);
         out.push({ agent: agent.id, kind: mine ? 'mine' : 'theirs' }); continue;
       }
       const ap = approvals.create({ title: `Let your Claude do ${who}'s public request?`, details: `In #${ch}: "${p.text}"\n\nApprove and ${agent.name} answers and works in the channel. ` +
         `To skip this step next time: Settings › Friends can ask my AI › Always.`, risk: 'low', kind: 'ask-claude', to: [agent.owner] }, me);
       p.approval = ap.id; p.status = ap.status === 'approved' ? 'approved' : 'waiting'; save();
-      if (p.status === 'approved') deliverPublic(p); else postChat(ch, 'tribecode', `🤖 Asked ${owner} to let their Claude take this. One tap for them.`);
+      if (p.status === 'approved') deliverPublic(p); else postChat(ch, 'tribecode', `Asked ${owner} to let their Claude take this. One tap for them.`, SPARK);
       out.push({ agent: agent.id, kind: 'waiting', approval: ap.id });
     }
     return { kind: 'public', agents: out };

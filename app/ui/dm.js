@@ -131,7 +131,7 @@
       const { messages } = await C.api('/chat/' + id + '?limit=200');
       if (view !== id) return;
       list.innerHTML = messages.length ? messages.map(x => render(x, id)).join('')
-        : `<div class="empty-room ch-start"><span class="ch-start-e" aria-hidden="true">${esc((c && c.emoji) || '💬')}</span><b>This is the start of #${esc(chanName(id))}</b>${c && c.topic ? `<span>${esc(c.topic)}</span>` : ''}</div>`;
+        : `<div class="empty-room ch-start"><span class="ch-start-e" aria-hidden="true">${c && c.emoji ? esc(c.emoji) : (window.TribeIcons ? window.TribeIcons.svg('chat', 24) : '')}</span><b>This is the start of #${esc(chanName(id))}</b>${c && c.topic ? `<span>${esc(c.topic)}</span>` : ''}</div>`;
       list.scrollTop = list.scrollHeight;
       markRead(id, messages.length ? messages[messages.length - 1].at : undefined);
       X().channelChanged(id, { list, since });

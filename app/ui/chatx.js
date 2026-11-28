@@ -29,6 +29,12 @@
 
   const me = () => (C.state().me || {}).id;
   const member = id => (C.state().members || []).find(m => m.id === id);
+  // p16: TribeCode's own lines (old ones too) show a stroke icon, never an emoji: m.icon, else the leading emoji mapped
+  // to an icon; a trailing emoji is dropped (people's messages are untouched)
+  const SYS_IC = { '✅': 'check', '⛔': 'x', '🐞': 'bug', '📝': 'notes', '📎': 'link', '🎙': 'mic', '📦': 'git', '🙋': 'hand', '🏁': 'flag', '🧾': 'notes', '🎒': 'assets', '🔥': 'flame', '👋': 'hand', '🎉': 'sparkle', '🚀': 'bolt', '🤖': 'agent', '🎨': 'palette', '⚠': 'flag', '📌': 'pin', '🗳': 'vote' };
+  const EMO_LEAD = /^((?:\p{Extended_Pictographic}|[\u2600-\u27BF])\uFE0F?)\s*/u, EMO_TAIL = /\s*(?:(?:\p{Extended_Pictographic}|[\u2600-\u27BF])\uFE0F?)+\s*$/u;
+  const sysText = m => { let t = String(m.text || ''); const l = EMO_LEAD.exec(t); if (l) t = t.slice(l[0].length); return t.replace(EMO_TAIL, ''); };
+  const sysIcon = m => { if (!window.TribeIcons) return ''; let k = m.icon && /^[a-z-]{2,20}$/.test(m.icon) ? m.icon : ''; if (!k) { const l = EMO_LEAD.exec(String(m.text || '')); if (l) k = SYS_IC[l[1].replace('\uFE0F', '')] || 'sparkle'; } return k ? window.TribeIcons.svg(k, 13, 'sys-i') : ''; };
   const nameOf = id => (id === 'tribecode' ? 'TribeCode' : id === 'brain' ? 'Local Brain' : id === 'flint' ? 'Flint' : (member(id) || {}).name || 'someone');
   const AP = () => window.TribeAgentProf;   // feat/p15-agents-chat: Flint and agents as chat members (agentprof.js)
   const colorOf = id => (member(id) || {}).color || '#6C7CFF';
@@ -151,7 +157,7 @@
     const sys = m.by === 'tribecode', brain = m.by === 'brain', flint = m.by === 'flint', agent = isAgent(m.by), ai = (agent || flint) && !!AP(), mine = !sys && !!me() && m.by === me();
     const when = new Date(m.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
     const md = t => (window.TribeMD ? window.TribeMD.inline(t).replace(/\n/g, '<br>') : esc(t));
-    const av = sys ? `<div class="avatar" style="background:var(--surface-3);color:var(--accent-2)">🔥</div>`
+    const av = sys ? `<div class="avatar" style="background:var(--surface-3);color:var(--accent-2)">${window.TribeIcons ? window.TribeIcons.svg('flame', 15) : ''}</div>`
       : brain ? `<div class="avatar av-brain">${icon('i-brain')}</div>`
       : ai ? AP().avatar(m.by)
       : agent ? `<div class="avatar av-agent">${icon('i-sparkle')}</div>`
@@ -159,7 +165,7 @@
     const meta = `<span class="mt">${m.edited && !m.deleted ? '<span class="edited">edited</span>' : ''}<time datetime="${esc(m.at)}">${when}</time>${mine ? `<span class="tk">${TICK1}</span>` : ''}</span>`;
     let body = '';
     const rich = !sys && !m.deleted && !m.media && !m.enc && R() ? R().parts(m, ch) : null;   // no link previews for private words (a preview would ask the server)
-    if (sys) body = `<p title="${esc(when)}">${md(m.text || '')}</p>` + (m.capture && window.TribeCaptures ? window.TribeCaptures.card(m.capture, ch) : '') + (m.meeting && window.TribeMeetings ? window.TribeMeetings.card(m.meeting, ch) : '');   // p14: the meeting card (meetings.js)   // feat/captures: the capture card
+    if (sys) body = `<p title="${esc(when)}">${sysIcon(m)}${md(sysText(m))}</p>` + (m.capture && window.TribeCaptures ? window.TribeCaptures.card(m.capture, ch) : '') + (m.meeting && window.TribeMeetings ? window.TribeMeetings.card(m.meeting, ch) : '');   // p14: the meeting card (meetings.js)   // feat/captures: the capture card
     else if (m._locked) body = `<p class="pv-locked">${window.TribeIcons ? window.TribeIcons.svg('lock', 13, 'pv-i') : ''}${esc(m._locked)}${META}</p>`;
     else if (m.deleted) body = `<p class="gone">${m.removedBy ? 'removed by a moderator' : 'message deleted'}${META}</p>`;
     else {
@@ -788,7 +794,7 @@
     const h = $('#chat-head') || ($('.chat-col > .chat-title')); if (!h || h.querySelector('.cb-av')) return;
     const ch = cur(), peer = ch === 'general' ? null : dmPeer(ch), mem = C.state().members || [];
     const chan = !peer && CHN() ? CHN().get(ch) : null;   // feat/chat2: the channel's emoji (default 💬) instead of an icon tile
-    const av = !peer ? `<span class="cb-av cb-emo" aria-hidden="true">${esc((chan && chan.emoji) || '💬')}</span>`
+    const av = !peer ? `<span class="cb-av cb-emo" aria-hidden="true">${chan && chan.emoji ? esc(chan.emoji) : (window.TribeIcons ? window.TribeIcons.svg('chat', 18) : '')}</span>`
       : peer.role === 'agent' ? `<span class="cb-av av-agent">${icon('i-sparkle')}</span>`
       : `<span class="cb-av" style="background:${esc(peer.color || '#6C7CFF')};color:${ink(peer.color || '#6C7CFF')}">${esc(initials(peer.name))}</span>`;
     const humans = mem.filter(x => x.role !== 'agent'), on = humans.filter(x => x.online).length;

@@ -77,11 +77,32 @@
       el.title = `${d.label}. ${T('Where your tribe lives')}`;
       el.setAttribute('aria-label', `${d.label}. ${T('Where your tribe lives')}`);
     }
+    chatChip(d);
     if (line) line.querySelector('.tlv-w').textContent = String(d.label).split(' · ')[0];   // phones: the lead words ("Just you", "Online", "2 friends here", "Offline"); the whole line is its label
     if (dot) { dot.dataset.words = ringWords(d); place(); }
     if (sh && sh.el && sh.el.isConnected && sh.sig !== sig(d)) draw();
   }
   const sig = d => [d.key, d.label, d.ring, d.count | 0, d.sub].join('|');
+  // p16: phones in a chat: the top bar is the tabs (mobile2.css), so the status moves to the channel's title line as a
+  // small dot and a short word (the count when friends are here); it never sits on the icons. dm.js redraws that line,
+  // so a light observer puts it back.
+  let chip = null, chipObs = null, chipRaf = 0;
+  function chatChip(d) {
+    d = d || D();
+    if (!chip) {
+      chip = document.createElement('button'); chip.type = 'button'; chip.id = 'tlv-chat'; chip.className = 'tlv-chat';
+      chip.innerHTML = '<span class="tlv-ring" aria-hidden="true"></span><span class="tlv-cw"></span>';
+      chip.addEventListener('click', e => { e.stopPropagation(); open(); });
+    }
+    const n = d.ring === 'friends' ? (d.count | 0) : 0;
+    chip.dataset.ring = d.ring || 'local';
+    chip.querySelector('.tlv-cw').textContent = n ? String(n > 9 ? '9+' : n) : '';   // the dot says it; the count when friends are here (the words are its label)
+    chip.setAttribute('aria-label', `${d.label}. ${T('Where your tribe lives')}`); chip.title = d.label;
+    const sw = document.getElementById('chan-switch');
+    if (sw && chip.previousElementSibling !== sw) sw.insertAdjacentElement('afterend', chip);
+    const v = document.getElementById('view-chat');
+    if (v && !chipObs && 'MutationObserver' in window) { chipObs = new MutationObserver(() => { if (chipRaf) return; chipRaf = requestAnimationFrame(() => { chipRaf = 0; const s2 = document.getElementById('chan-switch'); if (s2 && chip.previousElementSibling !== s2) s2.insertAdjacentElement('afterend', chip); }); }); chipObs.observe(v, { childList: true, subtree: true }); }
+  }
 
   // ---------- the sheet ----------
   let sh = null;
