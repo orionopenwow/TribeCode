@@ -1,5 +1,19 @@
 # Changelog
 
+## v0.50.0
+- **Your dashboard, behind the flame**: "Right now" puts the 1–3 things that need you first (approvals, a meeting starting, @mentions and DMs, tasks due, an invite, an update), then Today across all your projects, Messages, Jump back in, your AI helpers and friends online. The flame shows a badge when something is urgent.
+- **Flint**: a short hello when TribeCode opens and a greeting in his panel (no AI needed); he answers when you @flint in any channel. The side panel opens and closes with Flint's own button in the title bar.
+- **AI helpers in chat**: each has a name, picture, role, colour, bio and channels set by its owner, and an "AI" tag on every message. Helpers can suggest changes; the owner says yes first.
+- **The office as a place**: the big full-page office is back with a meeting room, lobby, mailroom and kitchen. Walk around (click, tap or arrow keys), walk into a room for its thing (Files, Tasks, Messages, a call, an invite), hover for a soft halo, and click anyone for a speech-bubble card. It works with no tribe and offline; saves, finished tasks and Flint's work show on the floor. One slim toolbar. Cats keep their whole body.
+- **Your tribe works on its own**: no "needs the tribe online" pop-ups. One dot on your tribe's circle and the same words everywhere ("Just you · on this computer", "2 friends here"); click for "Where your tribe lives": this computer, friends, GitHub, the cloud.
+- **Every save is a version**: plain-words history with authors, "Who can change the main version" (Everyone / Leads / Nobody without an OK), changes waiting for your OK with Approve / Ask for changes / Discard, and Restore this version.
+- **Search your messages**: Ctrl K finds messages as you type; filters for who, where, when, links, files and mentions; jump to the exact message. Private DMs are searched only on your own device.
+- **Team management**: Members (change roles, add to or remove from projects, remove from the tribe, hand over ownership), leave a project or the tribe, a plain permissions table with Friends / Studio / Company presets, invite links that end or run out, and an activity log for leads.
+- **Chat**: Send later, Remind me, slash commands (/remind, /poll, /task, /meet, /flint, /away, /back, /me, /giphy, /shrug), channel sections, announcement channels, Seen by (can be turned off), your tribe's own emoji, Away / Do not disturb with a timer and a custom status, and optional clean-up of old messages.
+- **Calendar and meetings**: reminders in every project, all-day and multi-day events, a Day view, time zones named in notices, weekly meetings that don't claim they moved.
+- **Also**: a weekly digest every Monday, a welcome card with a checklist for new members, Edit profile with a live preview and your office character as your picture, From Files inside the website designer and App Creator, and line icons instead of emoji across TribeCode's own chrome.
+- **Phones**: the dashboard's Right now first and the flame in the bottom bar; the office fills the screen with one ⋯; the call bar fits one row; chat status on the channel line; search, Members, status and scheduling open as full-screen or bottom sheets; tap targets at least 36px.
+
 ## v0.49.2
 - **Updates always land**: the desktop app only reuses a TribeCode server of exactly its own version and build. An older one left running (a previous version's server, or `npm start`) is asked to stop and replaced, and the server is fully stopped before an update installs.
 - **Every release carries a build id**: the page, the server and the app compare it. A stale page refreshes itself once; a server that kept running after its files changed shows "Finish updating · Restart TribeCode"; friends see "TribeCode was updated · Reload" and it reloads when they stop typing.
