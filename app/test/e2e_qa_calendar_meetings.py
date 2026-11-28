@@ -19,7 +19,7 @@ from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parents[2]
 OFF = int(os.environ.get('TRIBE_PORT_OFFSET', '0'))
-PORT = 4973 + OFF
+PORT = 4961 + OFF
 BASE = f"http://localhost:{PORT}"
 SHOTS = Path(os.environ.get("TRIBE_SHOTS") or tempfile.mkdtemp(prefix="qa-cal-shots-", dir="/tmp")); SHOTS.mkdir(parents=True, exist_ok=True)
 errors = []
