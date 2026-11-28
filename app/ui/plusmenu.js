@@ -28,6 +28,7 @@
     { k: 'propose', icon: 'i-flag', t: 'Propose to the tribe', s: 'Everyone votes; approved ideas go to the Board', hide: me().role === 'spectator' },
     { k: 'poll', icon: 'i-vote', t: 'Quick poll', s: 'Ask everyone to pick', hide: !window.TribeVotes || inDm() },
     { group: 'Get it done' },
+    window.TribeSched && me().role !== 'spectator' ? window.TribeSched.plusItem() : { hide: true },   // p16: Send later (sched.js)
     { k: 'task', icon: 'i-check', t: 'Task', s: draft() ? `“${draft().slice(0, 40)}”` : 'Add it to the board' },
     { k: 'askagent', icon: 'i-robot', t: 'Ask an agent', s: 'The next connected agent picks it up, no AI of your own needed', hide: inDm() || me().role === 'spectator' || !window.TribeAskAgent },   // feat/any-llm
     myAgent() ? { k: 'claude', icon: 'i-sparkle', t: 'Ask my AI', s: 'Opens your private chat with it' }
@@ -64,7 +65,7 @@
   function open(anchor) {
     anchorBtn = anchor || null;
     const rows = ITEMS().map(x => x.group ? `<div class="pl-group">${esc(x.group)}</div>`
-      : `<button class="pl-item" data-pl="${x.k}" role="menuitem"><span class="pl-ic">${ico(x.icon)}</span><span class="pl-t"><b>${esc(x.t)}</b><small>${esc(x.s)}</small></span></button>`).join('');
+      : `<button class="pl-item" data-pl="${x.k}" role="menuitem"><span class="pl-ic">${x.html || ico(x.icon)}</span><span class="pl-t"><b>${esc(x.t)}</b><small>${esc(x.s)}</small></span></button>`).join('');
     frame(`<div class="pl-menu" role="menu" aria-label="Add to the conversation">${rows}</div>`);
     if (anchor) { anchor.classList.add('open'); anchor.setAttribute('aria-expanded', 'true'); }
     place(anchor);
@@ -75,7 +76,8 @@
   async function run(k) {
     const text = draft();
     if (k === 'propose') return propose({ title: text });
-    close();
+    const a0 = anchorBtn; close();
+    if (k === 'later' && window.TribeSched) return window.TribeSched.sendLater(a0);   // p16
     if (k === 'attach') return pick();
     if (k === 'capture') { close(); const u = /^https?:\/\/\S+$/.test(text) ? text : ''; if (u) clearDraft(); return window.TribeCaptures.addLink({ channel: chan(), url: u }); }   // feat/captures
     if (k === 'voicenote') { close(); return window.TribeCaptures.recorder({ channel: chan() }); }   // feat/captures

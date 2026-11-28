@@ -435,5 +435,15 @@ module.exports = function chatx({ store, id, str, getMembers, postChat, dms, sen
     },
   };
 
-  return { route, onPost, command, askBrain, approvalAsked, mcpTools, appendNotes, receipt, votes, search, EMOJI };
+  // p16 (server/sched.js): post a scheduled message as its sender, the same way /send does
+  function postAs(ch, me, body) {
+    if (body.enc) { const msg = postChat(ch, me.id, '', { enc: body.enc }); onPost(ch, me, '', msg); return msg; }
+    const text = str(body.text, 4000); if (!text) return null;
+    const voted = command(ch, me, text); if (voted) return voted;
+    const orig = body.replyTo ? find(ch, String(body.replyTo)) : null;
+    const extra = orig ? { replyTo: { id: orig.id, by: orig.by, text: orig.deleted ? 'message deleted' : clip(orig.text || 'Message', 160) } } : {};
+    const msg = postChat(ch, me.id, text, { ...extra, ...(body.cid ? { cid: body.cid } : {}) }); onPost(ch, me, text, msg);
+    return msg;
+  }
+  return { postAs, route, onPost, command, askBrain, approvalAsked, mcpTools, appendNotes, receipt, votes, search, EMOJI };
 };

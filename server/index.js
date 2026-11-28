@@ -620,6 +620,7 @@ moderation = require('./moderation')({ store: baseStore, getMembers: () => membe
 // feat/settings-tabs: settings sync, who can DM me, typing, my data, sign out other devices, deletion with a grace period (server/mysettings.js)
 const mine = require('./mysettings')({ store: baseStore, getMembers: () => members, memberById: mid => members.find(x => x.id === mid), hash, id, saveMembers: () => saveMembers(), devices,
   sockets: mid => [...((online.get(mid) || {}).sockets || [])], removeMember: mem => accounts.removeMember(mem), isBlocked: (to, from) => !!moderation && moderation.isBlocked(to, from), publicMember, log: m => console.log('  settings: ' + m) });
+const sched = require('./sched')({ P, store, id, str, getMembers: () => members, dms, chans, perms, mine, postAs: (...x) => chatx.postAs(...x), find: (ch, mid) => store.findJSONL(`chat/${ch}.jsonl`, x => x.id === mid, `"id":${JSON.stringify(mid)}`) });   // p16: send later + remind me (server/sched.js)
 const pwaIn = require('./pwa')({ UI });   // feat/appstore: the share target without a service worker (docs/BROWSER-APP.md)
 const phoneapp = require('./phoneapp')({ P, store: baseStore, shelf, broadcast, isLocal, lanUrls, nameOf, log: m => console.log('  ' + m) });
 const people = makePeople({ P, store, getMembers: () => members, presenceFor, claims, coord, docs, loadTasks: () => loadTasks(), nameOf, emailOf: W.emailOf });
@@ -1443,6 +1444,8 @@ async function apiInProject(req, res, url) {
   if (a === 'rituals') return rituals.route(req, res, ctx());   // feat/work-company
   if (a === 'calendar') { const h = await plan.route(req, res, ctx()); if (h !== null) return; }
   if (a === 'meetings') { const h = await meetings.route(req, res, ctx()); if (h !== null) return; }   // p14
+  if (a === 'sched') return sched.route(req, res, ctx());   // p16: send later + remind me
+  if (a === 'debug' && b === 'sched-tick' && m === 'POST' && DEBUG) { const body = await readBody(req) || {}; return send(res, 200, { fired: sched.tick(Number(body.now) || Date.now()) }); }
   if (a === 'debug' && b === 'meetings-tick' && m === 'POST' && DEBUG) { meetings.tick(); return send(res, 200, { ok: true }); }
   if (a === 'workshop') { const h = await workshop.route(req, res, ctx()); if (h !== null) return; }
   if (a === 'visuals') { const h = await visuals.route(req, res, ctx()); if (h !== null) return; }

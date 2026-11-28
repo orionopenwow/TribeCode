@@ -315,6 +315,7 @@
     closeInbox();
     if (!view || view === 'inbox') return openInbox();
     if (view === 'chat') { window.TribeApp.show('chat'); return; }
+    if (/^msg:/.test(view) && window.TribeSched) { const p = view.split(':'); return window.TribeSched.openMsg(p[1], p.slice(2).join(':')); }   // p16: a reminder opens its message
     if (view === 'pins') { if (window.TribePins) window.TribePins.openRef(ref); return; }
     if (view === 'call') { if (window.TribeCall) window.TribeCall.open(); return; }   // voice-video: rung / missed huddle   // P1-E: a comment pin on the preview (app/ui/pins.js)
     if (window.TribeApp && window.TribeApp.show) window.TribeApp.show(view);
