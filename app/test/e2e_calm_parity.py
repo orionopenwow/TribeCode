@@ -227,7 +227,7 @@ def host_part(b, tok, mid, garden, rocket):
     ph = open_host(b, tok, "Orion", 390, 844)
     ph.evaluate("document.querySelectorAll('#install-sheet, .ins-sheet').forEach(x => x.remove())")
     sizes = {}
-    ph.evaluate("TribeApp.show('hub')"); ph.wait_for_selector(".hub-crumb .hc-home", state="visible", timeout=60000)
+    ph.evaluate("TribeApp.show('hub'); TribeHub.open('docs')"); ph.wait_for_selector(".hub-crumb .hc-home", state="visible", timeout=60000)   # the dashboard has no crumb now (the flame is the way home); Files keeps it
     sizes["breadcrumb"] = ph.evaluate(HIT, ".hub-crumb .hc-home")
     ph.evaluate("TribePeoplePanel.open({})"); ph.wait_for_selector(".ppl-chip", state="visible", timeout=45000); ph.wait_for_timeout(400)
     sizes["people chip"] = ph.evaluate(HIT, ".ppl-chip")
@@ -291,7 +291,7 @@ def device_part(b):
     # restore the first one: a new version on top, the doc is back as it was
     pg.click("#vr-list [data-sha] >> nth=1"); pg.wait_for_selector("#vr-restore"); pg.click("#vr-restore")
     pg.wait_for_function("document.querySelectorAll('#vr-list [data-sha]').length === 3", timeout=45000)
-    assert pg.inner_text("#vr-list [data-sha] >> nth=0").startswith("Restored to")
+    assert "Restored to" in pg.inner_text("#vr-list [data-sha] >> nth=0"), pg.inner_text("#vr-list [data-sha] >> nth=0")   # rows now start with the author's avatar
     assert pg.evaluate(f"TribeClient.api('/docs/{slug}').then(r => r.doc.body)") == "Open on Saturday\nBake bread\n"
     # edits save a version by themselves; the list is capped
     pg.evaluate("TribeDevice._k.T.saveMs = 300; TribeDevice._k.T.cap = 4")
