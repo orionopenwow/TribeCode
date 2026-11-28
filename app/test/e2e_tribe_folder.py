@@ -142,7 +142,7 @@ def main():
             assert "Desktop/My Tribe 2/Lantern Crew" in pg.text_content("#whl-desk")
             pg.screenshot(path=str(SHOTS / "tribe-folder-where.png")); pg.evaluate("TribeWhere.close()")
             pg.evaluate("TribeSettings.open('projects')"); pg.wait_for_selector("[data-ext='desktop-folder'] .tdf:not([hidden])", timeout=10000)
-            assert "Saved on your Desktop" in pg.text_content("[data-ext='desktop-folder']")
+            pg.wait_for_function("(document.querySelector(\"[data-ext='desktop-folder']\") || {}).textContent.includes('Saved on your Desktop')", timeout=10000)   # the status line fills in after the card shows
             ph = b.new_page(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True); ph.on("pageerror", lambda e: errors.append(str(e)))
             ph.add_init_script(f"try {{ localStorage.setItem('tribecode.settings.v1', JSON.stringify({{name: 'Camp', onboarded: true, tour: {{done: true}}, server: {{url: '{A}', token: '{tok}'}}}})) }} catch (e) {{}}")
             ph.goto(A + "/?skipIntro=1"); ph.wait_for_function("window.TribeClient && TribeClient.connected() && TribeClient.project()", timeout=20000)

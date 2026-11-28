@@ -79,7 +79,7 @@ def main():
             fr.wait_for_function(f"TribeClient.project() === '{pid}'", timeout=10000)
             def open_apc(): fr.evaluate(f"void TribeAppCreator.open({{ pid: '{pid}' }})"); fr.wait_for_selector("#apc .apc-edit .ax-screen", timeout=10000)
             def go_offline():
-                fctx.set_offline(True); fr.evaluate("window.__off = true; window.__socks.forEach(s => { try { s.close(); } catch (e) {} })"); fr.wait_for_function("TribeClient.state().status !== 'online'", timeout=20000)
+                fr.evaluate("window.__off = true; window.__socks.forEach(s => { try { s.close(); } catch (e) {} })"); fctx.set_offline(True);   # close first: offline emulation can hold the close handshake (and the status) for long fr.wait_for_function("TribeClient.state().status !== 'online'", timeout=20000)
             def go_online():
                 fctx.set_offline(False); fr.evaluate("window.__off = false; dispatchEvent(new Event('online'))"); fr.wait_for_function("TribeClient.state().status === 'online'", timeout=30000)
 

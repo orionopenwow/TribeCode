@@ -132,7 +132,7 @@ def main():
 
             # ---------- 2. offline and back: the outbox ----------
             m.evaluate("TribeApp.show('chat')")
-            mctx.set_offline(True); m.evaluate("window.__off = true; window.__socks.forEach(s => { try { s.close(); } catch (e) {} })")
+            m.evaluate("window.__off = true; window.__socks.forEach(s => { try { s.close(); } catch (e) {} })"); mctx.set_offline(True)   # close first: offline emulation can hold the close handshake
             m.wait_for_function("TribeClient.state().status !== 'online'", timeout=20000)
             m.fill("#chat-input", "written on the train"); m.keyboard.press("Enter")
             m.wait_for_function("TribeClient.outbox().length >= 1", timeout=5000)
