@@ -83,7 +83,7 @@
     if (off) fixes.push(['retry', T('Try again now'), true]);
     else if (!(d.reach || {}).internet && d.canFix && d.canFix.internet) fixes.push(['internet', T('Turn on the internet link'), true]);
     if (note) fixes.push(['fix', T('Fix it'), !fixes.length]);
-    sh.body.innerHTML = `<div class="nm" id="nm">
+    sh.body.innerHTML = `<div class="nmap" id="nm">
       ${off ? `<p class="nm-off" role="status"><span class="ts-dot" data-tone="off" aria-hidden="true"></span>${esc(T("The tribe's computer is off right now. You're seeing the last picture."))}</p>` : ''}
       ${diagram(d, off)}
       <div class="nm-say">${[s1, s2, s3].map((s, i) => `<p data-nm-s="${i}">${esc(s)}</p>`).join('')}</div>
@@ -124,7 +124,7 @@
   function open() {
     const UI = window.TribeUI; if (!UI || !UI.sheet) return;
     if (sh) sh.close();
-    sh = UI.sheet({ id: 'nm-sheet', wide: true, eyebrow: 'Your network', title: "How we're connected", body: `<div class="nm"><p class="faint">${esc(T('Loading…'))}</p></div>`, onClose: () => { sh = null; } });
+    sh = UI.sheet({ id: 'nm-sheet', wide: true, eyebrow: 'Your network', title: "How we're connected", body: `<div class="nmap"><p class="faint">${esc(T('Loading…'))}</p></div>`, onClose: () => { sh = null; } });
     load();
   }
   function close() { if (sh) sh.close(); }

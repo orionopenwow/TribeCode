@@ -1,5 +1,5 @@
 /* Your network (p13, netmap.js): a flat diagram, 1px lines, luminance steps only. */
-.nm { display: flex; flex-direction: column; gap: 16px; }
+.nmap { display: flex; flex-direction: column; gap: 16px; }
 .nm-map { position: relative; height: 320px; border: 1px solid var(--edge); border-radius: var(--r-card); background: var(--canvas); overflow: hidden; }
 .nm-lines { position: absolute; inset: 0; width: 100%; height: 100%; }
 .nm-ln { stroke: var(--edge); stroke-width: 1.5; fill: none; }
