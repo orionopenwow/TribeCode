@@ -12,7 +12,8 @@
      has Message, Call, Profile and Give a task, and Message opens the DM.
   6. Calm: drawing stops while the floor is out of view.
   7. The Off switch (Settings › Tribe & admin › The office) shows the desk list instead, for everyone.
-  8. Phones (390px): the floor fits with no sideways scroll and a tap on a character opens the card as a sheet.
+  8. Phones (390px): the floor fits with no sideways scroll and a tap on a character opens the card: a speech bubble by the character when
+     the floor has room (p15), else a sheet.
 Screenshots: $TRIBE_SHOTS_DIR or /tmp: office-default-1440.png, office-default-creator.png, office-default-390.png.
 Usage: python app/test/e2e_office_default.py"""
 import json, os, subprocess, sys, tempfile, time, shutil, urllib.request, urllib.error
@@ -237,8 +238,8 @@ def main():
             pp.wait_for_timeout(1500)
             pp.screenshot(path=f"{SHOTS}/office-default-390.png")
             pp.locator(f"#ad-office .os-tag[data-os-who='{camp_id}']").tap()
-            pp.wait_for_selector("#of-card", timeout=8000)
-            assert pp.locator("#of-card [data-os-act='look']").count() == 1, "your own card offers your look"
+            pp.wait_for_selector("#of-card, #ad-office .os-card.os-flyout:not([hidden])", timeout=8000)   # p15: a speech bubble by the character when the floor has room, else the sheet
+            assert pp.locator("#of-card [data-os-act='look'], #ad-office .os-card:not([hidden]) [data-os-act='look']").count() == 1, "your own card offers your look"
             pp.wait_for_timeout(300); pp.screenshot(path=f"{SHOTS}/office-default-390-card.png")
             print("ok  8. phone: the floor fits 390px, no sideways scroll; a tap opens the card as a sheet")
             b.close()
