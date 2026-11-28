@@ -202,7 +202,10 @@
 .room-focus { margin: 0 0 14px; padding: 12px; border: 1px solid #4A3326; border-radius: 14px; background: color-mix(in srgb, #F26B1D 5%, var(--surface)); display: grid; gap: 10px; }
 .room-focus:empty { display: none; }
 .fc-head { display: flex; align-items: center; gap: 8px; padding-right: 30px; }
-.fc-t { font-size: 14.5px; font-weight: 700; color: var(--text); }
+.fc-t { font-size: 14.5px; font-weight: 700; color: var(--text); display: inline-flex; align-items: center; gap: 6px; }
+.fc-t .fc-i { color: var(--accent); }
+.fc-prompt, .fc-sh, .fc-turbo { display: inline-flex; align-items: center; justify-content: center; }
+.fc-prompt .fc-i, .fc-sh .fc-i, .fc-turbo .fc-i { margin-right: 6px; flex: none; }
 .fc-badge { margin-left: auto; padding: 3px 8px; border: 1px solid #5A4A1F; border-radius: 999px; background: none; color: #FABD2F; font: 600 11.5px/1.2 var(--mono, monospace); cursor: pointer; }
 .fc-now { display: grid; gap: 3px; text-align: left; padding: 10px 12px; border: 1px solid var(--edge); border-radius: 10px; background: var(--surface); color: inherit; font: inherit; cursor: pointer; }
 .fc-now:hover { border-color: #3A4350; }
