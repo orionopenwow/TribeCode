@@ -26,7 +26,7 @@
 
   function flag() { try { return new URLSearchParams(location.search).get('flintgreet'); } catch { return null; } }
   // automated browsers keep the old, empty panel (every existing test) unless the address asks for the greeting
-  function on() { const f = flag(); if (f === '0') return false; if (f === '1') return true; return !navigator.webdriver; }
+  function on() { const f = flag(); if (f === '0') return false; if (f === '1' || f === 'bubble') return true; return !navigator.webdriver; }
   function enabled() { try { const P = window.TribePrefs; return !P || P.get().flintHello !== false; } catch { return true; } }
 
   // ---------- what the app already knows ----------
@@ -176,6 +176,9 @@
   }
   function bubble(force) {
     if (bub || (!force && (!on() || !enabled() || !due()))) return false;
+    // p15: when the open Flint panel already greets you, the bubble would say the same thing twice: count it as said, skip it
+    // (?flintgreet=bubble keeps the bubble for tests of its own rules)
+    if (!force && flag() !== 'bubble') { const g = document.querySelector('#fl-greet .flg'); if (g && g.offsetParent && g.getBoundingClientRect().width > 0) { const s = ls.get(); s.last = ymd(); s.at = Date.now(); ls.set(s); return false; } }
     const f = facts(), b = document.createElement('div'); b.id = 'flg-bubble'; b.className = 'flg-bubble' + (phone() ? ' ph' : '');
     b.setAttribute('role', 'status'); b.setAttribute('aria-live', 'polite');
     b.innerHTML = `<span class="flg-av">${face(phone() ? 18 : 22)}</span><div class="flg-t"><b class="flg-hi">${esc(hello(f))}</b><p class="flg-ctx">${esc(context(f))}</p></div>

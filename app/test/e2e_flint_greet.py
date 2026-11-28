@@ -36,9 +36,9 @@ def watch(page, who):
 def shot(page, name):
     if SHOTS: os.makedirs(SHOTS, exist_ok=True); page.screenshot(path=os.path.join(SHOTS, name))
 
-def open_app(ctx, q, who):
+def open_app(ctx, q, who, mode="1"):
     pg = ctx.new_page(); watch(pg, who)
-    pg.goto(BASE + "/?skipIntro=1&flintgreet=1" + q)
+    pg.goto(BASE + "/?skipIntro=1&flintgreet=" + mode + q)
     pg.wait_for_function("window.TribeClient && TribeClient.connected() && window.TribeFlintGreet", timeout=20000)
     return pg
 
@@ -74,7 +74,11 @@ def main():
             assert "Invite a friend" in labels, labels   # a solo tribe gets the invite chip
             g = pg.locator("#fl-greet").bounding_box(); panel = pg.locator("#tour-room").bounding_box()
             assert g["y"] - panel["y"] < 40, "the greeting sits at the top of the panel"
-            # the bubble: once, near the Ask box, clear of the composer, gone after ~6 s
+            # the open panel already greets you: no bubble saying the same thing twice (counts as today's hello)
+            time.sleep(4.5); assert pg.locator("#flg-bubble").count() == 0, "bubble repeated the panel greeting"
+            pg.evaluate(f"localStorage.removeItem('{KEY}')")
+            pg.close(); pg = open_app(ctx, "", "deskb", "bubble")
+            # the bubble (its own rules, forced with ?flintgreet=bubble): once, near the Ask box, clear of the composer, gone after ~6 s
             pg.wait_for_selector("#flg-bubble", state="visible", timeout=12000)
             bb = pg.locator("#flg-bubble").bounding_box(); bar = pg.locator("#flint .fl-bar").bounding_box()
             assert bb["y"] + bb["height"] <= bar["y"] + 1, (bb, bar)
@@ -89,7 +93,7 @@ def main():
             st = pg.evaluate(f"JSON.parse(localStorage.getItem('{KEY}'))"); assert st.get("last"), st
             pg.reload(); pg.wait_for_function("window.TribeClient && TribeClient.connected() && window.TribeFlintGreet", timeout=20000)
             time.sleep(4.5); assert pg.locator("#flg-bubble").count() == 0, "the bubble came back on a reload the same day"
-            pg2 = open_app(ctx, "", "desk2"); time.sleep(4.5)
+            pg2 = open_app(ctx, "", "desk2", "bubble"); time.sleep(4.5)
             assert pg2.locator("#flg-bubble").count() == 0, "the bubble came back in a new window the same day"; pg2.close()
             # a chip sends its words to Flint; the greeting steps aside once there is a conversation
             pg.wait_for_selector("#fl-greet .flg-chip", state="visible", timeout=8000)
@@ -104,10 +108,10 @@ def main():
             pg.keyboard.press("Escape")
             # dismissed twice in a row: weekly only
             pg.evaluate(f"localStorage.setItem('{KEY}', JSON.stringify({{last: '2000-1-1', dismiss: 2, at: Date.now() - 2 * 864e5}}))")
-            pg3 = open_app(ctx, "", "desk3"); time.sleep(4.5)
+            pg3 = open_app(ctx, "", "desk3", "bubble"); time.sleep(4.5)
             assert pg3.locator("#flg-bubble").count() == 0, "dismissed twice: it should wait a week"; pg3.close()
             pg.evaluate(f"localStorage.setItem('{KEY}', JSON.stringify({{last: '2000-1-1', dismiss: 2, at: Date.now() - 8 * 864e5}}))")
-            pg4 = open_app(ctx, "", "desk4"); pg4.wait_for_selector("#flg-bubble", state="visible", timeout=12000)
+            pg4 = open_app(ctx, "", "desk4", "bubble"); pg4.wait_for_selector("#flg-bubble", state="visible", timeout=12000)
             pg4.click("#flg-bubble [data-flg-x]"); pg4.wait_for_selector("#flg-bubble", state="detached", timeout=3000)
             assert pg4.evaluate(f"JSON.parse(localStorage.getItem('{KEY}')).dismiss") == 3
             pg4.close()
@@ -120,7 +124,7 @@ def main():
             pg.click("#set-flint-hello")
             assert pg.get_attribute("#set-flint-hello", "aria-checked") == "false"
             assert pg.evaluate("TribePrefs.get().flintHello") is False
-            pg5 = open_app(ctx, "", "desk5"); time.sleep(5)
+            pg5 = open_app(ctx, "", "desk5", "bubble"); time.sleep(5)
             assert pg5.locator("#flg-bubble").count() == 0, "the bubble showed with the setting off"; pg5.close()
             # the next windows start from this one's sign-in (a fresh browser would be a guest), greeting state reset
             pg.evaluate(f"localStorage.removeItem('{KEY}'); TribePrefs.set({{flintHello: true}})")
@@ -130,7 +134,7 @@ def main():
             # ---- a screen intro first: the bubble waits for it and never stacks on it
             ctx = b.new_context(viewport={"width": 1440, "height": 900}, storage_state=state)
             ctx.add_init_script("window.__both=false;new MutationObserver(()=>{if(document.querySelector('#flg-bubble')&&document.querySelector('#sci'))window.__both=true}).observe(document,{childList:true,subtree:true})")
-            pg = open_app(ctx, "&screenintro=1", "intro")
+            pg = open_app(ctx, "&screenintro=1", "intro", "bubble")
             pg.wait_for_selector("#sci.on", timeout=12000)
             time.sleep(4)
             assert pg.locator("#flg-bubble").count() == 0, "the bubble showed over a screen intro"
