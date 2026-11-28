@@ -543,11 +543,13 @@ const dms = makeDm({ store, getMembers: () => members, sendTo, broadcast, bus, c
 places = require('./places')({ P, store: baseStore, getMembers: () => members, online, idleAll, canSeeChannel: canSeeCh, visible: canSeeMember, agentPlace });
 let flintChat = null, agentProf = null;   // feat/p15-agents-chat: @flint in chat (server/flintchat.js), agents' chat profiles (server/agentprof.js)
 let askai = null;   // server/askai.js (made below, once coord exists): @ai for people without their own Claude
+let chan2 = null;   // p16-chan: sections, announcements, seen by, tribe emoji, status, retention (made below, after profiles)
 const chatx = makeChatx({ onUpdate: (c, msg) => msgIndex && msgIndex.changed(c, msg), store, id, str, getMembers: () => members, postChat, dms, sendTo, broadcast, brain, docs, loadTasks: () => loadTasks(), commands: (c, mem, t) => handleCommands(c, mem, t), pubCmd: (c, mem, t) => askai && askai.command(c, mem, t), flint: (c, mem, t, msg) => !!flintChat && flintChat.onPost(c, mem, t, msg), ask: (c, mem, t) => askai && askai.ask(c, mem, t),
   approvals, board, createTask: o => createTask(o), bus, slug, project: () => P.current() || P.defaultId(), channelOf: () => P.channelOf(P.current() || P.defaultId()), inProject: (pid, fn) => P.inProject(pid, fn),
   channelProject: ch => (P.byChannel(ch) || {}).id || (chans && chans.projectOf(ch)) || null, canSeeProject: (mem, pid) => P.canSee(mem, pid),
   canModerate: (mem, msg, ch) => { const pid = (P.byChannel(ch) || {}).id || P.current(); const by = memberById(msg.by); return perms.can(mem, 'chat.moderate', pid) && (!by || perms.outranks(mem, by, pid)); },   // feat/roles
   muteBlock: mem => perms.muteBlock(mem), audit: (...x) => perms.audit(...x),
+  customEmoji: e => !!chan2 && chan2.hasEmoji(e), announceLock: (mem, ch) => !!chan2 && chan2.locked(mem, ch),   // p16-chan (server/chan2.js)
   voters: () => members.filter(x => x.role !== 'agent' && x.role !== 'spectator' && P.canSee(x, P.current() || P.defaultId())) });   // votes: the project's humans
 // feat/group-styles: how this group decides (one lead, a council, open, or its own roles) on top of the same capability table
 const groupStyle = require('./groupstyle')({ P, store: baseStore, perms, getMembers: () => members, votes: chatx.votes, bus, postChat, broadcast: m => broadcast(m), str, id });
@@ -620,6 +622,8 @@ const uploads = require('./uploads')({ store: baseStore, P, nameOf, broadcast, c
 const dropzone = require('./dropzone')({ isLocal });   // feat/dropzone: the desktop app's dropped paths (host, this computer only)
 const connections = require('./connections')({ P, store: baseStore, uploads, visuals, postChat, nameOf, broadcast, isLocal });   // feat/mcp-directory: special connections (ArtCraft…), host only
 profiles = require('./profiles')({ P, store: baseStore, getMembers: () => members, pushPresence: () => pushPresence() });   // feat/profiles
+chan2 = require('./chan2')({ store: baseStore, P, chans, dms, perms, profiles, getMembers: () => members, broadcast: m => broadcast(m), sendTo: (mid, m) => sendTo(mid, m), pushPresence: () => pushPresence(),
+  activity: (...x) => { try { return typeof logActivity === 'function' ? logActivity(...x) : perms.audit(...x); } catch {} }, testClock: process.env.TRIBE_TEST === '1' });   // p16-chan
 agentProf = require('./agentprof')({ store: baseStore, getMembers: () => members, saveMembers: () => saveMembers(), pushPresence: () => pushPresence(), profiles, perms, P, chans, postChat: (...x) => postChat(...x), dms, broadcast: m => broadcast(m) });   // feat/p15-agents-chat
 moderation = require('./moderation')({ store: baseStore, getMembers: () => members, bus, id, limited, log: m => console.log('  moderation: ' + m) });   // feat/appstore (docs/APP-STORE.md)
 // feat/settings-tabs: settings sync, who can DM me, typing, my data, sign out other devices, deletion with a grace period (server/mysettings.js)
@@ -1221,6 +1225,7 @@ async function apiInProject(req, res, url) {
   if (a === 'agentprofile') return agentProf.route(req, res, { ...ctx(), visible: mid => presenceFor(me).some(x => x.id === mid) });   // feat/p15-agents-chat
   if (a === 'profile') return profiles.route(req, res, ctx(), { visible: mid => presenceFor(me).some(x => x.id === mid) });   // feat/profiles
   if (a === 'channels') return chans.route(req, res, ctx());   // feat/chat2
+  if (a === 'chan2') return chan2.route(req, res, ctx());   // p16-chan
   if (a === 'embeds') return embeds.route(req, res, ctx());    // feat/chat2
   if (a === 'captures') return captures.route(req, res, ctx());   // feat/captures
   if (a === 'brain') return brainHub.route(req, res, ctx());   // p13 Files · What we know (server/brainhub.js)
@@ -1307,6 +1312,7 @@ async function apiInProject(req, res, url) {
     if (m !== 'GET' && chans.archived(b) && !(c === 'react' || c === 'pin')) return fail(res, 403, 'this channel is archived');
     if (!dms.canRead(b, me)) return fail(res, 403, 'this conversation is private');
     if (m === 'POST' && dms.isDm(b) && !(c === 'react' || c === 'pin' || c === 'read')) { const pr = dms.pair(b), other = pr && memberById(pr.find(x => x !== me.id)); if (other && !mine.canDm(me, other)) return fail(res, 403, `${other.name} only takes messages from some people`); }   // feat/settings-tabs: who can DM me
+    if (m === 'POST' && chan2 && chan2.locked(me, b) && !['react', 'notes', 'send'].includes(c)) return fail(res, 403, chan2.lockMsg());   // p16-chan: announcements (replies go through send)
     if (c) return chatx.route(req, res, { m, ch: b, action: c, arg: parts[3], sub: parts[4], me, readBody, send, fail, url });   // voice, image, send, react, pin, forward, vote…
     if (m === 'GET') {   // ?before=<message id> pages back through history
       const limit = Math.min(Number(url.searchParams.get('limit')) || 100, 500), before = str(url.searchParams.get('before') || '', 40);

@@ -250,7 +250,7 @@ def main():
                 # ---- emoji: bigger quick bar, the full picker anchored to the message, search, keyboard, tone, frequent ----
                 hov(page, row)
                 qb = page.evaluate("(() => { const r = document.querySelector('#qr-bar [data-q]').getBoundingClientRect(); return [r.width, r.height]; })()")
-                assert qb[0] >= 32 and qb[1] >= 32, f"32px quick targets: {qb}"
+                assert qb[0] >= 31.9 and qb[1] >= 31.9, f"32px quick targets: {qb}"   # sub-pixel rounding (31.99997) is fine
                 page.click("#qr-bar .qr-more"); page.wait_for_selector("#emoji-pick .ep-c")
                 ep = page.evaluate("""() => { const p = document.querySelector('#emoji-pick').getBoundingClientRect(), m = document.querySelector("%s .mb").getBoundingClientRect();
                     return { w: p.width, h: p.height, focused: document.activeElement.classList.contains('ep-q'), near: Math.min(Math.abs(p.top - m.bottom), Math.abs(p.bottom - m.top)), shadow: getComputedStyle(document.querySelector('#emoji-pick')).boxShadow,

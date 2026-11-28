@@ -336,7 +336,8 @@ function makeProfiles({ P, store, getMembers, pushPresence, now = () => Date.now
   }
 
   // feat/p15-agents-chat: server/agentprof.js sets an agent's picture for its owner (or a lead)
-  return { route, decorate, forViewer, brief, full, isDnd, isMuted, NAME_COLORS, PIXELS, setPhoto, setAvatar: (t, a) => patch(t, { avatar: a }, { agent: isAgent(t) }) };
+  return { route, decorate, forViewer, brief, full, isDnd, isMuted, NAME_COLORS, PIXELS, setPhoto, patchMine: (t, body) => patch(t, body, { agent: isAgent(t) }), presenceOf: mid => (db[mid] || {}).presence || 'online',   // p16-chan: status + do not disturb (server/chan2.js)
+    setAvatar: (t, a) => patch(t, { avatar: a }, { agent: isAgent(t) }) };
 }
 module.exports = makeProfiles;
 module.exports.NAME_COLORS = NAME_COLORS;

@@ -623,6 +623,7 @@
         return row('dm:' + m.id, `<span class="m2-avw">${avatar(m)}<i class="m2-on ${m.online ? 'y' : ''}"></i></span>`, esc(m.name) + (f.has(m.id) ? ' <span class="m2-tag">friend</span>' : ''), m.online ? 'online' : 'away', ch === DM().channelWith(m.id),
           `${n ? `<span class="m2-n">${n}</span>` : ''}<span class="m2-info" data-prof="${esc(m.id)}" role="button" aria-label="${esc(m.name)}'s profile">${ic('user', 16)}</span>`); }).join('')}</div>` : '<p class="m2-fine">Invite friends to message them here.</p>'}`, { id: 'm2-talk-sheet', label: 'Talk to' });
     C.api('/ask').then(r => { const sub = $('#m2-ai-sub'); if (sub) sub.textContent = AI_SUB[r.kind](r); }).catch(() => {});
+    if (window.TribeChan2) window.TribeChan2.wire(el.querySelector('.c2-m2'), () => { closeSheet(); talkTo(); });   // p16-chan: collapse sections
     el.addEventListener('click', e => {
       const pf = e.target.closest('[data-prof]'); if (pf) { e.stopPropagation(); return profile(pf.dataset.prof); }
       const cm = e.target.closest('[data-chm]'); if (cm) { e.stopPropagation(); return window.TribeChannels.menu(cm.dataset.chm, cm); }   // feat/chat2
@@ -634,7 +635,8 @@
   function chanRows(ch) {
     const T = window.TribeChannels; if (!T) return '';
     const un = DM() && DM().unread ? DM().unread() : {};
-    const rows = T.list().filter(c => !c.main && !c.archived).map(c => `<button class="m2-mi ${ch === c.id ? 'on' : ''}" data-talk="ch:${esc(c.id)}"><span class="m2-mic m2-ch-e">${c.emoji ? esc(c.emoji) : ic('hash', 18)}</span><span class="m2-mt"><b>#${esc(c.name)}</b><small>${esc(c.topic || 'Channel')}</small></span>${un[c.id] ? '<span class="m2-n">•</span>' : ''}<span class="m2-info" data-chm="${esc(c.id)}" role="button" aria-label="#${esc(c.name)} options"><svg class="i" style="width:16px;height:16px" aria-hidden="true"><use href="#i-more"/></svg></span></button>`).join('');
+    const X2 = window.TribeChan2, row = c => `<button class="m2-mi ${ch === c.id ? 'on' : ''}" data-talk="ch:${esc(c.id)}"><span class="m2-mic m2-ch-e">${c.emoji ? esc(c.emoji) : ic('hash', 18)}</span><span class="m2-mt"><b>#${esc(c.name)}</b><small>${esc(c.topic || 'Channel')}</small></span>${un[c.id] ? '<span class="m2-n">•</span>' : ''}<span class="m2-info" data-chm="${esc(c.id)}" role="button" aria-label="#${esc(c.name)} options"><svg class="i" style="width:16px;height:16px" aria-hidden="true"><use href="#i-more"/></svg></span></button>`;
+    const live = T.list().filter(c => !c.main && !c.archived), rows = X2 ? `<div class="c2-m2">${X2.listHtml(live, row, id => !!un[id])}</div>` : live.map(row).join('');   // p16-chan: sections
     return rows + (T.canManage() ? `<button class="m2-mi" data-talk="newch"><span class="m2-mic">${ic('plus', 18)}</span><span class="m2-mt"><b>New channel</b><small>A place for one topic</small></span></button>` : '');
   }
   // Who answers "@ai" right now (server/askai.js decides when the question is sent)

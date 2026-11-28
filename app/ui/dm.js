@@ -70,13 +70,15 @@
     const crow = c => `<div class="ch-row ${c.id === view ? 'on' : ''} ${c.archived ? 'arch' : ''}"><button role="menuitem" data-ch="${esc(c.id)}"><span class="ch-ico" aria-hidden="true">${c.emoji ? esc(c.emoji) : '#'}</span><span class="ch-nm">${esc(c.name)}</span>${dot(c.id)}</button>`
       + `<button class="ch-more" data-chm="${esc(c.id)}" aria-label="#${esc(c.name)} options" title="Channel options"><svg class="i"><use href="#i-more"/></svg></button></div>`;
     const live = chans.filter(c => !c.archived), gone = chans.filter(c => c.archived);
-    menu.innerHTML = `<div class="menu-label">Channels</div>${live.map(crow).join('')}` +
+    const X2 = window.TribeChan2, hasNew = id => !!((id === 'general' ? (view !== 'general' && generalUnread) : unread.get(id)) && !chMuted(id));   // p16-chan: sections
+    menu.innerHTML = `<div class="menu-label">Channels</div>${X2 ? X2.listHtml(live, crow, hasNew) : live.map(crow).join('')}` +
       (gone.length ? `<button class="ch-arch-t" data-arch-toggle aria-expanded="${showArchived}">${showArchived ? 'Hide' : 'Show'} archived (${gone.length})</button>${showArchived ? gone.map(crow).join('') : ''}` : '') +
       (manage ? `<button role="menuitem" class="ch-new" data-ch-new><svg class="i"><use href="#i-plus"/></svg>New channel</button>` : '') +
       `<div class="menu-label">Direct messages</div>` +
       (ag ? row(ag, '<svg class="i spark"><use href="#i-sparkle"/></svg>') : '') +
       (people.map(m => row(m, `<span class="mini-dot ${m.online ? 'on' : ''}"></span>`)).join('') || '<div class="menu-empty">Invite friends to message them.</div>');
     document.body.appendChild(menu);
+    if (X2) X2.wire(menu, () => switcher(anchor));
     const r = anchor.getBoundingClientRect();
     menu.style.top = Math.min(innerHeight - menu.offsetHeight - 8, r.bottom + 4) + 'px';
     menu.style.left = Math.max(8, Math.min(innerWidth - menu.offsetWidth - 8, r.left)) + 'px';

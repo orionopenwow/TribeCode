@@ -97,7 +97,7 @@
     const click = sel => { const el = $(sel); if (el) el.click(); };
     if (a === 'profile' && m && window.TribePeople) window.TribePeople.open(m.id);
     else if (a === 'editprofile') window.TribeProfiles.edit();   // feat/profiles
-    else if (a === 'status') window.TribeProfiles.edit('status');
+    else if (a === 'status') { if (window.TribeStatus && window.TribeStatus.openMine) window.TribeStatus.openMine(); else window.TribeProfiles.edit('status'); }   // p16-chan: active / away / do not disturb + custom status
     else if (a === 'personalize') window.TribePersonalize.open(0);
     else if (a === 'claude') click('#cc-connect');
     else if (a === 'agents') window.TribeAgentsHub.open();

@@ -257,6 +257,7 @@
   // ---------- status (/away, /back) ----------
   // One function: the channels work may bring a status API (window.TribeStatus.set); until then the profile's presence + status.
   async function setStatus({ away, text } = {}) {
+    if (window.TribeStatus && typeof window.TribeStatus.setMine === 'function') return window.TribeStatus.setMine(away ? { kind: 'away', text: text || undefined } : { kind: 'active' });   // p16: the channels work's status API
     if (window.TribeStatus && typeof window.TribeStatus.set === 'function') return window.TribeStatus.set({ away: !!away, text: text || '' });
     await C.api('/profile', { method: 'PATCH', body: away ? { presence: 'idle', status: { emoji: null, text: text || T('Away'), clear: 'never' } } : { presence: 'online', status: null } });
   }
