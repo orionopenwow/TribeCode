@@ -99,7 +99,7 @@ const saveMembers = () => store.writeJSON('.tribe/members.json', members);
 const saveInvites = () => store.writeJSON('.tribe/invites.json', invites);
 // feat/roles: roles & privileges (server/perms.js): host, admin, mod, builder, spectator, agent; the capability table, mutes, audit log.
 const perms = require('./perms')({ P, store: baseStore, getMembers: () => members, saveMembers: () => saveMembers(), bus, broadcast: m => broadcast(m), pushPresence: () => pushPresence(),
-  pushProjects: () => rooms.pushProjects(), postChat: (...x) => postChat(...x), str: (v, n) => str(v, n) });
+  pushProjects: () => rooms.pushProjects(), postChat: (...x) => postChat(...x), str: (v, n) => str(v, n), ownerId: () => tribe.owner || null });   // p16: the tribe's owner (server/team.js)
 const publicMember = m => m && ({ id: m.id, name: m.name, color: m.color, role: m.role, joined: m.joined, ...(m.mode ? { mode: m.mode } : {}), ...(Array.isArray(m.projects) ? { projects: m.projects } : {}), ...(m.guestUntil ? { guest: true, guestUntil: m.guestUntil } : {}), ...(m.avatar ? { avatar: m.avatar } : {}), ...(perms.mutedUntil(m.id) ? { mutedUntil: perms.mutedUntil(m.id) } : {}) });   // avatar: from Sign in with Discord/GitHub/Google (server/oauth.js), https provider CDN only
 
 // ---------- helpers ----------
@@ -210,6 +210,7 @@ function joinByInvite(inv, { name, color: c, extra }) {
   if (inv.guest) { out.member.guestUntil = new Date(Date.now() + (inv.guestHours || 24) * 3600_000).toISOString(); saveMembers(); }   // one-time guest pass
   if (proj) P.addMember(proj.id, out.member.id, inv.role);
   P.inProject(proj ? proj.id : P.defaultId(), () => postChat('general', 'tribecode', `${name} joined ${proj ? proj.name : 'the tribe'} 👋`));
+  try { perms.audit(out.member, 'joined', out.member, { project: proj ? proj.id : null, projectName: proj ? proj.name : undefined }); } catch {}   // p16: the activity log
   if (inv.talent && talent) try { talent.onJoin(inv, out.member); } catch (e) { console.error(e); }   // v0.27 company: an outside hire joined -> their seat
   pushPresence(); if (proj) rooms.pushProjects();   // everyone's project list shows the new member (Shared compute, overview team)
   return { ...out, project: proj ? proj.id : null };
@@ -457,7 +458,7 @@ const projectRepo = () => (P.get(P.current() || P.defaultId()) || {}).repo || nu
 const board = makeBoard({ store, id, slug, str, getMembers: () => members, broadcast, postChat, createTask: (o) => createTask(o), repo: projectRepo, brain, readVision, can: (me, cap) => perms.can(me, cap), counting: () => perms.counting(), passMark: perms.passMark });
 const docs = makeDocs({ store, slug, str, broadcast, brain, postChat, onWrite: (d, prev) => docsx.onWrite(d, prev) });
 const bugs = makeBugs({ store, id, str, broadcast, postChat, brain, createTask: o => createTask(o), getTask: tid => loadTasks().find(t => t.id === tid), saveTask: t => saveTask(t), getMembers: () => members, tellAgent: (...x) => coord.tell(...x), can: (me, cap) => perms.can(me, cap) });
-const nameOf = mid => (members.find(x => x.id === mid) || {}).name || 'someone';
+const nameOf = mid => (members.find(x => x.id === mid) || {}).name || (() => { try { return teamHub.formerName(mid); } catch { return null; } })() || 'someone';   // p16: people who left keep their name on old messages
 const claims = makeClaims({ store, id, broadcast, nameOf, project: () => P.current(), isBoss: me => me.role === 'host' || perms.atLeast(me, 'admin') });
 // ---------- web: device links (/m/<key>/) + public https address ----------
 // Pages carry the server version they were served with (<meta name="tribe-version">): app/ui/selfheal.js compares it
@@ -809,6 +810,11 @@ copiesLog = require('./copies')({ base: baseStore, P, nameOf });
 const netHub = require('./network')({ base: baseStore, P, getMembers: () => members, memberById, nameOf, publicMember, presenceFor, isOnline: mid => online.has(mid), perms, bus, sendTo, postChat,   // p13: how we're connected + invites from the friends list
   saveMembers, pushPresence, pushProjects: () => rooms.pushProjects(), tribe, share, lanUrls, cloud: !!CLOUD, id,
   backupOn: me => P.visibleTo(me).some(p => { try { const st = syncHub.load(p.id).settings; return !!st.repo && st.mode === 'auto' && !st.paused; } catch { return false; } }) });
+// p16 members: the Members page, leaving, handing over ownership, invite controls, the plain role grid, activity (server/team.js)
+const teamHub = require('./team')({ P, base: baseStore, perms, tribe, saveTribe: () => baseStore.writeJSON('.tribe/tribe.json', tribe), getMembers: () => members, saveMembers, invites: () => invites, saveInvites, code, linkFor,
+  dropDevices: ids => { store.writeJSON('.tribe/devices.json', (store.readJSON('.tribe/devices.json', []) || []).filter(d => !ids.includes(d.member))); devices.reload(); },
+  kick: ids => { for (const x of ids) { const o = online.get(x); if (o) for (const s of [...o.sockets]) { try { s.send({ type: 'team-removed' }); s.close(4003); } catch {} } } },
+  revokeAgent: x => claudeAuth && claudeAuth.revokeAgent(x), isOnline: mid => online.has(mid), pushPresence, pushProjects: () => rooms.pushProjects(), broadcast: m => broadcast(m), postChat: (...x) => postChat(...x), bus, str });
 tribeFolder = require('./tribefolder')({ P, baseStore, tribe, folderHome, tribeCopy, members: () => members, dataDir: DIR, cloud: CLOUD, log: m => console.log('  ' + m) });   // p13: Desktop/<Tribe>/ with a folder per project
 { const make = P.create; P.create = (...a) => { const p = make(...a); try { if (p && p.id) aiGuides.queueFolder(p.id, 2500); } catch {} try { if (p && p.id) tribeFolder.onProject(p.id); } catch {} return p; }; }
 if (members.length && tribeFolder.state().path) tribeFolder.wireAll().catch(() => {});   // a project made while the server was off
@@ -1194,7 +1200,8 @@ async function apiInProject(req, res, url) {
     return fail(res, 405, 'GET or PUT');
   }
   if (a === 'groupstyle') { if (!need()) return; const h = await groupStyle.route(req, res, ctx()); if (h !== null) return; return fail(res, 404, 'not found'); }   // feat/group-styles
-  if (a === 'perms') return perms.route(req, res, ctx());   // feat/roles: Settings › Roles & privileges, mutes, audit (server/perms.js)
+  if (a === 'perms') return perms.route(req, res, ctx());
+  if (a === 'team') return teamHub.route(req, res, ctx());   // p16 members (server/team.js)   // feat/roles: Settings › Roles & privileges, mutes, audit (server/perms.js)
   if (a === 'ask') return askai.route(req, res, ctx());
   if (a === 'compute' && !b) return compute.route(req, res, ctx());
   if (a === 'shelf') return shelf.route(req, res, ctx());
@@ -1391,6 +1398,7 @@ async function apiInProject(req, res, url) {
   if (a === 'agent-auth' || a === 'claude-auth') return claudeAuth.route(req, res, ctx());   // approve a claude.ai sign-in (server/claudeauth.js)   // Invite your Claude (server/inviteclaude.js)
   if (a === 'agents' && m === 'POST' && !b) {
     if (me.role === 'spectator' || me.role === 'agent') return fail(res, 403, 'only members can connect agents');
+    if (!perms.can(me, 'agents.add', P.current())) return fail(res, 403, 'your role can\u2019t add AI helpers');   // p16: Add AI helpers (the role grid)
     // Default (no kind/label): the person's one Claude Code agent, as before. With { kind, label }: one more
     // named agent per label (Claude Code · laptop, Claude Desktop, Codex…), each with its own revocable key.
     const body = await readBody(req).catch(() => ({}));
@@ -1616,6 +1624,7 @@ server.on('upgrade', (req, sock) => {
     if (msg.type === 'announce' && typeof msg.text === 'string' && me.role !== 'spectator' && me.role !== 'agent' && !perms.muteBlock(me)) postChat('general', me.id, msg.text.slice(0, 400));   // fix/security-review: same rules as posting
     if (msg.type === 'huddle-join' && me.role !== 'agent' && huddle.size && !seesHuddle(me)) s.send({ type: 'huddle-error', error: huddleDm ? 'Two people are on a private call right now. Try again when it ends.' : 'A huddle is on in another project.' });   // fix/security-2, p13b
     else if (msg.type === 'huddle-join' && me.role !== 'agent' && !huddle.has(me.id) && !calls.canJoin(me)) s.send({ type: 'call-lobby', waiting: true });   // voice-video: a locked call
+    else if (msg.type === 'huddle-join' && me.role !== 'agent' && huddle.size === 0 && !perms.can(me, 'calls.start', s.project || P.current() || P.defaultId())) s.send({ type: 'huddle-error', error: 'Your role can\u2019t start calls here. You can join one when someone starts it.' });   // p16: Start calls (the role grid)
     else if (msg.type === 'huddle-join' && me.role !== 'agent') {
       const first = huddle.size === 0;
       if (first || !huddleProject) huddleProject = s.project || P.current() || P.defaultId();   // fix/security-2

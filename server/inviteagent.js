@@ -419,6 +419,7 @@ module.exports = function inviteAgent({ pendingBy = () => false, P, getMembers, 
     }
     if (b) return fail(res, 404, 'not found');
     if (m === 'POST') {
+      if (perms && perms.can && !perms.can(me, 'agents.add', P.current())) return fail(res, 403, 'your role can\u2019t add AI helpers');   // p16: Add AI helpers (the role grid)
       const token = id(32);
       // One of each kind per person: the one they have gets the new key (also a Connect-your-AI one); only without one is a member made.
       let ag = pick(me, wanted, kind); if (wanted && !ag) return fail(res, 404, 'not one of your agents');
