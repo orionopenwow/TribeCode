@@ -71,20 +71,21 @@ def main():
         pg.wait_for_function("TribeLocalFiles.list().some(x => x.kind === 'sheet' && x.title === 'Budget' && x.body.includes('=A2*3'))", timeout=5000)
         # 4. a whiteboard: the real whiteboard, on the local backend
         new("whiteboard"); pg.wait_for_function("TribeWhiteboard.state().open && TribeWhiteboard.local()", timeout=8000)
-        pg.wait_for_selector("#lf-float", state="visible")
+        pg.wait_for_function("document.querySelector('.toast') && document.querySelector('.toast').textContent.includes('Saved on this device')", timeout=5000)   # p15: a one-time note, no floating bar
+        assert pg.locator("#lf-float").count() == 0
         cv = pg.locator("#wbd-canvas").bounding_box()
         pg.keyboard.press("r"); pg.mouse.move(cv["x"] + 200, cv["y"] + 200); pg.mouse.down(); pg.mouse.move(cv["x"] + 320, cv["y"] + 290, steps=6); pg.mouse.up()
         pg.wait_for_function("TribeWhiteboard.state().count >= 1", timeout=5000)
         time.sleep(0.4)
         pg.wait_for_function("TribeLocalFiles.list().some(x => x.kind === 'whiteboard' && Object.values(x.elements).some(e => !e.del && e.t === 'rect'))", timeout=5000)
-        pg.click("#lf-fback"); pg.wait_for_function("TribeHub.mode() === 'docs' && document.body.dataset.view === 'hub'", timeout=5000)
+        pg.evaluate("TribeHub.open('docs')"); pg.wait_for_function("TribeHub.mode() === 'docs' && document.body.dataset.view === 'hub'", timeout=5000)
         # 5. a design: the design canvas, on the local backend
         new("design"); pg.wait_for_function("TribeCanvas.state().open && TribeCanvas.local()", timeout=8000)
         pg.evaluate("TribeCanvas.insertSample()")
         pg.wait_for_function("TribeCanvas.state().nodes.length >= 1", timeout=5000)
         time.sleep(0.5)
         pg.wait_for_function("TribeLocalFiles.list().some(x => x.kind === 'design' && Object.values(x.nodes).filter(n => !n.del).length >= 1)", timeout=5000)
-        pg.click("#lf-fback"); pg.wait_for_function("TribeHub.mode() === 'docs' && document.body.dataset.view === 'hub'", timeout=5000)
+        pg.evaluate("TribeHub.open('docs')"); pg.wait_for_function("TribeHub.mode() === 'docs' && document.body.dataset.view === 'hub'", timeout=5000)
         # 6. uploads: a picture and a code file, with no tribe
         with pg.expect_file_chooser() as fc: pg.click("#dc-new"); pg.click("#dc-newmenu [data-new='upload']")
         fc.value.set_files([str(tmp / "dot.png"), str(tmp / "main.js")])

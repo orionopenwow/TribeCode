@@ -11,6 +11,7 @@
   'use strict';
   const I = window.TribeI18n; if (!I || !I.add) return;
   I.add({
+    'Move to a project': ['Mover a un proyecto', 'Mover para um projeto', 'Déplacer vers un projet', 'In ein Projekt verschieben', 'プロジェクトに移動', '移到项目', '프로젝트로 옮기기'],
     'Your projects': ['Tus proyectos', 'Seus projetos', 'Vos projets', 'Deine Projekte', 'あなたのプロジェクト', '你的项目', '내 프로젝트'],
     'Latest from your projects': ['Lo último de tus proyectos', 'O mais recente dos seus projetos', 'Les dernières nouvelles de vos projets', 'Neues aus deinen Projekten', 'プロジェクトの最新', '你的项目的最新消息', '내 프로젝트의 최신 소식'],
     'No messages yet. When someone writes in one of your projects, it shows here.': ['Aún no hay mensajes. Cuando alguien escriba en uno de tus proyectos, aparecerá aquí.', 'Ainda sem mensagens. Quando alguém escrever em um dos seus projetos, aparece aqui.', 'Pas encore de messages. Quand quelqu’un écrit dans un de vos projets, cela s’affiche ici.', 'Noch keine Nachrichten. Wenn jemand in einem deiner Projekte schreibt, erscheint es hier.', 'まだメッセージはありません。誰かがプロジェクトに書き込むと、ここに表示されます。', '还没有消息。有人在你的项目里发消息时，会显示在这里。', '아직 메시지가 없어요. 누군가 프로젝트에 글을 쓰면 여기에 표시돼요.'],

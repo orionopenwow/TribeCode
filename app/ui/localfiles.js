@@ -271,17 +271,15 @@
     body.querySelector('#lf-del').onclick = async () => { if (!confirm(`Delete ${it.title} from this device?`)) return; clearTimeout(t); t = null; closePane(); await remove(it.id); toast('Deleted'); };
     src.focus();
   }
-  // whiteboard and design: a quiet bar over the editor while a local file is open (where it lives, Move to…, back to Files)
+  // whiteboard and design: no floating bar over the editor (it sat under the search like a stray pill). Where the file lives
+  // and "Move to…" are a short note when it opens (once per file per visit), in the file's ⋯ menu in Files, and in Settings.
+  const noted = new Set();
   function chrome(it) {
     const old = document.getElementById('lf-float'); if (old) old.remove();
-    const view = document.body.dataset.view;
-    const bar = document.createElement('div'); bar.id = 'lf-float'; bar.className = 'lf-float'; bar.setAttribute('role', 'toolbar'); bar.setAttribute('aria-label', 'This file');
-    bar.innerHTML = `<span class="lf-dot" aria-hidden="true"></span><span class="lf-ft">On this device</span><button class="btn sm" id="lf-fmove">${ico('i-folder', 14)}Move to…</button><button class="btn sm" id="lf-fback">Files</button>`;
-    document.body.appendChild(bar);
-    bar.querySelector('#lf-fmove').onclick = e => moveMenu(e.currentTarget, it.id);
-    bar.querySelector('#lf-fback').onclick = () => { bar.remove(); window.TribeHub && window.TribeHub.open('docs'); };
-    const mo = new MutationObserver(() => { if (document.body.dataset.view !== view) { bar.remove(); mo.disconnect(); emit(); } });
-    mo.observe(document.body, { attributes: true, attributeFilter: ['data-view'] });
+    if (!it || noted.has(it.id)) return;
+    noted.add(it.id);
+    const A = window.TribeApp;
+    if (A && A.toast) A.toast('Saved on this device', 'info', { label: 'Move to a project', run: () => moveMenu(null, it.id) });   // null: the menu opens near the middle
   }
 
   // ---------- Move to… a project ----------
