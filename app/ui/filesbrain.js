@@ -31,12 +31,14 @@
   const st = { data: null, pid: null, loading: false, tag: '', kind: '', q: '', fv: null, refresh: null, slot: null, at: 0 };
 
   // ---------- data ----------
+  // a tribe that only lives in this browser (or an older server) may answer without every list: never trust the shape
+  const norm = d => { d = d && typeof d === 'object' ? d : {}; for (const k of ['links', 'notes', 'decisions', 'questions', 'tags']) if (!Array.isArray(d[k])) d[k] = []; if (!d.code || typeof d.code !== 'object') d.code = {}; if (!d.counts || typeof d.counts !== 'object') d.counts = {}; if (!Array.isArray(d.code.github)) d.code.github = []; return d; };
   async function load(force) {
     if (!C || !C.connected || !C.connected() || !pid()) return null;
     if (!force && st.data && st.pid === pid() && Date.now() - st.at < 4000) return st.data;
     if (st.loading) return st.loading;
     st.loading = (async () => {
-      try { const d = await C.api('/brain'); st.data = d; st.pid = pid(); st.at = Date.now(); return d; }
+      try { const d = norm(await C.api('/brain')); st.data = d; st.pid = pid(); st.at = Date.now(); return d; }
       catch { return st.data; } finally { st.loading = null; }
     })();
     return st.loading;
@@ -46,7 +48,7 @@
   // ---------- the hero ----------
   const OPEN = 'tribecode.files.knowOpen';
   function hero() {
-    const d = st.data, s = d ? d.summary : null, n = d ? d.counts : {}, open = ls.get(OPEN, '0') === '1';
+    const d = st.data, s = d ? d.summary : null, n = (d && d.counts) || {}, open = ls.get(OPEN, '0') === '1';
     const chip = (cat, k, one, many) => (n[k] ? `<button type="button" class="fb-stat" data-fb-cat="${cat}">${esc(String(n[k]))} ${esc(n[k] === 1 ? one : many)}</button>` : '');
     return `<section class="fb-hero${open ? ' open' : ''}" id="fb-hero" aria-labelledby="fb-h">
       <button type="button" class="fb-hh" id="fb-toggle" aria-expanded="${open}" aria-controls="fb-more">
@@ -69,8 +71,8 @@
     const tg = slot.querySelector('#fb-toggle'), more = slot.querySelector('#fb-more');
     tg.onclick = () => { const open = more.hidden; more.hidden = !open; tg.setAttribute('aria-expanded', String(open)); slot.querySelector('#fb-hero').classList.toggle('open', open); ls.set(OPEN, open ? '1' : '0'); };
     slot.querySelectorAll('[data-fb-cat]').forEach(b => b.onclick = () => setCat(b.dataset.fbCat));
-    const rw = slot.querySelector('#fb-rewrite'); if (rw) rw.onclick = async () => { rw.disabled = true; rw.textContent = 'Thinking…'; try { st.data = await C.api('/brain/summary', { method: 'POST', body: { model: true } }); st.at = Date.now(); } catch (e) { toast(e.message); } paintHero(); };
-    const pl = slot.querySelector('#fb-plain'); if (pl) pl.onclick = async () => { try { st.data = await C.api('/brain/summary', { method: 'POST', body: {} }); st.at = Date.now(); } catch (e) { toast(e.message); } paintHero(); };
+    const rw = slot.querySelector('#fb-rewrite'); if (rw) rw.onclick = async () => { rw.disabled = true; rw.textContent = 'Thinking…'; try { st.data = norm(await C.api('/brain/summary', { method: 'POST', body: { model: true } })); st.at = Date.now(); } catch (e) { toast(e.message); } paintHero(); };
+    const pl = slot.querySelector('#fb-plain'); if (pl) pl.onclick = async () => { try { st.data = norm(await C.api('/brain/summary', { method: 'POST', body: {} })); st.at = Date.now(); } catch (e) { toast(e.message); } paintHero(); };
     const nb = slot.querySelector('#fb-note'); if (nb) nb.onclick = () => noteSheet();
     // drop a link or a text file on the hero
     const hz = slot.querySelector('#fb-hero'); let n = 0;
@@ -287,6 +289,7 @@
     let d; try { d = await C.api('/brain/design'); } catch { return; }
     await load();
     if (!d || !d.count) { el.innerHTML = ''; return; }
+    for (const k of ['references', 'colors', 'fonts']) if (!Array.isArray(d[k])) d[k] = [];
     const on = ls.get(OPT, '1') === '1';
     el.innerHTML = `<div class="fb-dp"><label class="fb-dp-tg"><input type="checkbox" id="fb-dp-use" ${on ? 'checked' : ''}><span>Use what Files knows</span></label>
       <button type="button" class="btn sm" id="fb-dp-open">${ico('link', 14)}From Files</button><small class="faint" id="fb-dp-n">${picks.length ? `${picks.length} picked` : `${d.references.length} link${d.references.length === 1 ? '' : 's'}, ${d.colors.length} colour${d.colors.length === 1 ? '' : 's'}`}</small></div>`;
