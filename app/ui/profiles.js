@@ -530,6 +530,7 @@
     const hit = t.closest('.msg[data-by] > .avatar, .msg[data-by] .mb > .nm, .msg[data-by] .mb > b, #room-list .person[data-follow] .avatar, .pf-mention[data-pid], .dx-mention[data-peek^="person:"], [data-pop-person]');
     if (!hit) return;
     const id = hit.dataset.pid || hit.dataset.popPerson || (hit.dataset.peek ? hit.dataset.peek.slice(7) : null) || (hit.closest('[data-by]') || {}).dataset?.by || (hit.closest('[data-follow]') || {}).dataset?.follow;
+    if (id && window.TribeAgentProf && window.TribeAgentProf.handles(id)) { e.preventDefault(); e.stopPropagation(); window.TribeAgentProf.open(id, hit); return; }   // feat/p15-agents-chat: Flint and agents open their Agent profile
     if (isSys(id) || !memberOf(id)) return;
     if (hit.closest('.msg.pf-muted:not(.pf-show)')) return;
     e.preventDefault(); e.stopPropagation();

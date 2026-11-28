@@ -609,6 +609,7 @@
     const el = sheet(`<div class="m2-sh-h"><span class="eyebrow">Talk to your AI, Flint or the tribe</span></div>
       <div class="m2-menu">
         ${window.TribeFlint ? row('flint', `<span class="m2-mic live"><svg class="i m2i" style="width:18px;height:18px" aria-hidden="true"><use href="#i-flint"/></svg></span>`, 'Flint', `The built-in helper · ${window.TribeFlint.status().online ? 'local model on' : 'basic mode'}`) : ''}
+        ${row('flintchat', `<span class="m2-mic live"><svg class="i m2i" style="width:18px;height:18px" aria-hidden="true"><use href="#i-flint"/></svg></span>`, 'Flint in this chat', 'He answers here for everyone')}
         ${row('ai', `<span class="m2-mic live">${ic('spark', 18)}</span>`, 'Ask AI', '<span id="m2-ai-sub">The tribe\'s AI answers in #general</span>')}
         ${ag ? row('claude', `<span class="m2-mic live">${ic('robot', 18)}</span>`, 'My AI', `${esc(ag.name)} · ${ag.online ? 'online' : 'reads it next time'}`, ch === DM().channelWith(ag.id)) : ''}
         ${ag ? row('desktop', `<span class="m2-mic">${ic('desk', 18)}</span>`, 'My desktop', 'Hand a change to a computer that can push') : ''}
@@ -646,6 +647,7 @@
     const inp = () => $('#chat-input');
     if (k === 'ai') return askAi();
     if (k === 'flint') return window.TribeFlint && window.TribeFlint.openFull();   // feat/flint
+    if (k === 'flintchat') { if (DM() && DM().current().startsWith('dm-')) DM().back(); App().show('chat'); setTimeout(() => { const i = inp(); if (i) { if (!/^@flint\b/i.test(i.value)) i.value = '@flint ' + i.value; i.dispatchEvent(new Event('input')); i.focus(); } talkLabel(); }, 60); return; }   // feat/p15-agents-chat
     if (k === 'claude') { const ag = myAgent(); if (ag && DM()) return DM().open(ag.id); App().connectClaude ? App().connectClaude() : ($('#cc-connect') && $('#cc-connect').click()); return; }
     if (k === 'general') { if (DM() && DM().current() !== 'general') DM().back(); App().show('chat'); return setTimeout(talkLabel, 0); }
     if (k === 'brain') { if (DM() && DM().current() !== 'general') DM().back(); App().show('chat'); setTimeout(() => { const i = inp(); if (i) { if (!/^@brain\b/.test(i.value)) i.value = '@brain ' + i.value.replace(/^@brain\s*/, ''); i.dispatchEvent(new Event('input')); i.focus(); } talkLabel(); }, 60); return; }
