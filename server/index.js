@@ -794,6 +794,10 @@ brainHub = require('./brainhub')({ P, store, captures, docs, dms, llm, nameOf, l
   changed: pid => brainChanged(pid) });   // p13 Files · What we know
 brainChanged = pid => { try { const h = hubFor(pid); if (h && h.context) h.context.touch(); } catch {} try { aiGuides.queueFolder(pid, 4000); } catch {} };
 designFiles.after(pid => aiGuides.queueFolder(pid));
+// p16: the weekly digest (Monday 9:00, each person's clock) and new-member onboarding (the welcome card)
+const weeklyHub = require('./weekly')({ P, base: baseStore, getMembers: () => members, approvals, versions: versionsHub, brain: brainHub, loadTasks: () => loadTasks(), nameOf, llm, tribeName: () => tribe.name, test: DEBUG, log: m => console.error('  ' + m) });
+const onboardHub = require('./onboard')({ P, base: baseStore, getMembers: () => members, isLead: (me, pid) => !!me && (me.role === 'host' || perms.can(me, 'settings.edit', pid)), broadcast: m => broadcast(m), str,
+  lookOf: mid => { try { const v = baseStore.readJSON('office.json', {}); return v.looks && v.looks[mid] ? v.looks[mid] : null; } catch { return null; } } });
 designFiles.after(pid => { try { syncHub.onSave(pid); } catch {} });
 designFiles.after((pid, kind, by) => { try {   // p15: a design save is a version by the person who made it (living.js)
   const w = versionsHub.where(pid, { plain: true }); if (!w) return;
@@ -967,7 +971,7 @@ async function apiInProject(req, res, url) {
     let host = members.find(x => x.role === 'host'), hostOpen = null;
     if (!host) {
       host = newMember({ name: str(body.name, 32) || 'Host', role: 'host' }).member;
-      postChat('general', 'tribecode', `${host.name} started the tribe 🔥`);
+      postChat('general', 'tribecode', `${host.name} started the tribe`, { icon: 'flame' });
       hostOpen = `http://localhost:${PORT}/m/${devices.create(host, req, 'This computer').key}/`;
     }
     let shared = null;
@@ -1011,7 +1015,7 @@ async function apiInProject(req, res, url) {
     if (!name) return fail(res, 400, 'name required');
     if (body.tribe) { tribe.name = str(body.tribe, 48) || tribe.name; store.writeJSON('.tribe/tribe.json', tribe); }
     const out = newMember({ name, color: body.color, role: 'host' });
-    postChat('general', 'tribecode', `${name} started the tribe 🔥`);
+    postChat('general', 'tribecode', `${name} started the tribe`, { icon: 'flame' });
     tribeFolder.onTribeMade();   // p13: its folder on the Desktop (server/tribefolder.js)
     return send(res, 200, { member: publicMember(out.member), token: out.token, tribe });
   }
@@ -1443,6 +1447,8 @@ async function apiInProject(req, res, url) {
   if (a === 'rituals') return rituals.route(req, res, ctx());   // feat/work-company
   if (a === 'calendar') { const h = await plan.route(req, res, ctx()); if (h !== null) return; }
   if (a === 'meetings') { const h = await meetings.route(req, res, ctx()); if (h !== null) return; }   // p14
+  if (a === 'weekly') return weeklyHub.route(req, res, ctx());   // p16: the weekly digest
+  if (a === 'welcome') return onboardHub.route(req, res, ctx());   // p16: new-member onboarding
   if (a === 'debug' && b === 'meetings-tick' && m === 'POST' && DEBUG) { meetings.tick(); return send(res, 200, { ok: true }); }
   if (a === 'workshop') { const h = await workshop.route(req, res, ctx()); if (h !== null) return; }
   if (a === 'visuals') { const h = await visuals.route(req, res, ctx()); if (h !== null) return; }

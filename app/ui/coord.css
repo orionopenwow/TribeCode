@@ -264,4 +264,4 @@ body.hs-on #cc-connect { display: none !important; }
 
 /* p16: the heading's stroke icon */
 #room-agents .ra-t { display: inline-flex; align-items: center; gap: 6px; }
-.person .avatar svg, .rm-mic svg { vertical-align: -2px; }
+.rm-mic svg { display: inline-block; vertical-align: -2px; }

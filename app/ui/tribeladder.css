@@ -78,3 +78,16 @@
   .tlv-opts li .btn, .tlv-opts li .tlv-tag { grid-column: 1; grid-row: auto; justify-self: start; margin-top: 4px; }
 }
 @media (prefers-reduced-motion: reduce) { .tlv-dot, .tlv-line { transition: none; } }
+
+/* p16: phones in a chat: the tabs fill the top bar, so the status sits on the channel's title line (tribeladder.js
+   chatChip) as a dot and a short word; the top-bar copy and the bug button step aside so no icon is covered */
+.tlv-chat { display: none; }
+@media (max-width: 820px) {
+  body.m2-in-chat .titlebar #tlv-line, body.m2-in-chat .titlebar #bug-top { display: none !important; }
+  body.m2-in-chat .tlv-chat { display: inline-flex; align-items: center; gap: 5px; flex: 0 1 auto; min-width: 24px; min-height: 26px; max-width: 92px; margin-left: 4px; padding: 0 7px; border-radius: 14px; border: 1px solid var(--edge);
+    background: var(--surface); color: var(--muted); font: 600 11px/1 var(--mono); white-space: nowrap; overflow: hidden; cursor: pointer; }
+  body.m2-in-chat .tlv-chat .tlv-cw { overflow: hidden; text-overflow: ellipsis; font-size: 10.5px; }
+  body.m2-in-chat .tlv-chat .tlv-cw:empty { display: none; }
+  body.m2-in-chat .tlv-chat:has(.tlv-cw:empty) { width: 26px; padding: 0; justify-content: center; }
+  body.m2-in-chat #chan-switch { flex-shrink: 0; max-width: 46vw; }   /* the channel's name keeps its room; the status gives way to its dot */
+}

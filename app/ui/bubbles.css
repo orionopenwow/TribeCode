@@ -256,4 +256,4 @@ body.light .mt .tk.read { color: var(--live-ink); }
 }
 
 /* p16: the system line's stroke icon (askai.js, coord.js pass { icon }) */
-.msg.sys .sys-i, .sys-i { vertical-align: -2px; margin-right: 6px; color: var(--live-ink, var(--accent-2)); }
+.msg.sys .sys-i, .sys-i { display: inline-block; vertical-align: -2px; margin-right: 6px; color: var(--live-ink, var(--accent-2)); }

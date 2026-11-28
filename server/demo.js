@@ -22,7 +22,7 @@ module.exports = function demo(d) {
     let host = getMembers().find(x => x.role === 'host'), hostOpen = null;
     if (!host) {   // a brand-new tribe: make the host, like /api/host/quick-invite does, and hand back a signed-in link
       host = newMember({ name: one(name, 32) || 'Host', role: 'host' }).member;
-      postChat('general', 'tribecode', `${host.name} started the tribe 🔥`);
+      postChat('general', 'tribecode', `${host.name} started the tribe`, { icon: 'flame' });
       hostOpen = `http://localhost:${port}/m/${devices.create(host, req, 'This computer').key}/`;
     }
     return { host, hostOpen };
