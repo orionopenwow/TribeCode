@@ -38,7 +38,7 @@ module.exports = function office({ store, getMembers, presenceFor, placesFor = (
     while (tiles.length < w * h) tiles.push('floor');
     const v = L.v === 2 ? 2 : 1, known = t => (v === 2 ? FURN.test(t) : ITEMS.has(t));
     const items = (Array.isArray(L.items) ? L.items : []).slice(0, 240).filter(i => i && typeof i.t === 'string' && known(i.t)).map(i => ({ t: i.t, x: Math.max(0, Math.min(w - 1, i.x | 0)), y: Math.max(0, Math.min(h - 1, i.y | 0)), r: [0, 1, 2, 3].includes(i.r | 0) ? i.r | 0 : 0, ...((v === 2 || i.t === 'desk') && i.who ? { who: short(i.who, 40) } : {}) }));
-    const areas = (Array.isArray(L.areas) ? L.areas : []).slice(0, 12).map(a => ({ name: short(a && a.name, 32), x: Math.max(0, a.x | 0), y: Math.max(0, a.y | 0), w: Math.max(1, Math.min(w, a.w | 0)), h: Math.max(1, Math.min(h, a.h | 0)) })).filter(a => a.name);
+    const areas = (Array.isArray(L.areas) ? L.areas : []).slice(0, 12).map(a => ({ name: short(a && a.name, 32), x: Math.max(0, a.x | 0), y: Math.max(0, a.y | 0), w: Math.max(1, Math.min(w, a.w | 0)), h: Math.max(1, Math.min(h, a.h | 0)), ...(['work', 'lounge', 'meet', 'files', 'door', 'kitchen', 'board'].includes(a && a.k) ? { k: a.k } : {}) })).filter(a => a.name);   // ofx: a room's kind (what walking into it offers)
     return { v, w, h, tiles, items, areas };
   }
   // A look: v2 fields from app/ui/officelooks-core.js (the creator, the floor and this check share them). A v1 look (no v,

@@ -7,10 +7,12 @@
 .ad-dash.ao-full { max-width: none; gap: 0; }
 @media (min-width: 821px) {
   /* the side panel here holds what the app's right panel shows (the AI helpers, Flint's box is at the bottom) */
-  body:has(#view-coord:not(.hidden) .ao-full) .shell .window { grid-template-columns: 72px var(--side-w, 260px) minmax(0, 1fr) 0; }
-  body:has(#view-coord:not(.hidden) .ao-full) .window > .panel, body:has(#view-coord:not(.hidden) .ao-full) .panel-reopen { display: none; }
-  .window .main:has(> #view-coord:not(.hidden) .ao-full) { padding: 0; overflow: hidden; }
-  .main > #view-coord:not(.hidden):has(.ao-full) { max-width: none; height: 100%; display: flex; flex-direction: column; }
+  body:has(:is(#view-coord, #view-agents-hub):not(.hidden) .ao-full) .shell .window { grid-template-columns: 72px var(--side-w, 260px) minmax(0, 1fr) 0; }
+  body:has(:is(#view-coord, #view-agents-hub):not(.hidden) .ao-full) .window > .panel, body:has(:is(#view-coord, #view-agents-hub):not(.hidden) .ao-full) .panel-reopen { display: none; }
+  .window .main:has(> :is(#view-coord, #view-agents-hub):not(.hidden) .ao-full) { padding: 0; overflow: hidden; }
+  .main > :is(#view-coord, #view-agents-hub):not(.hidden):has(.ao-full) { max-width: none; height: 100%; display: flex; flex-direction: column; }
+  #view-agents-hub > .ah-ofl { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  #view-agents-hub:has(.ao-full) > .hub-crumb { display: none; }
   #view-coord:has(.ao-full) #coord-root { flex: 1; min-height: 0; display: flex; flex-direction: column; }
   #view-coord:has(.ao-full) #coord-body { flex: 1; min-height: 0; display: flex; flex-direction: column; }
   .ao-full { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 0; }
@@ -37,17 +39,17 @@
 .ofl:not([data-view="floor"]) #ao-floor { overflow: auto; padding: 56px 16px 84px; }
 .ofl #ao-floor .of-off { display: grid; justify-items: start; gap: 10px; }
 
-/* the toolbar on the floor's top edge: Floor | Desks, zoom, ⋯ */
-.ofl-bar { position: absolute; top: 10px; left: 10px; z-index: 3; display: flex; align-items: center; gap: 4px; padding: 3px; border: 1px solid var(--edge); border-radius: var(--r-sm); background: var(--surface); }
-.ofl-bar-t { padding: 0 8px; font-size: 12.5px; color: var(--muted); }
-.ofl-seg { display: inline-flex; gap: 2px; }
-.ofl-sg, .ofl-ib { display: inline-grid; place-items: center; height: 30px; min-width: 30px; padding: 0 10px; border: 1px solid transparent; border-radius: 6px; background: none; color: var(--muted); font: 600 12.5px/1 var(--font); cursor: pointer;
+/* the toolbar inside the floor's top edge (ofx): one slim bar of 32px icon buttons in groups split by a 1px line */
+.ofl-bar { position: absolute; top: 12px; left: 12px; z-index: 3; display: flex; align-items: center; height: 40px; padding: 3px; border: 1px solid var(--edge); border-radius: var(--r-sm); background: var(--surface); }
+.ofl-bar-t { display: inline-flex; align-items: center; height: 32px; padding: 0 8px; font: 600 12.5px/1 var(--font); color: var(--muted); }
+.ofl-grp { display: inline-flex; align-items: center; gap: 2px; height: 32px; }
+.ofl-grp + .ofl-grp, .ofl-bar-t + .ofl-grp { margin-left: 4px; padding-left: 4px; border-left: 1px solid var(--edge); }
+.ofl-ib { display: inline-grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 1px solid transparent; border-radius: 6px; background: none; color: var(--muted); font: 600 13px/1 var(--font); cursor: pointer;
   transition: background-color var(--dur-quick) var(--ease-out), color var(--dur-quick) var(--ease-out); }
-.ofl-ib { padding: 0; font-size: 16px; }
-.ofl-sg:hover, .ofl-ib:hover, .ofl-sg:focus-visible, .ofl-ib:focus-visible { background: var(--surface-2); color: var(--text); outline: none; }
-.ofl-sg.on { background: var(--surface-3); border-color: var(--edge-pop); color: var(--text); }
-.ofl-zoom { display: inline-flex; gap: 2px; padding-left: 4px; margin-left: 2px; border-left: 1px solid var(--edge); }
-.ofl-more { margin-left: 2px; }
+.ofl-ib svg { display: block; }
+.ofl-ib:hover, .ofl-ib:focus-visible { background: var(--surface-2); color: var(--text); outline: none; }
+.ofl-ib:focus-visible { box-shadow: none; outline: 2px solid var(--brand); outline-offset: -2px; }
+.ofl-sg.on, .ofl-ib[aria-pressed="true"]:not(.ofl-sg) { background: var(--surface-3); border-color: var(--edge-pop); color: var(--text); }
 .ofl-ib[aria-expanded="true"] { background: var(--surface-3); color: var(--text); }
 .ofl-menu { position: absolute; top: calc(100% + 6px); left: 0; z-index: 5; display: grid; width: 290px; max-height: min(70vh, 520px); overflow: auto; padding: 4px; border: 1px solid var(--edge); border-radius: var(--r); background: var(--surface); }
 .ofl-menu hr { margin: 4px 6px; border: 0; border-top: 1px solid var(--edge); }
@@ -158,27 +160,30 @@ button.ofl-row:hover, button.ofl-row:focus-visible { background: var(--surface-2
 .ofl-cmd.on, .ofl-cmd:hover { background: var(--surface-2); }
 
 /* toasts sit above the pill (and its chips) on this page, never over it */
-body:has(#view-coord:not(.hidden) .ao-full) .toast { bottom: 112px; }
-@media (max-width: 820px) { body:has(#view-coord:not(.hidden) .ao-full) .toast { bottom: calc(150px + env(safe-area-inset-bottom)); } }
+body:has(:is(#view-coord, #view-agents-hub):not(.hidden) .ao-full) .toast { bottom: 112px; }
+@media (max-width: 820px) { body:has(:is(#view-coord, #view-agents-hub):not(.hidden) .ao-full) .toast { bottom: calc(150px + env(safe-area-inset-bottom)); } }
 
-/* ---------- phones: the desks, the box pinned at the bottom, the panel as a bottom sheet ---------- */
-.ofl-strip { gap: 6px; margin: 10px 0 0; }
+/* ---------- phones (ofx): the office fills the screen under one slim head line, the bar is one ⋯, the box floats over
+   the bottom of the floor, the panel is a bottom sheet (from the ⋯ menu) ---------- */
 @media (max-width: 820px) {
+  .window > .main:has(> :is(#view-coord, #view-agents-hub):not(.hidden) .ao-full) { padding: 0 !important; overflow: hidden; }
+  :is(#view-coord, #view-agents-hub):has(.ao-full) > .hub-crumb { display: none; }
   .ao-full { display: flex; flex-direction: column; }
-  .ao-full > .ao-head { margin: 0 0 10px; }
-  .ofl-strip { order: 1; margin: 0 0 10px; }
-  .ofl-body { order: 2; }
-  .ofl-main { border: 1px solid var(--edge); border-radius: var(--r-lg); }
+  .ao-full > .ao-head { margin: 0; padding: 8px 14px; border-bottom: 1px solid var(--edge); }
+  .ao-full > .ao-head .ao-here, .ao-full > .ao-head .ao-head-acts { display: none; }
+  .ao-full > .ao-head .ao-head-t { flex-wrap: nowrap; min-width: 0; }
+  .ao-full > .ao-head .ao-title { font-size: 16px; white-space: nowrap; }
+  .ao-full > .ao-head .ao-lead { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
+  .ofl-main { border: 0; border-radius: 0; }
   .ofl-main #ao-floor { height: auto; }
-  .ofl[data-view="floor"] #ao-floor { overflow: clip; }   /* clip, not hidden: the box below stays sticky */
-  .ofl[data-view="floor"] #ao-floor { height: min(56dvh, 460px); }   /* feat/p13-office: the pixel floor on phones too */
-  .ofl-bar { top: 8px; left: 8px; }
-  .ofl-sg, .ofl-ib { height: 40px; min-width: 40px; }
-  .ofl-menu { width: min(290px, calc(100vw - 48px)); }
-  .ofl:not([data-view="floor"]) #ao-floor { overflow: visible; padding: 62px 10px 10px; }
-  .ofl-strip { display: flex; }
-  .ofl-strip .btn.ofl-sbtn { flex: 1; min-width: 0; height: 40px; min-height: 40px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 0 6px; font-size: 13px; }
-  .ofl-sbtn span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ofl[data-view="floor"] #ao-floor { overflow: clip; height: var(--ofl-h, min(70dvh, 620px)); }
+  .ofl-bar { top: 8px; left: 8px; height: auto; padding: 2px; }
+  .ofl-bar > .ofl-grp:not(.ofl-grp-more), .ofl-bar > .ofl-bar-t { display: none; }
+  .ofl-bar .ofl-grp + .ofl-grp { margin-left: 0; padding-left: 0; border-left: 0; }
+  .ofl-grp { height: 40px; }
+  .ofl-ib { width: 40px; height: 40px; }
+  .ofl-menu { width: min(300px, calc(100vw - 32px)); max-height: calc(var(--ofl-h, 70dvh) - 64px); }
+  .ofl:not([data-view="floor"]) #ao-floor { overflow: auto; height: var(--ofl-h, auto); padding: 62px 14px 96px; }
   .ofl-side { position: fixed; left: 0; right: 0; bottom: 0; z-index: 61; max-height: 80dvh; border-left: 0; border-top: 1px solid var(--edge); border-radius: var(--r-lg) var(--r-lg) 0 0; padding-bottom: env(safe-area-inset-bottom);
     transform: translateY(100%); visibility: hidden; transition: transform var(--dur-base) var(--ease-in), visibility 0s linear var(--dur-base); }
   .ofl[data-sheet="open"] .ofl-side { transform: none; visibility: visible; transition: transform var(--dur-base) var(--ease-out), visibility 0s; }
@@ -187,9 +192,7 @@ body:has(#view-coord:not(.hidden) .ao-full) .toast { bottom: 112px; }
   .ofl-fold svg { transform: rotate(90deg); }
   .ofl-pane { min-height: 40dvh; }
   .ofl-scrim { position: fixed; inset: 0; z-index: 60; background: var(--scrim); animation: tm-fade-in var(--dur-base) var(--ease-out); }
-  /* sticky inside the main area, whose bottom padding (80px) is 18px taller than the phone tab bar (62px) */
-  .ofl-dock { position: sticky; bottom: -18px; width: auto; margin: 0; padding: 8px; }
-  .ofl:not([data-view="floor"]) #ao-floor { padding-bottom: 10px; }
+  .ofl-dock { bottom: 10px; width: calc(100% - 20px); }
   .ofl-box .fl-in { font-size: 16px; }
   .ofl-box .compose .cx-btn.fl-send, .ofl-box .compose .cx-btn.fl-me { display: grid; width: 40px; height: 40px; }   /* phones hide the chat's extra buttons; the office box keeps Flint and Send */
   .ofl-box .fl-chip { min-height: 40px; }
@@ -203,3 +206,13 @@ body:has(#view-coord:not(.hidden) .ao-full) .toast { bottom: 112px; }
 
 /* feat/p13-office: who is here, as their characters' faces */
 .ofl-av .ofl-face { width: 100%; height: 100%; object-fit: contain; image-rendering: pixelated; border-radius: inherit; }
+
+/* ofx (p15): Home's every-project office: Working on holds the fleet (fleet.js), one column in the panel */
+.ofl-work > *, .ah-fl-work, .ah-fl-work > * { min-width: 0; }
+.ah-fl-work { display: grid; gap: 24px; align-content: start; }
+.ah-fl-work .fl-steps { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.ah-fl-work .fl-step { grid-template-columns: 1fr; }
+.ah-fl-work .fl-step svg, .ah-fl-work .fl-step img { display: none; }
+.ah-fl-work .sec-head h2 { font-size: 15px; }
+.ah-fl-work .hero-card { margin: 0; padding: 14px 16px; }
+.ah-fl-work .fl-acts, .ah-fl-work .fl-row-acts { flex-wrap: wrap; }

@@ -3,18 +3,21 @@
 //   the head      one line: "Agents & office · 2 people online · 1 AI helper working", who is here as small avatars
 //                 (a click opens the same card as the floor), and Add an AI helper / Invite a friend (agentsoffice.js)
 //   the office    the pixel floor (or the desks) edge to edge, as tall as the page allows, at whole-pixel zoom, with more building drawn around it (no empty bands; drag to look around). One slim
-//                 toolbar on its top edge: Floor | Desks, zoom − +, and one ⋯ menu (Fit, Your look, the office's set, Edit
-//                 layout, Sound, Hide the office for me, Where your tribe runs, What's private, Back up to GitHub)
+//                 toolbar inside its top edge (ofx, p15): 32px icon buttons with tooltips: Floor | Desks · Your look, Edit
+//                 layout, Sound · zoom − + · ⋯ (Fit, the office's set, Hide the office for me, Where your tribe runs,
+//                 What's private, Back up to GitHub). Phones: the floor fills the screen and the bar is one ⋯ whose menu
+//                 holds the rest (the view, the panel's tabs, Your look, Sound, Add an AI helper, Invite a friend)
 //   the panel     on the right (≥1280px; folds to an icon rail): Preview (the live app and website of this project,
 //                 TribeDashBand's tabs), Working on (agentsdash.js: what needs an OK, each AI helper's work, people,
-//                 tasks in progress), Updates (TribeFlintDash.updates and #agents, newest first). Phones: a tab strip
-//                 opens it as a bottom sheet.
+//                 tasks in progress), Updates (TribeFlintDash.updates and #agents, newest first). Phones: a bottom sheet
+//                 (from the ⋯ menu). Home's All agents & offices uses the same frame (scope 'all', agentshub.js): no
+//                 Preview, Working on holds every project's AI helpers.
 //   the box       one slim pill floating over the bottom of the floor (Flint's box, TribeFlint.mount). Plain words go
 //                 to #general the way the Messages box sends them (they show in Messages); "@a-person" mentions them;
 //                 "@claude do X" gives that AI helper a task; "@agents …" goes to #agents; "/" opens the commands (/task,
 //                 /ai, /invite, /flint, /look, /where); "add claude" opens Claude's one setup; a request Flint knows ("make
 //                 the website darker", "invite a friend") runs in Flint (no AI needed). Replies show briefly above it.
-// Public: window.TribeOfficeFull = { ensure(el, pid), work(html), sync(), open(tab), route(text), panel(), menu() }
+// Public: window.TribeOfficeFull = { ensure(el, pid, { scope }), work(html), sync(), open(tab), route(text), panel(), menu() }
 (function () {
   'use strict';
   const C = () => window.TribeClient;
@@ -34,13 +37,20 @@
   let root = null, om = null, flint = null, tab = ls.get(LS_TAB, 'work');   // Working on first: it is what this page is for
   if (!TABS.some(t => t[0] === tab)) tab = 'work';
   const panelOpen = () => { const v = ls.get(LS_PANEL, ''); return v ? v === 'open' : wide(); };
+  // ofx (p15): the same full office on Home's "All agents & offices" (scope 'all': Working on is every project's AI
+  // helpers, no Preview). Each page keeps its own office and box on its root, so going back and forth never mixes them.
+  const onPage = () => /^(coord|agents-hub)$/.test(document.body.dataset.view || '');
+  const tabsOf = () => (root && root.dataset.scope === 'all' ? TABS.filter(t => t[0] !== 'preview') : TABS);
+  function use(r) { root = r; om = r.__om || null; flint = r.__flint || null; if (!tabsOf().some(t => t[0] === tab)) tab = 'work'; }
 
   // ---------- the frame ----------
-  function frame(pid) {
-    const tabs = TABS.map(([k, l, i]) => `<button type="button" role="tab" class="ofl-tab" id="ofl-tab-${k}" data-ofl-tab="${k}" aria-controls="ofl-pane-${k}" aria-selected="${k === tab}" tabindex="${k === tab ? 0 : -1}" title="${esc(T(l))}">${ico(i, 16)}<span>${esc(T(l))}</span></button>`).join('');
+  function frame(pid, scope) {
+    const list = scope === 'all' ? TABS.filter(t => t[0] !== 'preview') : TABS;
+    if (!list.some(t => t[0] === tab)) tab = 'work';
+    const tabs = list.map(([k, l, i]) => `<button type="button" role="tab" class="ofl-tab" id="ofl-tab-${k}" data-ofl-tab="${k}" aria-controls="ofl-pane-${k}" aria-selected="${k === tab}" tabindex="${k === tab ? 0 : -1}" title="${esc(T(l))}">${ico(i, 16)}<span>${esc(T(l))}</span></button>`).join('');
     const pane = (k, inner) => `<div class="ofl-pane" id="ofl-pane-${k}" role="tabpanel" aria-labelledby="ofl-tab-${k}" tabindex="0"${k === tab ? '' : ' hidden'}>${inner}</div>`;
-    return `<div class="ad-dash ao-full ofl" id="ad-dash" data-pid="${esc(pid)}" data-panel="${panelOpen() ? 'open' : 'closed'}">
-      ${AO().head()}
+    return `<div class="ad-dash ao-full ofl" id="${scope === 'all' ? 'ah-dash' : 'ad-dash'}" data-scope="${scope}" data-pid="${esc(pid)}" data-panel="${panelOpen() ? 'open' : 'closed'}">
+      ${AO().head(scope === 'all' ? { scope: 'all' } : {})}
       <div class="ofl-body">
         <div class="ofl-main">
           <div class="ofl-bar" id="ao-bar" role="toolbar" aria-label="${esc(T('The office'))}"></div>
@@ -50,25 +60,30 @@
         <aside class="ofl-side" id="ao-side" aria-label="${esc(T('Preview, work and updates'))}">
           <div class="ofl-tabs" role="tablist" aria-label="${esc(T('Side panel'))}">${tabs}<span class="ofl-gap"></span>
             <button type="button" class="ofl-fold" id="ofl-fold" aria-label="${esc(T('Fold the panel'))}" title="${esc(T('Fold the panel'))}">${ico('chev', 16)}</button></div>
-          ${pane('preview', '<div id="ao-preview-slot" class="ofl-preview"></div>')}
+          ${scope === 'all' ? '' : pane('preview', '<div id="ao-preview-slot" class="ofl-preview"></div>')}
           ${pane('work', '<div id="ao-work" class="ofl-work"></div>')}
           ${pane('updates', `<ul class="ofl-ups" id="ao-updates" aria-live="polite"><li class="ofl-quiet">${esc(T('Looking…'))}</li></ul>`)}
         </aside>
       </div>
-      <nav class="ofl-strip" id="ofl-strip" aria-label="${esc(T('Preview, work and updates'))}">${TABS.map(([k, l, i]) => `<button type="button" class="btn ofl-sbtn" data-ofl-sheet="${k}">${ico(i, 16)}<span>${esc(T(l))}</span></button>`).join('')}</nav>
     </div>`;
   }
 
-  // Builds the frame once per project; afterwards agentsdash.js only changes Working on. Returns true when it was built.
-  function ensure(el, pid) {
-    const have = el.querySelector('#ao-full, .ao-full');
-    if (have && have.dataset.pid === pid && have.isConnected) { root = have; return false; }
-    if (om && om.destroy) om.destroy(); om = null;
-    el.innerHTML = frame(pid);
-    root = el.querySelector('.ao-full'); root.id = 'ad-dash';
-    om = AO().mountOffice(root, null, { full: true, onPaint: () => { sync(); if (window.TribeAgentsDash && window.TribeAgentsDash.repaint) window.TribeAgentsDash.repaint(); } });   // Working on follows the office too
+  // Builds the frame once per project (or once for Home's every-project page, scope 'all'); afterwards agentsdash.js
+  // (or agentshub.js) only changes Working on. Returns true when it was built.
+  function ensure(el, pid, opts = {}) {
+    const scope = opts.scope === 'all' ? 'all' : 'project';
+    const have = el.querySelector('.ao-full');
+    if (have && have.dataset.pid === pid && have.dataset.scope === scope && have.isConnected) { use(have); return false; }
+    if (have && have.__om && have.__om.destroy) have.__om.destroy();
+    // one full office in the page at a time (the other page's ids would answer first): the other page builds again when shown
+    document.querySelectorAll('.ao-full').forEach(o => { if (!el.contains(o)) { if (o.__om && o.__om.destroy) o.__om.destroy(); o.remove(); } });
+    el.innerHTML = frame(pid, scope);
+    root = el.querySelector('.ao-full');
+    om = root.__om = AO().mountOffice(root, null, { full: true, onPaint: () => { sync(); if (scope === 'project' && window.TribeAgentsDash && window.TribeAgentsDash.repaint) window.TribeAgentsDash.repaint(); } });   // Working on follows the office too
+    flint = null;
     wireFrame();
     mountBox();
+    root.__flint = flint;
     show(tab, false);
     sync();
     return true;
@@ -77,11 +92,17 @@
 
   // ---------- the toolbar on the floor's top edge ----------
   function space() { const s = om && om.space && om.space(); return s || null; }
+  // ofx (p15): one slim bar of 32px icon buttons with tooltips, in groups split by a 1px line: Floor | Desks · Your
+  // look, Edit layout, Sound · zoom − + · ⋯ (Fit, the office's set, Hide the office for me and the rest). Phones: only ⋯
+  // (everything is in its menu).
+  const ib = (attrs, icon, label, extra = '') => `<button type="button" class="ofl-ib" ${attrs} aria-label="${esc(T(label))}" title="${esc(T(label))}"${extra}>${ico(icon, 16)}</button>`;
   function barHtml() {
-    const Of = O(), d = Of && Of.state(), hid = Of && Of.hidden(), v = Of ? Of.view() : 'desks';
-    const seg = !hid && d && d.on && Of.canFloor() ? `<div class="ofl-seg" role="group" aria-label="${esc(T('How to show the office'))}">${['floor', 'desks'].map(k => `<button type="button" class="ofl-sg${v === k ? ' on' : ''}" data-ofl-view="${k}" aria-pressed="${v === k}">${esc(T(k === 'floor' ? 'Floor' : 'Desks'))}</button>`).join('')}</div>` : `<span class="ofl-bar-t">${esc(T(hid ? 'The office is hidden' : 'The office'))}</span>`;
-    const zoom = !hid && v === 'floor' && space() ? `<span class="ofl-zoom"><button type="button" class="ofl-ib" data-ofl-zoom="out" aria-label="${esc(T('Zoom out'))}" title="${esc(T('Zoom out'))}">−</button><button type="button" class="ofl-ib" data-ofl-zoom="in" aria-label="${esc(T('Zoom in'))}" title="${esc(T('Zoom in'))}">+</button></span>` : '';
-    return `${seg}${zoom}<button type="button" class="ofl-ib ofl-more" id="ao-more" aria-haspopup="menu" aria-expanded="false" aria-label="${esc(T('More'))}" title="${esc(T('More'))}">${ico('more', 16)}</button>`;
+    const Of = O(), d = Of && Of.state(), hid = Of && Of.hidden(), v = Of ? Of.view() : 'desks', sp = space(), info = sp && sp.info ? sp.info() : null;
+    const seg = !hid && d && d.on && Of.canFloor() ? `<div class="ofl-grp ofl-seg" role="group" aria-label="${esc(T('How to show the office'))}">${[['floor', 'map', 'Floor'], ['desks', 'list', 'Desks']].map(([k, i, l]) => `<button type="button" class="ofl-ib ofl-sg${v === k ? ' on' : ''}" data-ofl-view="${k}" aria-pressed="${v === k}" aria-label="${esc(T(l))}" title="${esc(T(l))}">${ico(i, 16)}</button>`).join('')}</div>` : `<span class="ofl-bar-t">${esc(T(hid ? 'The office is hidden' : 'The office'))}</span>`;
+    const floor = !hid && v === 'floor' && info;
+    const mine = floor ? `<div class="ofl-grp" role="group" aria-label="${esc(T('You and the office'))}">${info.canLook ? ib('data-ofl-do="look"', 'user', 'Your look') : ''}${info.canSet ? ib('data-ofl-do="edit"', 'rename', 'Edit layout') : ''}${ib('data-ofl-do="sound"', info.sound ? 'sound' : 'mute', info.sound ? 'Sound on' : 'Sound off', ` aria-pressed="${!!info.sound}"`)}</div>` : '';
+    const zoom = floor ? `<div class="ofl-grp ofl-zoom" role="group" aria-label="${esc(T('Zoom'))}">${ib('data-ofl-zoom="out"', 'minus', 'Zoom out')}${ib('data-ofl-zoom="in"', 'plus', 'Zoom in')}</div>` : '';
+    return `${seg}${mine}${zoom}<div class="ofl-grp ofl-grp-more">${ib('id="ao-more" aria-haspopup="menu" aria-expanded="false"', 'more', phone() ? 'The office' : 'More')}</div>`;
   }
   function paintBar() {
     const b = root && root.querySelector('#ao-bar'); if (!b) return;
@@ -96,16 +117,24 @@
   function menuHtml() {
     const Of = O(), sp = space(), info = sp && sp.info ? sp.info() : null, v = Of ? Of.view() : 'desks', hid = Of && Of.hidden();
     const item = (k, label, sub, extra = '') => `<button type="button" role="menuitem" class="ofl-mi" data-aom="${k}"${extra}><span class="ofl-mi-t"><b>${esc(T(label))}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</span></button>`;
+    const ph = phone(), Of2 = O(), d = Of2 && Of2.state(), tribe = !!(C() && C().hasToken && C().hasToken());
+    // phones: the bar is one ⋯, so its menu holds the view, the panel's tabs and the two head actions too
+    const phonePart = ph ? [
+      !hid && d && d.on && Of2.canFloor() ? item('view', v === 'floor' ? 'Show the desks' : 'Show the floor', T(v === 'floor' ? 'A calm list of who is at their desk' : 'Everyone as a character, walking')) : '',
+      ...tabsOf().map(([k, l]) => item('tab-' + k, l, '')),
+      tribe ? item('add', 'Add an AI helper', T('Claude, ChatGPT, Codex, Gemini, Cursor…')) : '',
+      tribe ? item('friend', 'Invite a friend', T('A link, a QR code or a code to type')) : '',
+    ].join('') : '';
     const floorPart = !hid && v === 'floor' && info ? [
       item('fit', 'Fit', T('Back to the whole office, filling the screen')),
-      info.canLook ? item('look', 'Your look', T('Your character on the floor')) : '',
+      ph && info.canLook ? item('look', 'Your look', T('Your character on the floor')) : '',
       info.canSet ? `<label class="ofl-mi ofl-mset"><span class="ofl-mi-t"><b>${esc(T('Office'))}</b><small>${esc(T('The look of the whole floor'))}</small></span><select class="input sm" data-aom-set aria-label="${esc(T('Office'))}">${info.sets.map(s => `<option value="${esc(s.id)}"${s.id === info.set ? ' selected' : ''}>${esc(s.name)}</option>`).join('')}</select></label>` : '',
-      info.canSet ? item('edit', 'Edit layout', T('Move desks, plants and walls')) : '',
-      item('sound', info.sound ? 'Sound on' : 'Sound off', T('A soft chime when someone needs your OK'), ` role="menuitemcheckbox" aria-checked="${info.sound}"`),
+      ph && info.canSet ? item('edit', 'Edit layout', T('Move desks, plants and walls')) : '',
+      ph ? item('sound', info.sound ? 'Sound on' : 'Sound off', T('A soft chime when someone needs your OK'), ` role="menuitemcheckbox" aria-checked="${info.sound}"`) : '',
     ].join('') : '';
     const S = window.TribeStatus && window.TribeStatus.now ? window.TribeStatus.now() : null;
     const gh = AO() && AO().ghLine ? AO().ghLine() : null;
-    return `${floorPart}${floorPart ? '<hr>' : ''}
+    return `${phonePart}${phonePart ? '<hr>' : ''}${floorPart}${floorPart ? '<hr>' : ''}
       ${item('hide', hid ? 'Show the office' : 'Hide the office for me', T('Only on this device'))}
       ${item('intro', 'Show the intro again', T('What the office is, in two slides'))}
       <hr>
@@ -133,6 +162,8 @@
     if (k === 'sound') { if (sp) sp.act('sound'); const on = sp && sp.info().sound; btn.setAttribute('aria-checked', String(!!on)); btn.querySelector('b').textContent = T(on ? 'Sound on' : 'Sound off'); return; }
     if (k === 'hide') { closeMenu(); O().setHidden(!O().hidden()); return; }
     if (k === 'intro') { closeMenu(); if (O().intro) O().intro(); return; }   // feat/p13b-office
+    if (k === 'view') { closeMenu(); O().setView(O().view() === 'floor' ? 'desks' : 'floor'); return; }   // ofx: phones
+    if (k.startsWith('tab-')) { closeMenu(); return phone() ? sheet(k.slice(4)) : (setPanel(true), show(k.slice(4))); }
     closeMenu();
     if (k === 'how') return how();
     if (AO() && AO().run) AO().run(k, btn);
@@ -146,7 +177,7 @@
   }
   // ---------- the side panel ----------
   function show(k, focus) {
-    if (!TABS.some(t => t[0] === k) || !root) return;
+    if (!root || !tabsOf().some(t => t[0] === k)) return;
     tab = k; ls.set(LS_TAB, k);
     const go = () => {
       root.querySelectorAll('.ofl-tab').forEach(b => { const on = b.dataset.oflTab === k; b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1; });
@@ -190,7 +221,7 @@
     const box = root && root.querySelector('#ao-updates'); if (!box || !C() || !C().hasToken || !C().hasToken()) return;
     const n = ++upSeq, pid = pidNow();
     const p = ((window.TribeProjects && window.TribeProjects.list && window.TribeProjects.list()) || []).find(x => x.id === pid) || { id: pid, name: '' };
-    const [d, ch] = await Promise.all([C().api(`/projects/${encodeURIComponent(pid)}/pulse`).catch(() => ({})), C().api('/agents/channel?limit=12').catch(() => ({ messages: [] }))]);
+    const [d, ch] = await Promise.all([pid ? C().api(`/projects/${encodeURIComponent(pid)}/pulse`).catch(() => ({})) : Promise.resolve({}), C().api('/agents/channel?limit=12').catch(() => ({ messages: [] }))]);
     if (n !== upSeq || !box.isConnected) return;
     const st = C().state ? C().state() : {}, members = st.members || [], nameOf = id => ((members.find(m => m.id === id) || {}).name) || T('someone');
     const meId = (st.me || {}).id;
@@ -270,7 +301,7 @@
   }
   // "/" anywhere on this page (outside a text box) puts you in the box
   document.addEventListener('keydown', e => {
-    if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey || !root || !root.isConnected || !flint || document.body.dataset.view !== 'coord') return;
+    if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey || !root || !root.isConnected || !flint || !onPage()) return;
     const t = e.target; if (t && (t.isContentEditable || /^(input|textarea|select)$/i.test(t.tagName))) return;
     if (!root.offsetParent) return;
     e.preventDefault(); flint.input.focus(); flint.input.value = '/'; cmdSel = 0; paintCmds(); paintChips();
@@ -394,7 +425,20 @@
     const h = root.querySelector('#ao-here'); if (h) { const html = hereHtml(); if (h.__sig !== html) { h.__sig = html; h.innerHTML = html; } }
     if (AO() && AO().refresh) AO().refresh();
     root.dataset.view = O() ? (O().hidden() ? 'hidden' : O().view()) : 'desks';
+    fitPhone();
   }
+  // ofx: phones: the floor fills the screen from under the head line down to the tab bar
+  function fitPhone() {
+    if (!root || !root.isConnected) return;
+    if (!phone()) { root.style.removeProperty('--ofl-h'); return; }
+    const m = root.querySelector('.ofl-main'); if (!m || !m.offsetParent) return;
+    let bottom = innerHeight;
+    document.querySelectorAll('.tabbar, .m2-homebar').forEach(b => { if (!b.offsetParent && getComputedStyle(b).position !== 'fixed') return; const r = b.getBoundingClientRect(); if (r.height && r.top > innerHeight / 2 && r.top < bottom && getComputedStyle(b).visibility !== 'hidden' && getComputedStyle(b).display !== 'none') bottom = r.top; });
+    const sc = m.closest('.main'), top = m.getBoundingClientRect().top + (sc ? sc.scrollTop : 0);
+    const h = Math.max(300, Math.round(bottom - top));
+    if (root.__h !== h) { root.__h = h; root.style.setProperty('--ofl-h', h + 'px'); }
+  }
+  addEventListener('resize', () => { if (root && root.isConnected) sync(); });
 
   // ---------- wiring ----------
   function wireFrame() {
@@ -405,6 +449,7 @@
       const sb = t.closest('[data-ofl-sheet]'); if (sb) { if (phone()) return sheet(sb.dataset.oflSheet); setPanel(true); return show(sb.dataset.oflSheet); }
       const v = t.closest('[data-ofl-view]'); if (v) return O().setView(v.dataset.oflView);
       const z = t.closest('[data-ofl-zoom]'); if (z) { const sp = space(); if (sp) sp.act(z.dataset.oflZoom); return; }
+      const dz = t.closest('[data-ofl-do]'); if (dz) { const sp = space(); if (sp) { sp.act(dz.dataset.oflDo); if (dz.dataset.oflDo === 'sound') { paintBar(); const s = root.querySelector('[data-ofl-do="sound"]'); if (s) s.focus({ preventScroll: true }); } } return; }
       if (t.closest('#ao-more')) return openMenu();
       const mi = t.closest('[data-aom]'); if (mi) return menuAct(mi.dataset.aom, mi);
       const av = t.closest('#ao-here [data-desk]'); if (av) return O().openCard(av.dataset.desk);
@@ -413,7 +458,7 @@
     root.addEventListener('keydown', e => {
       const tb = e.target.closest && e.target.closest('[data-ofl-tab]');
       if (tb && ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'].includes(e.key)) {
-        const ks = TABS.map(x => x[0]), i = ks.indexOf(tb.dataset.oflTab);
+        const ks = tabsOf().map(x => x[0]), i = ks.indexOf(tb.dataset.oflTab);
         const n = e.key === 'Home' ? 0 : e.key === 'End' ? ks.length - 1 : (i + (e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : -1) + ks.length) % ks.length;
         e.preventDefault(); show(ks[n], true); return;
       }
@@ -428,7 +473,7 @@
     document.addEventListener('mousedown', e => { const m = root && root.querySelector('#ao-menu'); if (m && !m.contains(e.target) && !(e.target.closest && e.target.closest('#ao-more'))) closeMenu(); });
   }
   // leaving the page closes the sheet and the menu
-  new MutationObserver(() => { if (document.body.dataset.view !== 'coord') { closeSheet(); closeMenu(); } }).observe(document.body, { attributes: true, attributeFilter: ['data-view'] });
+  new MutationObserver(() => { if (!onPage()) { closeSheet(); closeMenu(); } }).observe(document.body, { attributes: true, attributeFilter: ['data-view'] });
 
   // tab(k): show a tab without popping the phone's sheet open (computers open the panel)
   const tab0 = k => { if (!phone()) { if (root && root.dataset.panel !== 'open') { ls.set(LS_PANEL, 'open'); root.dataset.panel = 'open'; } } show(k); };

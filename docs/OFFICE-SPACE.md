@@ -4,7 +4,7 @@ Office Space is the office drawn as a top-down pixel floor, in the art of Pixel 
 office**, the one page for people and AI helpers (see below). The desks are always there; the pixel floor is one switch
 per tribe (the host or an admin turns it on, from the line above the desks or Settings), and anyone can hide the office
 for themselves. On a computer with the floor on it opens as the floor, with who's here as avatars in the head line, and **Desks**
-switches back to the calm list. Phones always get the list.
+switches back to the calm list. Phones get the floor too, filling the screen under one slim head line.
 
 ## Agents & office (one view)
 
@@ -16,9 +16,12 @@ In a project the page is the office, full size (`app/ui/officefull.js`):
 
 1. **The head**: one line: "Agents & office · 2 people online · 1 AI helper working", who is here as small avatars, and
    **Add an AI helper** / **Invite a friend**.
-2. **The office** fills the page: the floor or the desks. A slim toolbar on its top edge has Floor | Desks, − + and one
-   **⋯** menu: Fit, Your look, the office's set, Edit layout (host), Sound, Hide the office for me, Where your tribe runs,
-   What's private and Back up to GitHub. A click on someone at a desk, on the floor or on an avatar opens the same card
+2. **The office** fills the page edge to edge, with the hall drawn around it and no card frame: the floor or the
+   desks. One slim toolbar floats inside its top edge: 32px icon buttons with tooltips, in groups split by a 1px line:
+   Floor | Desks · Your look, Edit layout (host), Sound · − + · **⋯** (Fit, the office's set, Hide the office for me,
+   Show the intro again, Where your tribe runs, What's private, How AI helpers work, Back up to GitHub). On phones the
+   bar is the one **⋯**, and its menu also holds the view, the panel's tabs, Your look, Sound, Add an AI helper and
+   Invite a friend. A click on someone at a desk, on the floor or on an avatar opens the same card
    (`TribeOffice.openCard`: Message, Call, Give a task, Open what they're working on, Profile; for AI helpers Approve /
    Ask for changes, Pause, its page). A task given to an AI helper goes through the fleet's route, so it hears at once.
 3. **The side panel** (folds to an icon rail; a bottom sheet on phones): **Working on** in one order: Needs you
@@ -32,14 +35,15 @@ In a project the page is the office, full size (`app/ui/officefull.js`):
    /flint, /look, /where); "add claude" opens Claude's one setup; a request Flint knows ("invite a friend", "make the
    website darker", "what's everyone doing?") runs in Flint, with no AI needed. Replies show above it for a moment.
 
-Home with no project shows the same parts for every project (`agentshub.js`).
+Home's **All agents & offices** is the same full office (`agentshub.js` calls `TribeOfficeFull.ensure(el, 'all', { scope: 'all' })`): the floor, the toolbar and the box are the same; the side panel has Working on (every project's AI helpers, the next step, the four loops, how agents work) and Updates. One full office is in the page at a time; the other page builds again when it is shown.
 
 Tests: `app/test/e2e_agents_office.py`, `app/test/e2e_office_full.py`.
 
-The floor starts as Pixel Agents' default office: a wood work room with two desks and a meeting table, a blue lounge with
-sofas around a coffee table, a checker corner, bookshelves, plants, a clock and paintings on navy walls. A whiteboard
-stands in for the task board. Bigger tribes get a wider work room (two more desks for every four columns, up to 40
-columns); if there are still more people than seats, a desk, a computer and a stool appear on free floor. The floor is
+The floor starts as a whole office: Pixel Agents' default work room (wood, two desks and the hot-desk table) and blue
+lounge (sofas around a coffee table, a checker corner, the whiteboard that stands in for the task board), and under a
+wall with two doorways three more rooms in the same art: the meeting room, the lobby with the mailroom shelf and the
+front door, and the kitchen. See "The office as a place" below. Bigger tribes get a wider work room and lobby (two
+more desks for every four columns, up to 40 columns); if there are still more people than seats, a desk, a computer and a stool appear on free floor. The floor is
 drawn at a whole-number pixel zoom. In Agents & office the camera picks the biggest zoom that keeps everyone in view and
 looks where people are, and more building (hall floor) is drawn around the office so the art reaches every edge; + and −
 zoom, drag looks around, and Fit in ⋯ puts it back.
@@ -76,6 +80,7 @@ Characters follow what is really happening:
 | An agent is reading (listing tasks, the overview, searching) | Sits at the desk and reads |
 | Someone just handed work in | Goes to the whiteboard, with a "Done" bubble |
 | Waiting on something | Stands at the bookshelves |
+| In a call | Sits at the meeting room's table |
 | Idle, away or paused | Sits in the lounge |
 | Offline | Walks out of the door |
 
@@ -89,6 +94,41 @@ their seat or computer) for a card:
 - **Flint:** Ask Flint, What to do next, Polish a design.
 
 The card only uses features TribeCode already has. DM text never appears on the floor or in its data.
+
+## The office as a place (ofx, p15)
+
+The owner asked for the office to feel like a complete space again. What it is now, and the recommendations behind it:
+
+| Room | Where | What it is for | Walk there (or click its thing) and it offers |
+| --- | --- | --- | --- |
+| Work room | top left, wood | everyone's desk; AI helpers type here | (your desk: sit and work) |
+| Lounge | top right, blue | idle and away; the whiteboard is the task board | the whiteboard: **Open Tasks** |
+| Meeting room | bottom left | calls: people in a call sit at its table | **Start a call** (or **Open the call**) |
+| Lobby · Mailroom | bottom middle, the shelf | files and backups (Flint carries them to the shelf) | **Open Files** |
+| Lobby · Front door | bottom middle, the mat | people arrive and leave here | **Invite a friend** |
+| Kitchen | bottom right, checker | coffee; Flint waits by it | **Open Messages** |
+
+Recommendations (done ones marked):
+
+1. **One big immersive scene, nothing boxed** (done): the floor edge to edge on every page that shows the office, the
+   hall drawn around it, no card frame, no row of people chips (who is here is in the head line and Working on's Here).
+2. **One slim toolbar** (done): icon buttons of one size on one baseline, tooltips and labels, one ⋯ for the rest;
+   phones get one ⋯.
+3. **Rooms with a purpose** (done): each room is a zone (`layout.areas[].k`: work, lounge, meet, files, door, kitchen)
+   labelled quietly on its floor. Walking into a room, or clicking its thing (the shelf, the whiteboard, the coffee, a
+   chair at the meeting table), shows a small offer over your head with one button; Esc or × closes it. Nothing opens
+   by itself, so walking around never throws you out of the office.
+4. **"You are here"** (done): the first time the floor draws in a session, everything but you dims for a moment. The
+   first-visit flow keeps its own "This is you".
+5. **Calls meet in the meeting room** (done): a call walks people to the meeting table (the lounge's sofas when a
+   custom layout has no meeting room).
+6. **Calm and fast** (kept): the same art and one canvas; drawing pauses off screen; the offer and labels are plain
+   elements over the canvas, so they translate and stay crisp.
+7. Next, not done yet: a room's light comes on while it is in use (the meeting room during a call); a mail slot that
+   blinks when a file is shared with you; a "Back soon" note on the front door for someone travelling; rooms of a
+   custom layout named from Edit layout's Areas with a kind picker.
+
+Tests: `app/test/e2e_office_full.py` (6. the rooms), `app/test/e2e_agents_office.py` (Home's office is the big office).
 
 ## How it is drawn
 

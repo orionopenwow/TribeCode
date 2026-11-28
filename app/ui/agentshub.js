@@ -85,9 +85,19 @@
   let homeOffice = null;
   function loadFleet(sec, quiet) {
     if (quiet && document.activeElement && document.activeElement.closest && document.activeElement.closest('#view-agents-hub input, #view-agents-hub select')) return;
-    const AO = window.TribeAgentsOffice;
+    const AO = window.TribeAgentsOffice, FU = window.TribeOfficeFull;
     let root = sec.querySelector('#fl-root');
-    if (!root) {
+    // ofx (p15): the same full office as a project's Agents & office (officefull.js, scope 'all'): the floor edge to edge
+    // with the hall around it, one slim toolbar, the box; Working on in the side panel holds every project's AI helpers
+    if (AO && FU) {
+      let host = sec.querySelector(':scope > .ah-ofl');
+      if (!host) { sec.innerHTML = '<div class="ah-ofl" id="ah-ofl"></div>'; host = sec.querySelector('.ah-ofl'); }
+      FU.ensure(host, 'all', { scope: 'all' });
+      const work = host.querySelector('#ao-work');
+      root = work && work.querySelector('#fl-root');
+      if (work && !root) { work.innerHTML = '<div id="fl-root" class="ah-fl-work"></div>'; root = work.querySelector('#fl-root'); }
+      AO.wire(host); FU.sync();
+    } else if (!root) {
       sec.innerHTML = `<div class="ah ah-fleet">${AO ? AO.head({ scope: 'all' }) + AO.office() : head()}<div id="fl-root"></div></div>`; root = sec.querySelector('#fl-root');
       if (AO) { homeOffice = AO.mountOffice(sec, homeOffice); AO.wire(sec); }
     }
