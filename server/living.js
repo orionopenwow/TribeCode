@@ -238,6 +238,7 @@ module.exports = function living({ P, W, base, perms, approvals, broadcast, post
     const ss = load(pid), rec = ss.waiting[k];
     if (rec) await git(w, ['update-ref', '-d', `refs/heads/${rec.branch}`]);
     delete ss.waiting[k]; save(pid, ss); tell(pid);
+    if (rec && perms && perms.audit) try { perms.audit(me, 'version-approved', null, { project: pid, projectName: (P.get(pid) || {}).name, author: rec.byName || undefined }); } catch {}   // p16: the activity log
     // Backup on GitHub on: the main version goes there as soon as this step is done (sync.js runs in the same queue)
     const sy = sync();
     try { const st = sy && sy.load(pid).settings; if (st && st.repo && st.mode === 'auto' && !st.paused) setTimeout(() => sy.ship(pid, me, { why: 'approved' }).catch(e => log(`living backup ${pid}: ${e.message}`)), 0); } catch {}

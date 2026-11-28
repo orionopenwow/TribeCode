@@ -133,6 +133,7 @@ module.exports = function look({ base, P, tribe, saveTribe, broadcast, getMember
       const n = String(b.name || '').replace(/\s+/g, ' ').trim().slice(0, 48);
       if (!n) throw err(400, 'give the tribe a name');
       tribe.name = n; saveTribe();
+      try { if (perms && perms.audit) perms.audit(me, 'settings', null, { what: 'tribe name' }); } catch {}   // p16: the activity log
     }
   }
   async function setProject(b, me) {

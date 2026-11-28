@@ -49,6 +49,9 @@ const CAPS = [
   { id: 'app.edit', group: 'Projects', label: 'Change the phone app design (App Creator)', roles: ['admin', 'mod', 'builder'] },
   { id: 'motion.edit', group: 'Projects', label: 'Change motion graphics and clips', roles: ['admin', 'mod', 'builder'] },
   { id: 'launch.edit', group: 'Projects', label: 'Change the store page (Launch kit)', roles: ['admin', 'mod', 'builder'] },
+  // p16 members: two rows the plain "What each role can do" grid needs (server/team.js), checked where calls start and helpers are added
+  { id: 'calls.start', group: 'Community', label: 'Start calls', roles: ['admin', 'mod', 'builder'] },
+  { id: 'agents.add', group: 'Community', label: 'Add AI helpers', roles: ['admin', 'mod', 'builder'] },
   { id: 'group.decide', group: 'Community', label: 'Change how the group decides, its roles and words', roles: ['admin'] },   // feat/group-styles (server/groupstyle.js)
   // Host only, hard-coded where they are checked, never overridable.
   { id: 'tribe.hosting', group: 'Host only', label: 'Hosting, sharing and tunnels', locked: true },
@@ -59,7 +62,7 @@ const CAPS = [
 const CAP = Object.fromEntries(CAPS.map(c => [c.id, c]));
 const MAX_MUTE_MIN = 7 * 24 * 60;
 
-function perms({ P, store, getMembers, saveMembers, bus, broadcast, pushPresence, pushProjects = () => {}, postChat = () => {}, str, now = () => Date.now() }) {
+function perms({ P, store, getMembers, saveMembers, bus, broadcast, pushPresence, pushProjects = () => {}, postChat = () => {}, str, now = () => Date.now(), ownerId = () => null }) {
   const FILE = '.tribe/perms.json';
   let db = store.readJSON(FILE, null) || {};
   db.overrides = db.overrides && typeof db.overrides === 'object' ? db.overrides : {};
@@ -68,12 +71,23 @@ function perms({ P, store, getMembers, saveMembers, bus, broadcast, pushPresence
   const err = (status, msg) => Object.assign(new Error(msg), { status });
   const member = mid => getMembers().find(m => m.id === mid) || null;
   const expired = m => !!m.guestUntil && Date.parse(m.guestUntil) < now();
+  // p16 members: the tribe's owner. By default the person whose computer runs it (role 'host'); after "Hand over
+  // ownership" (server/team.js) another member. The owner acts at the top rank; a host computer's person who handed
+  // ownership over acts as an admin. Host-only (locked) rows stay hard-coded to the computer where they are checked.
+  function theOwner() {
+    const o = ownerId(), m = o && member(o);
+    if (m && m.role !== 'agent' && !m.guestUntil) return m.id;
+    const h = getMembers().find(x => x.role === 'host'); return h ? h.id : null;
+  }
+  const top = m => !!m && m.role !== 'agent' && m.id === theOwner();
 
   // ---------- roles ----------
   // Effective role in a project: the tribe role, raised (never lowered) by a project override of mod or admin.
   function roleIn(m, pid) {
     if (!m) return null;
-    if (m.role === 'host' || m.role === 'agent') return m.role;
+    if (top(m)) return 'host';
+    if (m.role === 'agent') return m.role;
+    if (m.role === 'host') return 'admin';   // handed ownership over: an admin (the computer's own rows stay theirs)
     let r = RANK[m.role] ? m.role : 'builder';
     const pr = pid && P.get(pid) && (P.get(pid).members || {})[m.id];
     if ((pr === 'admin' || pr === 'mod') && RANK[pr] > RANK[r] && !m.guestUntil) r = pr;
@@ -104,6 +118,7 @@ function perms({ P, store, getMembers, saveMembers, bus, broadcast, pushPresence
   const lastNo = new Map();   // member id -> { cap, pid, at }: the most recent refusal, so a 403 can say who CAN do it
   function can(m, cap, pid = P.current()) {
     if (!m || !CAP[cap] || expired(m)) return false;
+    if (CAP[cap].locked && m.role !== 'host') return false;
     const base = allowed(cap, actingRole(m, pid));
     const ok = style && !CAP[cap].locked ? !!style.hook(m, cap, pid, base) : base;
     if (!ok) lastNo.set(m.id, { cap, pid: pid || null, at: now() });
@@ -146,8 +161,8 @@ function perms({ P, store, getMembers, saveMembers, bus, broadcast, pushPresence
   // ---------- rules for acting on another person ----------
   // You act on someone only if you outrank them (the host outranks everyone; nobody acts on the host).
   function outranks(me, target, pid) {
-    if (!me || !target || target.role === 'host') return false;
-    if (me.role === 'host') return true;
+    if (!me || !target || top(target) || target.role === 'host') return false;
+    if (top(me)) return true;
     return rank(me, pid) > rank(target, pid);
   }
 
@@ -157,17 +172,17 @@ function perms({ P, store, getMembers, saveMembers, bus, broadcast, pushPresence
     if (me.role === 'agent') throw err(403, 'agents never change roles');
     if (t.id === me.id) throw err(403, 'you can\'t change your own role');
     if (t.role === 'agent') throw err(403, 'agents follow their owner and never go above builder');
-    if (t.role === 'host') throw err(403, 'nobody changes the host\'s role');
+    if (t.role === 'host' || top(t)) throw err(403, 'nobody changes the owner\'s role');
     if (!ASSIGNABLE.includes(role) && !(pid && role === null)) throw err(400, 'role must be admin, mod, builder or spectator');
     if (pid && role === 'spectator') throw err(400, 'a project role raises someone to mod or admin; make them a spectator tribe-wide instead');
     if (pid && !P.get(pid)) throw err(404, 'project not found');
     if (pid && !P.canSee(t, pid)) throw err(400, `${t.name} isn't in that project`);
     if (!can(me, 'roles.assign', pid)) throw err(403, 'your role can\'t change roles');
     if (t.guestUntil && role && RANK[role] > RANK.builder) throw err(403, 'guest passes stay builder or spectator');
-    const myRank = me.role === 'host' ? RANK.host : rank(me, pid);
-    const manageAdmins = me.role === 'host' || can(me, 'roles.manage_admins', pid);
+    const myRank = top(me) ? RANK.host : rank(me, pid);
+    const manageAdmins = top(me) || can(me, 'roles.manage_admins', pid);
     const cur = roleIn(t, pid);
-    if (me.role !== 'host') {
+    if (!top(me)) {
       if (cur === 'admin' && !manageAdmins) throw err(403, 'only the host changes an admin (unless the host lets admins do it)');
       if (cur !== 'admin' && RANK[cur] >= myRank) throw err(403, `you can't change someone at or above your own role`);
       if (role === 'admin' ? !manageAdmins : role && RANK[role] >= myRank) throw err(403, 'you can only give roles below your own');
@@ -244,26 +259,26 @@ function perms({ P, store, getMembers, saveMembers, bus, broadcast, pushPresence
     const c = CAP[cap];
     if (!c || c.locked || role === 'host' || !COLUMNS.includes(role)) return false;
     if (c.cols && !c.cols.includes(role)) return false;
-    if (me.role === 'host') return true;
+    if (top(me)) return true;
     if (!atLeast(me, 'admin')) return false;
     return RANK[role] < rank(me) && can(me, cap) && cap !== 'roles.manage_admins';   // never more than you have yourself
   }
-  function setOverride(me, cap, role, on) {
+  function setOverride(me, cap, role, on, quiet = false) {
     if (!CAP[cap]) throw err(400, 'unknown capability');
     if (CAP[cap].locked) throw err(403, 'host only: this can never be shared');
-    if (!editableCell(me, cap, role)) throw err(403, me.role === 'host' || atLeast(me, 'admin') ? 'you can only change rows you hold, for roles below yours' : 'only the host and admins change privileges');
+    if (!editableCell(me, cap, role)) throw err(403, top(me) || atLeast(me, 'admin') ? 'you can only change rows you hold, for roles below yours' : 'only the host and admins change privileges');
     const def = CAP[cap].roles.includes(role), o = db.overrides[cap] || {};
     const before = allowed(cap, role);
     if (!!on === def) delete o[role]; else o[role] = !!on;
     if (Object.keys(o).length) db.overrides[cap] = o; else delete db.overrides[cap];
     save();
-    if (before !== !!on) audit(me, 'privilege', null, { cap, role, on: !!on });
+    if (before !== !!on && !quiet) audit(me, 'privilege', null, { cap, role, on: !!on });
     broadcast({ type: 'perms' });
     return matrix(me);
   }
   function reset(me) {
-    if (me.role !== 'host' && !atLeast(me, 'admin')) throw err(403, 'only the host and admins change privileges');
-    for (const cap of Object.keys(db.overrides)) for (const role of Object.keys(db.overrides[cap])) if (editableCell(me, cap, role) || (me.role === 'host')) delete db.overrides[cap][role];
+    if (!top(me) && !atLeast(me, 'admin')) throw err(403, 'only the host and admins change privileges');
+    for (const cap of Object.keys(db.overrides)) for (const role of Object.keys(db.overrides[cap])) if (editableCell(me, cap, role) || top(me)) delete db.overrides[cap][role];
     for (const cap of Object.keys(db.overrides)) if (!Object.keys(db.overrides[cap]).length) delete db.overrides[cap];
     save(); audit(me, 'privileges-reset', null); broadcast({ type: 'perms' });
     return matrix(me);
@@ -275,7 +290,7 @@ function perms({ P, store, getMembers, saveMembers, bus, broadcast, pushPresence
   function membersView(me, pid) {
     return getMembers().filter(m => m.role !== 'agent' && !expired(m)).map(m => {
       const role = m.role, pr = pid && P.get(pid) ? (P.get(pid).members || {})[m.id] || null : null;
-      const opts = m.id === me.id || m.role === 'host' ? [] : ASSIGNABLE.filter(r => { try { checkOnly(me, m, r); return true; } catch { return false; } });
+      const opts = m.id === me.id || m.role === 'host' || top(m) ? [] : ASSIGNABLE.filter(r => { try { checkOnly(me, m, r); return true; } catch { return false; } });
       return { id: m.id, name: m.name, color: m.color, role, label: LABEL[role] || role, projectRole: pr === 'admin' || pr === 'mod' ? pr : null, guest: !!m.guestUntil,
         mutedUntil: mutedUntil(m.id), options: opts, canMute: m.id !== me.id && can(me, 'members.mute') && outranks(me, m) };
     });
@@ -284,7 +299,7 @@ function perms({ P, store, getMembers, saveMembers, bus, broadcast, pushPresence
   function checkOnly(me, t, role) {
     if (t.guestUntil && RANK[role] > RANK.builder) throw err(403, 'guest');
     if (!can(me, 'roles.assign')) throw err(403, 'no');
-    if (me.role === 'host') return true;
+    if (top(me)) return true;
     const myRank = rank(me), manage = can(me, 'roles.manage_admins'), cur = roleIn(t);
     if (cur === 'admin' && !manage) throw err(403, 'no');
     if (cur !== 'admin' && RANK[cur] >= myRank) throw err(403, 'no');
@@ -297,10 +312,10 @@ function perms({ P, store, getMembers, saveMembers, bus, broadcast, pushPresence
     const pid = P.current();
     const wrap = fn => { try { return send(res, 200, fn()); } catch (e) { return fail(res, e.status || 400, e.message); } };
     if (m === 'GET' && !b) {
-      const manager = me.role === 'host' || atLeast(me, 'admin') || can(me, 'roles.assign');
+      const manager = top(me) || atLeast(me, 'admin') || can(me, 'roles.assign');
       return send(res, 200, { me: { id: me.id, role: actingRole(me, pid), tribeRole: me.role, caps: capsOf(me, pid), mutedUntil: mutedUntil(me.id) },
         labels: LABEL, roles: ROLES, columns: COLUMNS, ranks: RANK,
-        ...(manager ? { matrix: matrix(me), members: membersView(me, pid), canReset: me.role === 'host' || atLeast(me, 'admin') } : {}) });
+        ...(manager ? { matrix: matrix(me), members: membersView(me, pid), canReset: top(me) || atLeast(me, 'admin') } : {}) });
     }
     if (me.role === 'agent' && !(me.invited && me.adminAsMe && ['mute', 'remove'].includes(b))) return fail(res, 403, 'agents don\'t manage roles');   // an invited Claude acting as its admin may moderate, never change roles
     const body = m === 'GET' || m === 'DELETE' ? {} : await readBody(req).catch(() => ({}));
@@ -311,14 +326,16 @@ function perms({ P, store, getMembers, saveMembers, bus, broadcast, pushPresence
     if (m === 'DELETE' && b === 'mute' && c) return wrap(() => unmute(me, c));
     if (m === 'POST' && b === 'remove') return wrap(() => removeFromProject(me, str(body.member, 64), str(body.project, 40) || pid));
     if (m === 'GET' && b === 'audit') {
-      if (me.role !== 'host' && !atLeast(me, 'admin')) return fail(res, 403, 'only the host and admins read the audit log');
+      if (!top(me) && !atLeast(me, 'admin')) return fail(res, 403, 'only the host and admins read the audit log');
       const n = Math.min(Number(url.searchParams.get('limit')) || 100, 500);
       return send(res, 200, { entries: store.readJSONL('.tribe/audit.jsonl', n).reverse() });
     }
     return fail(res, 404, 'not found');
   }
 
-  return { setStyle, styleOf, counting, passMark, refused, can, capsOf, roleIn, actingRole, rank, atLeast, outranks, allowed, mutedUntil, muteBlock, audit, assign, mute, unmute, removeFromProject, setOverride, reset, matrix, route, LABEL, CAPS, RANK };
+  // p16 members (server/team.js): the roles this person may give someone, by the same rules as assign()
+  const roleOptions = (me, t) => (!t || t.id === me.id || t.role === 'host' || t.role === 'agent' || top(t) ? [] : ASSIGNABLE.filter(r => { try { checkOnly(me, t, r); return true; } catch { return false; } }));
+  return { roleOptions, editableCell, top, theOwner, setStyle, styleOf, counting, passMark, refused, can, capsOf, roleIn, actingRole, rank, atLeast, outranks, allowed, mutedUntil, muteBlock, audit, assign, mute, unmute, removeFromProject, setOverride, reset, matrix, route, LABEL, CAPS, RANK };
 }
 perms.CAPS = CAPS; perms.RANK = RANK; perms.ROLES = ROLES; perms.LABEL = LABEL;
 module.exports = perms;

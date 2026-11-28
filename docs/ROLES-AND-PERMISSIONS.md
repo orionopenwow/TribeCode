@@ -205,3 +205,10 @@ picture (a list of what changed instead).
 - `app/test/e2e_cowork_editors.py`: pointers on the same part at different window sizes, outlines, "is editing",
   the soft lock, the website preview, Motion; a draft suggested, approved from the inbox, applied, undone; an AI
   helper's request; a council needing both; a phone (no pointers, no sideways scroll); live cursors off.
+
+## Members, owner and the plain grid (p16)
+
+- **Owner.** `.tribe/tribe.json` `owner` (a member id); none means the person whose computer runs the tribe. The owner acts at the top rank (`perms.top()`); the computer's person who handed ownership over acts as an admin, and host-only (locked) rows stay with the computer. Handing over (`POST /api/team/owner`, the tribe's name typed) makes the old owner an admin. The owner can't leave or be removed.
+- **Members** (`server/team.js`, `app/ui/members.js`): remove from the tribe ends every key, device link, open connection and pending invite of that person and their AI helpers; messages stay (`.tribe/former-members.json` keeps their name). Leave a project or the tribe from the project circle menu or Settings › Account.
+- **What roles can do**: eight plain rows over the capability table (two new rows: `calls.start`, `agents.add`), with Friends / Studio (the defaults) / Company presets written as ordinary overrides.
+- **Activity**: `.tribe/audit.jsonl` read for leads, without message text.
