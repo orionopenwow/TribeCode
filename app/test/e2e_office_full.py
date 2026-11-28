@@ -2,16 +2,23 @@
   1. 1440x900: the pixel floor fills the main area (beside the side panel, open and folded), most of its height, at a
      whole-pixel zoom; its art covers the whole floor area (more building around the office, no dark bands) with
      everyone in view, at 1440 (panel open and folded), 1920x1080 and 1100 wide; drag looks around, Fit puts it back; the head is one line; no people grid under the floor; no "Get set up" cards once an AI helper is in.
-  2. The toolbar: Floor | Desks, zoom - +, and one ... menu holding Your look, the office's set, Edit layout, Sound, Hide
-     the office for me, Where your tribe runs, What's private and GitHub.
+     ofx: the canvas fills >= 90% of the area beside the panel with no card frame, and the office (more rooms now) fills
+     >= 90% of the floor area's width or height.
+  2. The toolbar (ofx): one slim bar of 32px icon buttons (<= 34px, one baseline +-2px, each with a label and tooltip)
+     floating inside the floor's top edge: Floor | Desks, Your look, Edit layout, Sound, zoom - +, and one ... menu
+     holding Fit, the office's set, Hide the office for me, Where your tribe runs, What's private and GitHub. No loose
+     chip row, no loose Hide link.
   3. The box: one slim pill over the floor (not a band), two chips only while focused and empty; a plain message shows in
      Messages #general for a second browser; replies show above it; Up recalls, Esc clears; "/" lists the commands and
      "/task ..." makes a task; "@claude ..." gives the AI helper a task; Flint commands ("invite a friend", "what's
      everyone doing") run in Flint and never post to the chat; "add claude" opens Claude's setup.
   4. The side panel: Preview shows App and Website tabs (both exist) and switches; Working on shows the AI helper's
      work and an approval that works right there; Updates lists recent events, newest first.
-  5. 390px: the desks, the box pinned at the bottom, the panel as a bottom sheet from a tab strip; no sideways scroll,
-     40px targets.
+  5. 390px: the floor fills the screen under the head line down to the tab bar, the bar is one ... (the view, the panel's
+     tabs, Your look, Sound, Add an AI helper, Invite a friend in its menu), the box over the floor, the panel as a
+     bottom sheet; no sideways scroll, 40px targets.
+  6. The rooms (ofx): each room's name on its floor; walking to the shelf offers Files, the coffee Messages, the meeting
+     table a call, the front door the invite, and one tap on the offer opens it.
 Screenshots: /tmp/office-full-1440.png (Preview), /tmp/office-full-1440-working.png, /tmp/office-full-390.png.
 Usage: python app/test/e2e_office_full.py"""
 import json, os, subprocess, sys, tempfile, time, urllib.request, urllib.error
@@ -69,12 +76,27 @@ COVER = """(() => { const os = document.querySelector('#ad-office .os').__os, st
   return { st: [st.left, st.top, st.right, st.bottom], p: [p.left, p.top, p.right, p.bottom], bare, bareAt: bareAt.slice(0, 5), whole, off: ch.filter(q => !q[1]).map(q => q[0]), n: ch.length, scale: os.scale() }; })()"""
 
 
+TOOLBAR = """(() => { const bar = document.querySelector('#ao-bar'), st = document.querySelector('#ad-office .os-stage').getBoundingClientRect(), b = bar.getBoundingClientRect();
+  const btns = [...bar.querySelectorAll(':scope > .ofl-grp button, :scope > .ofl-grp > button')].filter(e => e.offsetParent);
+  const r = btns.map(e => e.getBoundingClientRect());
+  return { n: btns.length, h: r.map(x => Math.round(x.height)), bot: r.map(x => Math.round(x.bottom)), mid: r.map(x => Math.round(x.top + x.height / 2)),
+    bigBtn: [...bar.querySelectorAll('.btn')].filter(e => e.getBoundingClientRect().height > 34).length,
+    unlabelled: btns.filter(e => !e.getAttribute('aria-label') || !e.title).map(e => e.outerHTML.slice(0, 60)),
+    inside: b.top >= st.top && b.top - st.top <= 16 && b.left >= st.left && b.right <= st.right,
+    chips: document.querySelectorAll('#view-coord .of-roster, #view-coord .ao-full .of-chip').length,
+    hideOut: [...document.querySelectorAll('#view-coord [data-of-hide]')].filter(e => e.offsetParent).length }; })()"""
+
+FILL = """(() => { const m = document.querySelector('.ofl-main').getBoundingClientRect(), c = document.querySelector('#ad-office .os-canvas').getBoundingClientRect(), st = document.querySelector('#ad-office .os-stage').getBoundingClientRect();
+  const os = document.querySelector('#ad-office .os').__os, L = os.layout(), a = os.tileXY(0, 0), z = os.tileXY(L.w - 1, L.h - 1), tw = (z.x - a.x) / (L.w - 1);
+  return { cw: c.width / m.width, ow: (L.w * tw) / st.width, oh: (L.h * tw) / st.height, frame: getComputedStyle(document.querySelector('.ofl-main')).borderTopWidth, w: L.w, h: L.h }; })()"""
+
+
 def covers(pg, what):
     until(pg, "(document.querySelector('#ad-office .os') || {}).__os && document.querySelector('#ad-office .os').__os.art() && document.querySelector('#ad-office .os').__os.scale() > 0", 20, "drawn")
     pg.wait_for_timeout(700)
     r = pg.evaluate(COVER)
     assert all(abs(a - b) <= 2 for a, b in zip(r["st"], r["p"])), (what, "the art covers the floor area", r)
-    assert r["bare"] == 0, (what, "no dark bands", r)
+    assert r["bare"] <= 2, (what, "no dark bands (a band hits dozens of samples; one or two can be the dark top of an inside wall)", r)
     assert r["n"] >= 2 and not r["off"], (what, "everyone in view", r)
     assert r["scale"] == int(r["scale"]) and r["scale"] >= 1, (what, "whole pixels", r)
     assert r["whole"] or r["scale"] == 2, (what, "the whole office is in view", r)
@@ -143,6 +165,9 @@ def main():
                   const os = document.querySelector('#ad-office .os').__os;
                   return { mw: m.width, ml: m.left, mt: m.top, mh: m.height, side: s.width, sl: s.left, w: st.width, l: st.left, top: st.top, h: st.height, dock: dock.top, head: head.height, scale: os.scale() }; })()""")
             g = geo(); c1 = covers(cp, "1440 open")
+            fl = cp.evaluate(FILL)   # ofx: the scene fills the content area edge to edge, the office (a whole place now) nearly all of it
+            assert fl["cw"] >= 0.9 and fl["frame"] == "0px", ("the canvas fills the area beside the panel, no card frame", fl)
+            assert max(fl["ow"], fl["oh"]) >= 0.9 and fl["h"] >= 20, ("the office itself fills the floor area (more rooms)", fl)
             assert abs((g["w"] + g["side"]) - g["mw"]) <= 4 and abs(g["l"] - g["ml"]) <= 2, ("panel open: the floor fills the width beside it", g)
             assert g["side"] >= 340, g
             assert g["h"] >= 0.8 * g["mh"] and abs(g["top"] + g["h"] - (g["mt"] + g["mh"])) <= 2, ("most of the height, down to the bottom edge under the box", g)
@@ -178,22 +203,31 @@ def main():
             print("ok  1b. the art covers the floor area with no dark bands, everyone in view: 1440 open %dx, folded %dx, 1920 %dx, 1100 %dx; drag and Fit" % (c1["scale"], c2["scale"], sizes[1920], sizes[1100]))
             print("ok  1. the floor fills the main area (open %dx%d at %dx, folded %d wide); one-line head" % (g["w"], g["h"], g["scale"], g2["w"]))
 
-            # ---------- 2. the toolbar ----------
-            bar = cp.eval_on_selector_all("#ao-bar > *", "els => els.map(e => e.className.split(' ')[0])")
-            assert bar == ["ofl-seg", "ofl-zoom", "ofl-ib"], bar
+            # ---------- 2. the toolbar (ofx): one slim bar of 32px icon buttons inside the floor's top edge ----------
+            bar = cp.eval_on_selector_all("#ao-bar > *", "els => els.map(e => e.className)")
+            assert len(bar) == 4 and "ofl-seg" in bar[0] and "ofl-zoom" in bar[2] and "ofl-grp-more" in bar[3], bar
             assert cp.locator("#ao-bar [data-ofl-view]").count() == 2 and cp.locator("#ad-office .os-bar:visible").count() == 0
+            assert [cp.get_attribute(f"#ao-bar [data-ofl-do='{k}']", "aria-label") for k in ("look", "edit", "sound")] == ["Your look", "Edit layout", "Sound off"]
+            tb = cp.evaluate(TOOLBAR)
+            assert tb["n"] == 8 and max(tb["h"]) <= 34 and min(tb["h"]) >= 30, ("32px icon buttons", tb)
+            assert max(tb["bot"]) - min(tb["bot"]) <= 2 and max(tb["mid"]) - min(tb["mid"]) <= 2, ("one baseline", tb)
+            assert not tb["bigBtn"] and not tb["unlabelled"], ("no chunky .btn, every icon has a label and a tooltip", tb)
+            assert tb["inside"], ("the bar floats inside the floor's top edge", tb)
+            assert tb["chips"] == 0 and tb["hideOut"] == 0, ("no loose chip row, no loose Hide link", tb)
             s0 = cp.evaluate("document.querySelector('#ad-office .os').__os.scale()")
             cp.click("#ao-bar [data-ofl-zoom='in']"); cp.wait_for_timeout(200)
             assert cp.evaluate("document.querySelector('#ad-office .os').__os.scale()") == s0 + 1
             cp.click("#ao-bar [data-ofl-zoom='out']")
+            cp.click("#ao-bar [data-ofl-do='sound']"); cp.wait_for_function("document.querySelector('#ao-bar [data-ofl-do=\"sound\"]').getAttribute('aria-pressed') === 'true'", timeout=3000)
+            assert cp.get_attribute("#ao-bar [data-ofl-do='sound']", "aria-label") == "Sound on"
+            cp.click("#ao-bar [data-ofl-do='sound']")
+            cp.click("#ao-bar [data-ofl-do='look']"); cp.wait_for_selector("#olk-sheet [data-olk-tab='hair']", timeout=5000)   # the character creator (officelooks.js)
+            cp.keyboard.press("Escape"); cp.wait_for_timeout(300)
             cp.click("#ao-more"); cp.wait_for_selector("#ao-menu")
             items = cp.eval_on_selector_all("#ao-menu [data-aom]", "els => els.map(e => e.dataset.aom)")
-            assert items == ["fit", "look", "edit", "sound", "hide", "intro", "where", "privacy", "how", "github"], items
+            assert items == ["fit", "hide", "intro", "where", "privacy", "how", "github"], items
             assert cp.locator("#ao-menu [data-aom-set] option").count() >= 2, "the office's set"
-            cp.click("#ao-menu [data-aom='sound']"); assert cp.get_attribute("#ao-menu [data-aom='sound']", "aria-checked") == "true"
-            cp.click("#ao-menu [data-aom='sound']")
-            cp.click("#ao-menu [data-aom='look']"); cp.wait_for_selector("#olk-sheet [data-olk-tab='hair']", timeout=5000)   # the character creator (officelooks.js)
-            cp.keyboard.press("Escape")
+            cp.keyboard.press("Escape"); cp.wait_for_selector("#ao-menu", state="detached")
             cp.click("#ao-more"); cp.click("#ao-menu [data-aom='where']"); cp.wait_for_selector("#ao-where-sheet .ao-opt", timeout=8000); cp.keyboard.press("Escape")
             cp.wait_for_selector("#ao-where-sheet", state="detached", timeout=5000)
             cp.click("#ao-more"); cp.click("#ao-menu [data-aom='privacy']"); cp.wait_for_selector("#ao-privacy-sheet #ao-facts", timeout=8000); cp.keyboard.press("Escape")
@@ -205,7 +239,7 @@ def main():
             cp.click("#ao-more"); cp.click("#ao-menu [data-aom='hide']"); cp.wait_for_selector("#ad-office [data-of-show]", timeout=5000)
             cp.click("#ad-office [data-of-show]"); cp.wait_for_selector("#ad-office .of-desk", timeout=5000)
             cp.click("#ao-bar [data-ofl-view='floor']"); cp.wait_for_selector("#ad-office .os-stage", timeout=8000)
-            print("ok  2. toolbar: Floor | Desks, zoom, one ... menu:", items)
+            print("ok  2. toolbar: one slim bar of 32px icons on one baseline (Floor | Desks, Your look, Edit layout, Sound, zoom), one ... menu:", items)
 
             # ---------- 3. the box: one slim pill over the floor ----------
             inp = "#ao-box .fl-in"
@@ -353,6 +387,42 @@ def main():
             until(cp, "document.querySelector('#ofl-tab-work').getAttribute('aria-selected') === 'true' && document.activeElement.id === 'ofl-tab-work'", 5)
             print("ok  4. side panel: Preview App | Website, Working on (its file, approve there), Updates newest first")
 
+            # ---------- 6. the rooms (ofx): labelled on the floor; walking to one offers its thing, one tap opens it ----------
+            cp.evaluate("TribeShell.go('ws-agents')"); cp.wait_for_selector("#view-coord:not(.hidden) #ad-office .os-stage", timeout=15000)
+            OSJ = "document.querySelector('#ad-office .os').__os"
+            until(cp, OSJ + ".art() && " + OSJ + ".me() && !" + OSJ + ".me().moving", 20, "you, on the floor")
+            ks = cp.evaluate(OSJ + ".zones().map(z => z.k)")
+            assert all(k in ks for k in ("work", "lounge", "meet", "files", "door", "kitchen")), ks
+            assert cp.locator("#ad-office .os-zone").count() >= 6, "each room's name on its floor"
+            cp.evaluate("TribeHuddle.join = () => { window.__joined = (window.__joined || 0) + 1; }")
+            def item_xy(t):
+                return cp.evaluate("([t]) => { const os = " + OSJ + ", it = os.layout().items.filter(i => i.t === t).sort((a, b) => b.y - a.y)[0]; return os.tileXY(it.x, it.y + 1); }", [t])
+            def offer(k, how, then):
+                if how[0] == "click":
+                    p = item_xy(how[1]); cp.mouse.click(p["x"], p["y"])
+                else:
+                    cp.evaluate("([x, y]) => " + OSJ + ".walkTo(x, y)", [how[1], how[2]])
+                until(cp, f"{OSJ}.offer() === '{k}' && document.querySelector('#ad-office .os-zp[data-os-zp=\"{k}\"] .os-zp-go')", 25, f"the {k} offer")
+                cp.click(f"#ad-office .os-zp[data-os-zp='{k}'] .os-zp-go")
+                until(cp, then, 10, f"{k} opened")
+                assert cp.evaluate("document.querySelector('#ad-office [data-zone-n]').dataset.zoneN") == str(offer.n + 1), "one tap opens it once"
+                offer.n += 1
+            offer.n = 0
+            back = lambda: (cp.evaluate("TribeShell.go('ws-agents')"), cp.wait_for_selector("#view-coord:not(.hidden) #ad-office .os-stage", timeout=15000), until(cp, OSJ + ".art() && " + OSJ + ".me()", 20))
+            offer("files", ("click", "DOUBLE_BOOKSHELF"), "document.body.dataset.view === 'docs'")
+            back()
+            offer("kitchen", ("click", "COFFEE"), "document.body.dataset.view === 'chat'")
+            back()
+            seat = cp.evaluate("(() => { const os = " + OSJ + ", L = os.layout(), c = L.items.find(i => i.t === 'WOODEN_CHAIR' && os.zoneAt(i.x, i.y + 1) === 'meet'); return c ? [c.x, c.y + 1] : null; })()")
+            assert seat, "a chair at the meeting table"
+            offer("meet", ("walk", seat[0], seat[1]), "window.__joined >= 1")
+            assert cp.evaluate(OSJ + ".me().meet"), "sitting at the meeting table"
+            d = cp.evaluate(OSJ + ".zones().find(z => z.k === 'door')")
+            offer("door", ("walk", d["x"] + 1, d["y"] + 1), "document.querySelector('#ad-office [data-zone-opened=\"door\"]') && !!document.querySelector('#invite-modal:not(.hidden), .ui-sheet, [role=dialog]')")
+            cp.evaluate("window.TribeInvite && TribeInvite.close && TribeInvite.close()"); cp.keyboard.press("Escape"); cp.wait_for_timeout(400)
+            cp.screenshot(path="/tmp/office-full-zones.png")
+            print("ok  6. the rooms: names on the floor; the shelf opens Files, coffee Messages, the meeting table a call, the front door the invite")
+
             # ---------- 5. phone, 390px ----------
             pp = page(390, 844, mobile=True)
             pp.evaluate("TribeShell.go('ws-agents')")
@@ -363,17 +433,24 @@ def main():
             r = pp.evaluate(f"(() => {{ const d = document.querySelector('#ao-dock').getBoundingClientRect(); return {{ bottom: d.bottom, top: d.top, nav: Math.min(...{nav}) }}; }})()")
             assert r["nav"] - 24 <= r["bottom"] <= r["nav"] + 1, ("the box sits at the bottom, above the tab bar", r)
             assert pp.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), pp.evaluate("document.documentElement.scrollWidth")
-            pp.click("#ofl-strip [data-ofl-sheet='work']")
+            # ofx: the floor fills the screen under the head line, down to the tab bar, edge to edge; the bar is one ⋯
+            ph = pp.evaluate(f"(() => {{ const st = document.querySelector('#ad-office .os-stage').getBoundingClientRect(), h = document.querySelector('#ao-head').getBoundingClientRect(); return {{ l: st.left, w: st.width, top: st.top, head: h.bottom, bottom: st.bottom, nav: Math.min(...{nav}), vis: [...document.querySelectorAll('#ao-bar button')].filter(e => e.offsetParent).map(e => e.id || e.dataset.oflDo || e.dataset.oflView || e.dataset.oflZoom) }}; }})()")
+            assert ph["l"] <= 0.5 and ph["w"] >= 389 and abs(ph["top"] - ph["head"]) <= 2 and abs(ph["bottom"] - ph["nav"]) <= 3, ("the floor fills the screen below the head", ph)
+            assert ph["vis"] == ["ao-more"], ("phones: the bar is one ⋯", ph)
+            pp.click("#ao-more"); pp.wait_for_selector("#ao-menu")
+            pi = pp.eval_on_selector_all("#ao-menu [data-aom]", "els => els.map(e => e.dataset.aom)")
+            for k in ("view", "tab-preview", "tab-work", "tab-updates", "add", "friend", "fit", "look", "edit", "sound", "hide"): assert k in pi, (k, pi)
+            pp.click("#ao-menu [data-aom='tab-work']")
             pp.wait_for_function("document.querySelector('#ad-dash').dataset.sheet === 'open'")
             pp.wait_for_timeout(400)
             sh = pp.evaluate("document.querySelector('#ao-side').getBoundingClientRect().toJSON()")
             assert sh["bottom"] >= 843 and sh["top"] > 100, sh
-            small = pp.evaluate("[...document.querySelectorAll('#ao-head .btn, #ao-head .ofl-av, #ao-bar button, #ofl-strip .btn, #ao-side .ofl-tab, #ao-side .ofl-fold, #ao-box .fl-chip, #ao-box .fl-ic')].filter(e => e.offsetParent && getComputedStyle(e).visibility !== 'hidden').map(e => [e.className, e.getBoundingClientRect().height]).filter(x => x[1] < 40)")
+            small = pp.evaluate("[...document.querySelectorAll('#ao-head .btn, #ao-head .ofl-av, #ao-bar button, #ao-side .ofl-tab, #ao-side .ofl-fold, #ao-box .fl-chip, #ao-box .fl-ic')].filter(e => e.offsetParent && getComputedStyle(e).visibility !== 'hidden').map(e => [e.className, e.getBoundingClientRect().height]).filter(x => x[1] < 40)")
             assert not small, small
             pp.wait_for_timeout(300); pp.screenshot(path="/tmp/office-full-390.png")
             pp.click("#ofl-fold"); pp.wait_for_function("!document.querySelector('#ad-dash').dataset.sheet")
             assert pp.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
-            print("ok  5. 390px: the floor, the box at the bottom, the panel as a bottom sheet, 40px targets")
+            print("ok  5. 390px: the floor fills the screen under the head, the bar is one ... (view, panel, look, sound in its menu), the box over the floor, the panel as a bottom sheet, 40px targets")
             b.close()
         errs = [e for e in errors if "ResizeObserver" not in e]
         assert not errs, "\n".join(errs)

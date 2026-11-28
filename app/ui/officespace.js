@@ -20,6 +20,11 @@
 // Hover a character (or focus its name tag) and a soft halo in its own colour rings its sprite (Ember for you and Flint);
 // the one whose card is open keeps a steady ring. The card is a speech-bubble flyout anchored to the character, with a
 // tail, a strip in their colour, and it follows them as they walk (phones: the bubble when it fits, else the sheet).
+// ofx (p15): the office is a whole place: under the work room and lounge, a meeting room, the lobby (mailroom shelf, front
+// door) and a kitchen (officespace-art.js defaultLayout). Each room is a zone (layout.areas[].k) with its name quiet on
+// its floor; walking into one, or clicking its thing (shelf, whiteboard, coffee, a meeting chair), offers what it is for
+// over your head (Open Files, Open Tasks, Open Messages, Start a call, Invite a friend). A call sits at the meeting
+// table. "You are here" once a session.
 //   window.TribeOfficeSpace = { mount(el, office) -> { update(data), say(id, text), destroy() } }
 (function () {
   'use strict';
@@ -178,7 +183,7 @@
       if (d.id === 'flint') return free(spotsNear(i => i.t === 'COFFEE')) || free(spotsNear(i => sz(i).cat === 'decor')) || door();
       if (d.spot === 'board') return free(spotsNear(i => i.t === 'WHITEBOARD')) || atDesk || lounge() || door();
       if (d.spot === 'think') return free(spotsNear(i => /BOOKSHELF/.test(i.t))) || lounge() || atDesk || door();
-      if (d.spot === 'meet') { const s = free(geo.seats.filter(x => x.sofa)); return s ? { x: s.x, y: s.y, dir: s.dir, sit: true, meet: true } : free(spotsNear(i => /TABLE/.test(i.t))) || lounge() || atDesk || door(); }   // in a call: the meeting corner
+      if (d.spot === 'meet') { const s = free(geo.seats.filter(x => !x.desk && (zoneAt(x.x, x.y) || {}).k === 'meet')) || free(geo.seats.filter(x => x.sofa)); /* ofx: a call sits at the meeting room's table (the lounge's sofas when there is none) */ return s ? { x: s.x, y: s.y, dir: s.dir, sit: true, meet: true } : free(spotsNear(i => /TABLE/.test(i.t))) || lounge() || atDesk || door(); }   // in a call: the meeting corner
       if (d.spot === 'lounge' || d.state === 'away') return lounge() || atDesk || door();
       if (atDesk) return atDesk;
       return lounge() || door();
@@ -462,6 +467,16 @@
         const at = ch && ch.visible && !(ch.target && ch.target.desk) ? headOf(ch) : seat ? seatXY(seat) : ch ? headOf(ch) : null;
         if (at) live.forEach((f, i) => out.push(`<span class="os-fx" data-fx="${f.k}" data-n="${f.n}" role="status" style="left:${(at.x + i * 4).toFixed(1)}px;top:${at.y.toFixed(1)}px"><i class="os-fx-ic" aria-hidden="true"></i><b>${esc(tr(f.label || (f.k === 'task' ? 'Task done' : 'Saved')))}</b></span>`));
       }
+      // ofx: each room's name, quietly on its floor, and the offer of the room you walked into (over your head)
+      if (artOk && layout && !editing) {
+        // on the room's second row, in the middle (the first row is under the wall's pictures and shelves)
+        for (const a of layout.areas || []) if (a.k && a.name) out.push(`<span class="os-zone" data-zone="${esc(a.k)}" aria-hidden="true" style="left:${((F.ox + (a.x + a.w / 2) * T * F.scale) / F.dpr).toFixed(1)}px;top:${((F.oy + (a.y + 1) * T * F.scale) / F.dpr).toFixed(1)}px">${esc(tr(a.name))}</span>`);
+        const ch = meCh();
+        if (zp && zp.until > Date.now() && ch && ch.visible) {
+          const h = headOf(ch), [name, btn] = ZONES[zp.k], H = window.TribeHuddle, inCall = zp.k === 'meet' && H && H.inCall && H.inCall();
+          out.push(`<div class="os-zp" role="group" aria-label="${esc(tr(name))}" data-os-zp="${esc(zp.k)}" style="left:${h.x.toFixed(1)}px;top:${h.y.toFixed(1)}px"><b>${esc(tr(name))}</b><button type="button" class="os-zp-go" data-os-zone="${esc(zp.k)}">${esc(tr(inCall ? 'Open the call' : btn))}</button><button type="button" class="os-zp-x" data-os-zone-x aria-label="${esc(tr('Not now'))}" title="${esc(tr('Not now'))}">${window.TribeIcons ? window.TribeIcons.svg('x', 14) : '×'}</button></div>`);
+        }
+      }
       const html = out.join('');
       if (layer.__html !== html) { layer.innerHTML = html; layer.__html = html; }
       if (focusOn && focusOn.until > Date.now()) layer.dataset.focus = '1'; else delete layer.dataset.focus;
@@ -589,6 +604,8 @@
     layer.addEventListener('click', e => {
       const ph = e.target.closest('[data-os-ph]');
       if (ph) { deskAct(ph.dataset.osPh); return; }
+      const zg = e.target.closest('[data-os-zone]'); if (zg) { zoneAct(zg.dataset.osZone); return; }
+      if (e.target.closest('[data-os-zone-x]')) { zp = null; redraw(); cv.focus({ preventScroll: true }); return; }
       const t = e.target.closest('[data-os-who]'); if (t) openCard(t.dataset.osWho, { ask: !!e.target.closest('[data-os-hand]') });
     });
     function deskAct(k) {
@@ -604,12 +621,50 @@
     function spotFor(x, y) {
       if (!geo || !inside(x, y)) return null;
       const seat = geo.seats.find(st => st.x === x && st.y === y) || geo.seats.find(st => st.pc && covers(st.pc, x, y));
-      if (seat) return { x: seat.x, y: seat.y, dir: seat.dir, sit: true, desk: seat.desk, meet: seat.sofa, seat };
+      if (seat) { const z = !seat.desk && zoneAt(seat.x, seat.y); return { x: seat.x, y: seat.y, dir: seat.dir, sit: true, desk: seat.desk, meet: seat.sofa || !!(z && z.k === 'meet'), seat, thing: z && ZONES[z.k] ? z.k : null }; }
       if (walk(x, y)) return { x, y };
-      const it = layout.items.find(i => covers(i, x, y)); if (!it) return null;
+      const it = pieceUnder(x, y); if (!it) return null;
       const near = spotsNear(i => i === it).sort((a, b) => Math.abs(a.x - x) + Math.abs(a.y - y) - (Math.abs(b.x - x) + Math.abs(b.y - y)))[0];
-      return near ? { x: near.x, y: near.y, dir: near.dir } : null;
+      return near ? { x: near.x, y: near.y, dir: near.dir, thing: thingOf(it) } : null;
     }
+    // the piece under a tile: wall pieces (the whiteboard, the shelves) count on the wall row and the row they hang over
+    const pieceUnder = (x, y) => layout.items.find(i => covers(i, x, y) && !sz(i).wall) || layout.items.find(i => covers(i, x, y));
+
+    // ---------- ofx: the rooms (zones). Walking into one, or clicking its thing, offers what it is for ----------
+    const ZONES = { meet: ['Meeting room', 'Start a call'], files: ['Mailroom', 'Open Files'], door: ['Front door', 'Invite a friend'], kitchen: ['Kitchen', 'Open Messages'], board: ['Task board', 'Open Tasks'] };
+    const zoneAt = (x, y) => ((layout && layout.areas) || []).find(a => a.k && x >= a.x && y >= a.y && x < a.x + a.w && y < a.y + a.h) || null;
+    function thingOf(it) {
+      if (!it) return null;
+      if (it.t === 'WHITEBOARD') return 'board';
+      if (/BOOKSHELF/.test(it.t)) return 'files';
+      if (it.t === 'COFFEE') return 'kitchen';
+      const z = zoneAt(it.x, it.y + sz(it).fh - 1); return z && ZONES[z.k] ? z.k : null;
+    }
+    let zp = null, zoneLast = null;   // the offer showing ({ k, until }), and the room you were last offered
+    function offerZone(k) {
+      if (!ZONES[k]) return;
+      zp = { k, until: Date.now() + 9000 }; zoneLast = k; redraw();
+      setTimeout(() => { if (!dead && zp && zp.until <= Date.now()) { zp = null; redraw(); } }, 9100);
+    }
+    let zoneT = 0;
+    function zoneAct(k) {
+      if (Date.now() - zoneT < 800) return; zoneT = Date.now();   // one tap opens it once
+      zp = null; redraw(); root.dataset.zoneOpened = k; root.dataset.zoneN = String((+root.dataset.zoneN || 0) + 1);
+      const W = window, Sh = W.TribeShell, inPj = !!(C.hasToken && C.hasToken() && C.project && C.project());
+      const go = key => (Sh && Sh.go ? Sh.go(key) : null);
+      if (k === 'door') { deskAct('invite'); return; }
+      if (k === 'meet') {
+        const H = W.TribeHuddle;
+        if (H && H.inCall && H.inCall()) return W.TribeCall && W.TribeCall.open ? W.TribeCall.open() : null;
+        if (!inPj || (data && data.local && data.local !== 'wait')) return toast(tr('Calls need the tribe online with friends in it. Invite one from the front door.'));
+        if (H && H.join) return H.join();
+        return toast(tr('This part did not load. Reload the app.'));
+      }
+      if (k === 'files') return go(inPj ? 'docs' : 'docs-all');
+      if (k === 'kitchen') return go('chat');
+      if (k === 'board') return go(inPj ? 'ws-tasks' : 'tasks');
+    }
+    layer.addEventListener('keydown', e => { if (e.key === 'Escape' && zp) { e.stopPropagation(); zp = null; redraw(); cv.focus({ preventScroll: true }); } });
     function walkTo(x, y) {
       if (editing || !geo || !data || !data.me) return false;
       const ch = meCh(); if (!ch || !ch.visible || (ch.d && ch.d.state === 'off')) return false;
@@ -618,6 +673,7 @@
       else ctl = { t: { ...sp, manual: true }, spot: ch.d.spot || '' };
       if (!ctl) { sync(); if (reduce()) draw(); else kick(); return true; }
       ctl.done = false; sync(); if (reduce()) draw(); else kick();
+      if (sp.thing && !ch.path.length && Math.round(ch.x) === sp.x && Math.round(ch.y) === sp.y) { ctl.done = true; offerZone(sp.thing); }   // already there: offer it now
       return true;
     }
     function stepKey(k) {
@@ -636,7 +692,11 @@
       if (!ctl || ctl.done || dead) return; ctl.done = true;
       const x = Math.round(ch.x), y = Math.round(ch.y);
       const sp = spares(deskFor()).find(q => Math.abs(q.seat.x - x) + Math.abs(q.seat.y - y) <= 1);
-      if (sp) deskAct(sp.k);
+      if (sp) { deskAct(sp.k); return; }
+      // ofx: a room's thing (clicked), or a room you just walked into, offers what it is for
+      const z = zoneAt(x, y), k = ctl.t.thing || (z && ZONES[z.k] ? z.k : null);
+      if (k && (ctl.t.thing || k !== zoneLast)) offerZone(k);
+      else if (!z || !ZONES[z.k]) { zoneLast = null; if (zp) { zp = null; redraw(); } }
     }
     cv.tabIndex = 0;
     cv.setAttribute('aria-label', tr('Your office. Click a spot to walk there, or use the arrow keys.'));
@@ -874,7 +934,7 @@
       if (editing && sel && (e.key === 'Delete' || e.key === 'Backspace') && !/input|select|textarea/i.test(e.target.tagName)) { layout.items = layout.items.filter(i => i !== sel); sel = null; rebuild(); draw(); }
     });
 
-    let asked = null;
+    let asked = null, hereShown = false;
     function update(d) {
       const nowAsk = new Set(((d && d.desks) || []).flatMap(x => (x.asks || []).filter(a => a.canDecide).map(a => a.id)));
       if (asked && [...nowAsk].some(id => !asked.has(id))) chime();
@@ -893,6 +953,12 @@
         if (!o.fill) stage.style.aspectRatio = `${layout.w * T} / ${layout.h * T}`;
       }
       sync();
+      // ofx: "You are here" once a session, when the floor first draws with you on it (the first-visit flow has its own "This is you")
+      if (!hereShown && d && d.me && chars.has(d.me)) {
+        hereShown = true;
+        let seen = false, intro = false; try { seen = sessionStorage.getItem('tribecode.office.here') === '1'; intro = localStorage.getItem('tribecode.office.intro') === '1'; sessionStorage.setItem('tribecode.office.here', '1'); } catch {}
+        if (!seen && intro) setTimeout(() => { if (!dead && !focusOn) focus(d.me, 2600, 'You are here'); }, 700);
+      }
       if (!replayed && window.TribeOfficeOps && window.TribeOfficeOps.recent) { replayed = true; window.TribeOfficeOps.recent(12000).forEach(onOp); }
       if (o.fill && cam && F && !view.z && [...chars.values()].some(c => { if (!c.visible) return false; const p = c.target || c, sx = F.ox + (p.x * T + 8) * F.scale, sy = F.oy + (p.y * T + 8) * F.scale; return sx < 0 || sy < 24 * F.dpr || sx > cv.width || sy > cv.height; })) cam = null;   // someone is out of view: look again
       if (cardFor && !card.hidden) { const keep = cardFor; if (everyone().some(x => x.id === keep)) openCard(keep, 'refresh'); else closeCard(); }
@@ -909,6 +975,11 @@
       fx: () => fx.filter(f => f.until > Date.now()).map(f => ({ k: f.k, label: f.label })),
       flint: () => { const c = chars.get('flint'); return c ? { x: c.x, y: c.y, errand: (c.target && c.target.errand) || null, moving: !!c.path.length } : null; },
       walkable: (x, y) => walk(x, y),
+      // ofx: the rooms ({ k, name, x, y, w, h }), the offer showing, and opening a room's thing
+      zones: () => ((layout && layout.areas) || []).filter(a => a.k).map(a => ({ ...a })),
+      zoneAt: (x, y) => { const z = zoneAt(x, y); return z ? z.k : null; },
+      offer: () => (zp && zp.until > Date.now() ? zp.k : null),
+      offerZone, zoneAct,
       focus,
       focusing: () => !!(focusOn && focusOn.until > Date.now()),
       destroy() { dead = true; if (offOps) offOps(); document.removeEventListener('keydown', escDoc); if (raf) cancelAnimationFrame(raf); ro.disconnect(); if (io) io.disconnect(); document.removeEventListener('visibilitychange', onVis); },

@@ -154,7 +154,7 @@ def main():
             print("ok  a person's card: Message, Call, Open, Give a task; no DM text")
 
             # ---------- Your look: a change in the character creator persists (feat/office-looks) ----------
-            cp.click("#ao-more"); cp.click("#ao-menu [data-aom='look']")   # feat/office-full: the office's one ⋯ menu
+            cp.click("#ao-bar [data-ofl-do='look']")   # ofx: Your look is a button on the office's slim bar
             cp.wait_for_selector("#olk-sheet [data-olk-tab='hair']")
             cp.click("#olk-sheet [data-olk-tab='hair']")
             cp.click("#olk-sheet .olk-sws [data-olk-f='hair'][aria-checked='false'] >> nth=3")
@@ -165,9 +165,13 @@ def main():
 
             # ---------- the layout editor: place a plant, save, reload ----------
             n0 = cp.evaluate(OS + ".layout().items.filter(i => i.t === 'PLANT').length")
-            cp.click("#ao-more"); cp.click("#ao-menu [data-aom='edit']")
+            cp.click("#ao-bar [data-ofl-do='edit']")
             cp.click("#ad-office .os-edit [data-tool='f:PLANT']")
-            spot = cp.evaluate(OS + ".free(Math.floor(" + OS + ".layout().w / 2))"); xy = cp.evaluate(f"{OS}.tileXY({spot['x']}, {spot['y']})")
+            # a free spot whose middle is the floor itself (ofx: not under a name tag, the toolbar or the editor)
+            spot = cp.evaluate("""(() => { const os = %s, L = os.layout(), cov = (i, x, y) => x >= i.x && y >= i.y && x < i.x + 3 && y < i.y + 4;
+              for (let y = 2; y < L.h - 2; y++) for (let x = Math.floor(L.w / 2); x < L.w - 1; x++) { if (!os.walkable(x, y) || !os.walkable(x, y + 1) || L.items.some(i => cov(i, x, y))) continue;
+                const p = os.tileXY(x, y), q = os.tileXY(x, y + 1), e = document.elementFromPoint(p.x, p.y), f = document.elementFromPoint(q.x, q.y); if (e && e.matches('.os-canvas') && f && f.matches('.os-canvas') && !os.chars().some(c => Math.abs(c.x - x) + Math.abs(c.y - y) <= 2)) return { x, y }; } return null; })()""" % OS)
+            xy = cp.evaluate(f"{OS}.tileXY({spot['x']}, {spot['y']})")
             cp.mouse.click(xy["x"], xy["y"])
             cp.click("#ad-office .os-edit [data-ed='save']")
             for _ in range(30):
@@ -200,12 +204,12 @@ def main():
             assert rp.evaluate(OS + ".chars().every(c => !c.moving)"), rp.evaluate(OS + ".chars()")
             print("ok  reduced motion: no walking")
 
-            # ---------- a phone gets the list ----------
+            # ---------- phones get the floor too (feat/p13-office), filling the screen (ofx) ----------
             ph = page(host, "Camp", 390, 844)
-            ph.evaluate("TribeShell.go('agents')"); ph.wait_for_selector("#ad-office .of-desk", timeout=15000)
-            assert ph.locator("#ad-office .os-canvas").count() == 0
+            ph.evaluate("TribeShell.go('agents')"); ph.wait_for_selector("#ad-office .os-stage", timeout=15000)
+            assert ph.locator("#ad-office .os-canvas").count() == 1
             assert ph.evaluate("document.documentElement.scrollWidth") <= 390
-            print("ok  phones get the desk list")
+            print("ok  phones get the floor, no sideways scroll")
             b.close()
         bad = [e for e in errors if "ERR_" not in e]
         assert not bad, bad

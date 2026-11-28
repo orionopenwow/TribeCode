@@ -182,7 +182,7 @@ def main():
             op.keyboard.press("Escape"); op.wait_for_function("document.querySelector('#ad-office .os-card').hidden", timeout=4000)
             # click the floor: walk there (around the desks)
             goal = op.evaluate(f"""(() => {{ const os = {OS}, m = os.me(), L = os.layout(); let best = null;
-              for (let y = 1; y < L.h - 1; y++) for (let x = 1; x < L.w - 1; x++) if (os.walkable(x, y) && Math.abs(x - m.x) + Math.abs(y - m.y) >= 5 && !os.spares().some(s => Math.abs(s.x - x) + Math.abs(s.y - y) <= 2) && !os.chars().some(c => Math.abs(c.x - x) + Math.abs(c.y - y) <= 2) && !os.pets().some(c => Math.abs(c.x - x) + Math.abs(c.y - y) <= 1)) {{ best = {{ x, y }}; break; }}
+              for (let y = 1; y < L.h - 1; y++) for (let x = 1; x < L.w - 1; x++) if (os.walkable(x, y) && Math.abs(x - m.x) + Math.abs(y - m.y) >= 5 && !os.spares().some(s => Math.abs(s.x - x) + Math.abs(s.y - y) <= 2) && !os.chars().some(c => Math.abs(c.x - x) + Math.abs(c.y - y) <= 2) && !os.pets().some(c => Math.abs(c.x - x) + Math.abs(c.y - y) <= 1) && (() => {{ const p = os.tileXY(x, y), e = document.elementFromPoint(p.x, p.y); return e && e.matches('.os-canvas'); }})()) {{ best = {{ x, y }}; break; }}   // ofx: a spot you can click (not under the toolbar or a room's name)
               return best; }})()""")
             assert goal, "a free spot to walk to"
             gx = op.evaluate(f"([x, y]) => {OS}.tileXY(x, y)", [goal["x"], goal["y"]])

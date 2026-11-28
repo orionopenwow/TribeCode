@@ -133,6 +133,13 @@ def main():
             cp.wait_for_selector("#view-agents-hub #ad-office [data-desk='flint']", timeout=10000)
             cp.wait_for_selector("#view-agents-hub #ao-setup", timeout=10000)
             assert cp.evaluate("document.body.dataset.view") == "agents-hub"
+            # ofx: Home's page is the same big office as a project's: the floor edge to edge, one slim bar, no card frame,
+            # no row of people chips, no loose "Hide the office for me" (it is in the ... menu), Working on in the side panel
+            hb = cp.evaluate("""(() => { const h = document.querySelector('#view-agents-hub'), m = h.querySelector('.ofl-main'), c = h.querySelector('#ad-office .os-canvas');
+              return { full: !!h.querySelector('.ao-full[data-scope="all"] #ao-bar #ao-more'), chips: h.querySelectorAll('.of-roster').length, hide: [...h.querySelectorAll('[data-of-hide]')].filter(e => e.offsetParent).length,
+                osbar: [...h.querySelectorAll('.os-bar')].filter(e => e.offsetParent).length, frame: m ? getComputedStyle(m).borderTopWidth : '', cw: c && m ? c.getBoundingClientRect().width / m.getBoundingClientRect().width : 1,
+                setup: !!h.querySelector('#ao-side #ao-work #ao-setup'), projectFrames: document.querySelectorAll('.ao-full').length }; })()""")
+            assert hb["full"] and hb["chips"] == 0 and hb["hide"] == 0 and hb["osbar"] == 0 and hb["frame"] == "0px" and hb["cw"] >= 0.9 and hb["setup"] and hb["projectFrames"] == 1, ("Home's office is the big office", hb)
             cp.evaluate(f"TribeProjects.switchTo('{pid}', 'home')"); cp.wait_for_timeout(400)
             to_view(cp); work(cp)
             print("ok  1. one view inside the app; every old door leads to it")

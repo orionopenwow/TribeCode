@@ -203,23 +203,66 @@
     for (const id of ids) if (s.startsWith(id + '_')) { const rest = s.slice(id.length + 1); const r = /^BACK/.test(rest) ? 2 : /^SIDE/.test(rest) ? (left ? 3 : 1) : 0; return { t: id, r }; }
     return null;
   }
+  // ofx (p15): the office is a whole place. Under Pixel Agents' work room and lounge, a wall with two doorways and three
+  // more rooms in the same art: the meeting room (the call table), the lobby with the mailroom shelf and the
+  // front door (a mat where people come and go), and the kitchen (coffee). Each room is a zone (areas[].k) with a quiet
+  // label on the floor; walking into one offers its thing (officespace.js ZONES). The lobby grows wider with the tribe.
+  const BOTTOM = [   // rows 12..23, columns 0..19: # wall, . void, w wood, f floor, t checker tile, s stone, c rug (the mat)
+    '........ww.....tt...',
+    '########ss#####tt###',
+    '#ffffff#sssss#ttttt#',
+    '#ffffff#sssss#ttttt#',
+    '#ffffff#sssss#ttttt#',
+    '#ffffffsssssstttttt#',
+    '#ffffffsssssstttttt#',
+    '#ffffffsssssstttttt#',
+    '#ffffff#sssss#ttttt#',
+    '#ffffff#sssss#ttttt#',
+    '#ffffff#scccs#ttttt#',
+    '#ffffff#scccs#ttttt#',
+  ];
+  const KIND = { '#': 'wall', '.': 'void', w: 'wood', f: 'floor', t: 'tile', s: 'stone', c: 'carpet' };
   function defaultLayout(n) {
     const R = REF; if (!R) return null;
     const top = 9, bottom = 20, cols = 20;
-    let w = cols, h = bottom - top + 1;
+    let w = cols;
     let tiles = [];
     for (let y = top; y <= bottom; y++) for (let x = 0; x < cols; x++) tiles.push(TILE_OF[R.tiles[y * R.cols + x]] || 'floor');
+    for (const row of BOTTOM) for (let x = 0; x < cols; x++) tiles.push(KIND[row[x]] || 'void');
+    const h = tiles.length / w;
     let items = [];
     for (const f of R.furniture) { const p = parseType(f.type); if (p && f.row >= top) items.push({ t: p.t, x: f.col, y: f.row - top, r: p.r }); }
     // a whiteboard for "handed work in" (the task board), where the small painting was
     items = items.filter(i => !(i.t === 'SMALL_PAINTING' && i.x === 12)); items.push({ t: 'WHITEBOARD', x: 12, y: 0, r: 0 });
-    // bigger tribes: widen the work room by 4 columns per two extra desks (up to 40 columns)
+    items.push(
+      // the meeting room: a table for calls, chairs on both sides, a painting and a clock
+      { t: 'LARGE_PAINTING', x: 2, y: 13, r: 0 }, { t: 'CLOCK', x: 5, y: 13, r: 0 },
+      { t: 'TABLE_FRONT', x: 2, y: 16, r: 0 },
+      { t: 'WOODEN_CHAIR', x: 1, y: 16, r: 1 }, { t: 'WOODEN_CHAIR', x: 1, y: 18, r: 1 }, { t: 'WOODEN_CHAIR', x: 5, y: 16, r: 3 }, { t: 'WOODEN_CHAIR', x: 5, y: 18, r: 3 },
+      { t: 'PLANT', x: 6, y: 14, r: 0 }, { t: 'LARGE_PLANT', x: 5, y: 21, r: 0 },
+      // the lobby: the mailroom shelf, a bench to wait on, plants by the front door
+      { t: 'DOUBLE_BOOKSHELF', x: 10, y: 13, r: 0 }, { t: 'SMALL_PAINTING', x: 12, y: 13, r: 0 },
+      { t: 'WOODEN_BENCH', x: 12, y: 15, r: 0 }, { t: 'WOODEN_BENCH', x: 12, y: 16, r: 0 },
+      { t: 'PLANT_2', x: 8, y: 20, r: 0 }, { t: 'PLANT', x: 12, y: 20, r: 0 },
+      // the kitchen: coffee on a small table, two benches, a bin and plants
+      { t: 'HANGING_PLANT', x: 14, y: 13, r: 0 }, { t: 'SMALL_PAINTING_2', x: 17, y: 13, r: 0 },
+      { t: 'SMALL_TABLE', x: 15, y: 16, r: 0 }, { t: 'COFFEE', x: 16, y: 16, r: 0 },
+      { t: 'WOODEN_BENCH', x: 15, y: 18, r: 0 }, { t: 'WOODEN_BENCH', x: 16, y: 18, r: 0 },
+      { t: 'BIN', x: 18, y: 14, r: 0 }, { t: 'CACTUS', x: 14, y: 21, r: 0 }, { t: 'PLANT_2', x: 18, y: 21, r: 0 },
+    );
+    const areas = [
+      { k: 'work', name: 'Work room', x: 1, y: 1, w: 9, h: 11 }, { k: 'lounge', name: 'Lounge', x: 11, y: 1, w: 8, h: 11 },
+      { k: 'meet', name: 'Meeting room', x: 1, y: 14, w: 6, h: 10 }, { k: 'files', name: 'Mailroom', x: 10, y: 14, w: 3, h: 3 },
+      { k: 'door', name: 'Front door', x: 9, y: 21, w: 3, h: 3 }, { k: 'kitchen', name: 'Kitchen', x: 14, y: 14, w: 5, h: 10 },
+    ];
+    // bigger tribes: widen the work room (and the lobby under it) by 4 columns per two extra desks (up to 40 columns)
     const extra = Math.max(0, Math.min(5, Math.ceil(((n | 0) - 6) / 2)));
     if (extra) {
       const at = 10, add = extra * 4, nt = [];
-      for (let y = 0; y < h; y++) { const row = tiles.slice(y * w, y * w + w); nt.push(...row.slice(0, at), ...Array(add).fill(row[at - 1]), ...row.slice(at)); }
+      for (let y = 0; y < h; y++) { const row = tiles.slice(y * w, y * w + w), f = y === 12 || y === 13 ? row[at] : row[at - 1]; nt.push(...row.slice(0, at), ...Array(add).fill(f), ...row.slice(at)); }
       tiles = nt; w += add;
       items.forEach(i => { if (i.x >= at) i.x += add; });
+      areas.forEach(a => { if (a.x >= at) a.x += add; else if (a.x + a.w > at) a.w += add; });
       for (let k = 0; k < extra; k++) {
         const x = at + k * 4;
         items.push({ t: 'DESK', x, y: 3, r: 0 }, { t: 'PC', x: x + 1, y: 3, r: 0 }, { t: 'CUSHIONED_BENCH', x: x + 1, y: 5, r: 0 });
@@ -227,7 +270,7 @@
         items.push(k % 2 ? { t: 'HANGING_PLANT', x: x + 1, y: 0, r: 0 } : { t: 'DOUBLE_BOOKSHELF', x: x + 1, y: 0, r: 0 });
       }
     }
-    return { v: 2, w, h, tiles, items, areas: [] };
+    return { v: 2, w, h, tiles, items, areas };
   }
 
   const api = {
