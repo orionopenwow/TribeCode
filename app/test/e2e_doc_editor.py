@@ -103,7 +103,7 @@ async def main():
             await host.click("#dl-side-open"); assert await host.locator("#dl-tabs .doc-item").first.is_visible()
             assert await host.evaluate("document.querySelector('main').scrollWidth <= document.querySelector('main').clientWidth")
             # hide the room panel (its ×): the full Google Docs-style layout
-            await host.click("#panel-close")
+            await host.click("#panel-toggle")
             await host.wait_for_selector(".dl-body:not(.narrow)")
             # the side panel folds away and comes back
             await host.click("#dl-side-x"); assert await host.locator("#dl-side").is_hidden()

@@ -662,13 +662,12 @@
   // Hide / show: an X in the panel's own corner hides it; a slim tab at the main column's right edge (#panel-toggle,
   // only while hidden) brings it back. Remembered per browser (body.panel-off), also in Ctrl K ("Toggle right panel").
   const PKEY = 'tribecode.panelOff';
-  function syncToggle() { const t = $('#panel-toggle'), on = !document.body.classList.contains('panel-off'); if (t) { t.setAttribute('aria-pressed', String(on)); t.tabIndex = on ? -1 : 0; } }
+  function syncToggle() { const t = $('#panel-toggle'), on = !document.body.classList.contains('panel-off'); if (t) { t.setAttribute('aria-pressed', String(on)); t.tabIndex = 0; t.title = on ? 'Hide Flint and the side panel' : 'Show Flint and the side panel'; } }
   function setPanel(off) {
     document.body.classList.toggle('panel-off', off); if (off) closePreview();
     try { localStorage.setItem(PKEY, off ? '1' : '0'); if (perPage) { const m = pmap(); m[pview()] = off ? 1 : 0; localStorage.setItem(PMAP, JSON.stringify(m)); } } catch {}
     syncToggle();
     if (off) { const t = $('#panel-toggle'); if (t && document.activeElement && document.activeElement.closest && document.activeElement.closest('#tour-room')) t.focus(); }
-    else { const x = $('#panel-close'); if (x && document.activeElement === $('#panel-toggle')) x.focus(); }
   }
   // One rule (feat/ui-consistent): the panel is open on Home (your dashboard and a project's dashboard) and closed
   // everywhere else, so it stops competing with Work, Files or Company; what you choose on a page is remembered for
