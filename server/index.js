@@ -566,7 +566,7 @@ captureHook = (...x) => captures.onChat(...x);
 const calls = require('./calls')({ store, id, str, huddle, sendTo, broadcast, postChat, bus, nameOf, getProject: () => huddleProject, getDm: () => huddleDm, dmName: (a, b) => dms.nameFor(a, b),
   canSee: (mid, pid) => { const m = memberById(mid); return !!m && P.canSee(m, pid || huddleProject || P.current() || P.defaultId()); } });
 const voice = makeVoice({ canSeeHuddle: me => seesHuddle(me), dmOf: () => huddleDm, store, id, str, huddle, sendTo, broadcast, postChat, createTask: o => createTask(o), getMembers: () => members, nameOf, brain, docs, bus, P, summary: huddleSum });
-const plan = makePlan({ store, id, str, broadcast, postChat, getMembers: () => members, loadTasks: () => loadTasks(), nameOf });
+const plan = makePlan({ store, id, str, broadcast, postChat, getMembers: () => members, loadTasks: () => loadTasks(), nameOf, eachProject: fn => { for (const p of P.all()) P.inProject(p.id, fn); }, here: () => { const pid = P.current() || P.defaultId(); return { project: pid, people: members.filter(m => m.role !== 'agent' && m.role !== 'spectator' && P.canSee(m, pid)).map(m => m.id) }; } });   // fix/p15-qa: reminders in every project
 rituals = require('./rituals')({ store, docs, plan, postChat, broadcast, getMembers: () => members, nameOf, str, isLead: me => taskFlow.isLead(me) });
 meetings = require('./meetings')({ P, plan, str, postChat: (...x) => postChat(...x), getMembers: () => members, sendTo, dms, voice, huddle,
   isLead: (me, pid) => !!me && me.role !== 'agent' && (me.role === 'host' || perms.can(me, 'settings.edit', pid)) });

@@ -180,6 +180,7 @@
     const hook = (n = 0) => {
       const c = C(); if (!c || !c.on) { if (n < 100) setTimeout(() => hook(n + 1), 150); return; }
       c.on('hello', () => { notifyPrefs(true); goHome(); syncNow(true); });
+      c.on('ws', m => { if (m && m.type === 'my-settings' && m.at && m.at > (S.get().syncAt || '')) syncNow(true); });   // fix/p15-qa: changed on another of my devices
       if (c.connected && c.connected()) { notifyPrefs(true); goHome(); }
     };
     hook();

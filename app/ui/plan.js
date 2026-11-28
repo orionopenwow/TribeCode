@@ -98,8 +98,10 @@
   }
 
   // ================= data =================
-  const cal = { mode: localStorage.getItem('tribecode.calMode') || 'week', anchor: new Date(), occ: [], events: [], tasks: [], loaded: false, scrolled: false };
+  const cal = { mode: localStorage.getItem('tribecode.calMode') || (matchMedia('(max-width: 820px)').matches ? 'day' : 'week'),   // phones start on one day: seven columns are too narrow to read
+                anchor: new Date(), occ: [], events: [], tasks: [], loaded: false, scrolled: false };
   const range = () => {
+    if (cal.mode === 'day') { const a = sod(cal.anchor); return [a, addDays(a, 1)]; }
     if (cal.mode === 'week') { const a = sow(cal.anchor); return [a, addDays(a, 7)]; }
     const first = new Date(cal.anchor.getFullYear(), cal.anchor.getMonth(), 1), a = sow(first); return [a, addDays(a, 42)];
   };
@@ -123,13 +125,13 @@
     const v = ensureView(); if (!v || (v.classList.contains('hidden') && cal.rendered)) return;
     cal.rendered = true;
     const [a, b] = range();
-    const label = cal.mode === 'week'
+    const label = cal.mode === 'day' ? cal.anchor.toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' }) : cal.mode === 'week'
       ? (() => { const e = addDays(b, -1), mo = d => d.toLocaleDateString([], { month: 'short' }); return a.getMonth() === e.getMonth() ? `${mo(a)} ${a.getDate()} – ${e.getDate()}, ${e.getFullYear()}` : `${mo(a)} ${a.getDate()} – ${mo(e)} ${e.getDate()}, ${e.getFullYear()}`; })()
       : cal.anchor.toLocaleDateString([], { month: 'long', year: 'numeric' });
     v.innerHTML = `<div class="view-head cal-headbar"><h1>Calendar</h1>
         <div class="cal-nav"><button class="btn ghost" data-cal="prev" title="Previous" aria-label="Previous">‹</button><button class="btn" data-cal="today">Today</button><button class="btn ghost" data-cal="next" title="Next" aria-label="Next">›</button></div>
         <span class="cal-label" id="cal-label">${esc(label)}</span>
-        <div class="tabs" id="cal-mode"><button data-mode="week" class="${cal.mode === 'week' ? 'on' : ''}">Week</button><button data-mode="month" class="${cal.mode === 'month' ? 'on' : ''}">Month</button></div>
+        <div class="tabs" id="cal-mode"><button data-mode="day" class="${cal.mode === 'day' ? 'on' : ''}">Day</button><button data-mode="week" class="${cal.mode === 'week' ? 'on' : ''}">Week</button><button data-mode="month" class="${cal.mode === 'month' ? 'on' : ''}">Month</button></div>
         ${window.TribeMeetings ? '<button class="btn" id="cal-meet" style="margin-left:auto">Schedule a meeting</button>' : ''}<button class="btn primary" id="cal-new" ${window.TribeMeetings ? '' : 'style="margin-left:auto"'}>New event</button></div>
       <div id="cal-body"></div>`;
     v.querySelector('[data-cal="prev"]').onclick = () => step(-1);
@@ -138,21 +140,24 @@
     v.querySelectorAll('#cal-mode [data-mode]').forEach(b => b.onclick = () => { cal.mode = b.dataset.mode; localStorage.setItem('tribecode.calMode', cal.mode); load(); });
     if ($('#cal-meet')) $('#cal-meet').onclick = () => window.TribeMeetings.open({ channel: 'general' });   // p14
     $('#cal-new').onclick = () => { const s = new Date(); s.setMinutes(s.getMinutes() < 30 ? 30 : 60, 0, 0); editor({ start: s.toISOString(), duration: 30 }); };
-    if (cal.mode === 'week') week(a); else month(a);
+    if (cal.mode === 'month') month(a); else week(a, cal.mode === 'day' ? 1 : 7);
   }
-  function step(n) { cal.anchor = cal.mode === 'week' ? addDays(cal.anchor, 7 * n) : new Date(cal.anchor.getFullYear(), cal.anchor.getMonth() + n, 1); load(); }
+  function step(n) { cal.anchor = cal.mode === 'day' ? addDays(cal.anchor, n) : cal.mode === 'week' ? addDays(cal.anchor, 7 * n) : new Date(cal.anchor.getFullYear(), cal.anchor.getMonth() + n, 1); load(); }
 
   const evColor = o => (o.kind === 'meeting' ? 'var(--accent)' : o.huddle ? 'var(--live)' : 'var(--peer)');   // p14: meetings in Ember
   const avatars = ids => `<span class="cal-avs">${(ids || []).slice(0, 4).map(id => { const m = member(id); return m ? `<span class="cal-av" style="background:${esc(m.color)};color:${fg(m.color)}" title="${esc(m.name)}">${esc(ini(m.name))}</span>` : ''; }).join('')}</span>`;
   const dueClass = t => { const today = ymd(new Date()); return t.status === 'done' ? 'done' : t.due < today ? 'overdue' : t.due === today ? 'today' : ''; };
   const taskChip = t => `<button class="due-chip cal-task ${dueClass(t)}" draggable="true" data-task-chip="${esc(t.id)}" data-peek="task:${esc(t.id)}" title="${esc(t.title)}"><svg class="i"><use href="#i-check"/></svg><span>${esc(t.title)}</span></button>`;
 
-  function week(a) {
-    const days = [...Array(7)].map((_, i) => addDays(a, i)), today = ymd(new Date());
+  // all-day events: the days they cover (day..endDay, the same days in every time zone)
+  const onDay = (o, k) => (o.allDay ? o.day <= k && k <= (o.endDay || o.day) : Date.parse(o.start) < addDays(fromYmd(k), 1).getTime() && Date.parse(o.end) > fromYmd(k).getTime());
+  const adChip = o => `<button class="cal-adev ${o.kind === 'meeting' ? 'meeting' : ''}" data-ev="${esc(o.id)}" data-start="${esc(o.start)}" data-peek="event:${esc(o.key)}" style="--evc:${evColor(o)}" title="${esc(o.title)}"><span>${esc(o.title)}</span></button>`;
+  function week(a, n = 7) {
+    const days = [...Array(n)].map((_, i) => addDays(a, i)), today = ymd(new Date());
     const body = $('#cal-body');
-    body.innerHTML = `<div class="cal-week">
+    body.innerHTML = `<div class="cal-week ${n === 1 ? 'one-day' : ''}">
       <div class="cal-row cal-dayhead"><div class="cal-gut"></div>${days.map(d => `<div class="cal-dh ${ymd(d) === today ? 'today' : ''}"><span>${d.toLocaleDateString([], { weekday: 'short' })}</span><b>${d.getDate()}</b></div>`).join('')}</div>
-      <div class="cal-row cal-allday"><div class="cal-gut">due</div>${days.map(d => `<div class="cal-ad" data-day="${ymd(d)}">${cal.tasks.filter(t => t.due === ymd(d)).map(taskChip).join('')}</div>`).join('')}</div>
+      <div class="cal-row cal-allday"><div class="cal-gut">all day</div>${days.map(d => `<div class="cal-ad" data-day="${ymd(d)}">${cal.occ.filter(o => o.allDay && onDay(o, ymd(d))).map(adChip).join('')}${cal.tasks.filter(t => t.due === ymd(d)).map(taskChip).join('')}</div>`).join('')}</div>
       <div class="cal-scroll" id="cal-scroll"><div class="cal-grid" style="height:${24 * HOUR_PX}px">
         ${[...Array(24)].map((_, h) => `<i class="cal-hl" style="top:${h * HOUR_PX}px"></i>`).join('')}
         <div class="cal-gut cal-hours">${[...Array(24)].map((_, h) => `<span style="top:${h * HOUR_PX}px">${h ? new Date(2000, 0, 1, h).toLocaleTimeString([], { hour: 'numeric' }) : ''}</span>`).join('')}</div>
@@ -160,7 +165,7 @@
       </div></div></div>`;
     for (const d of days) {
       const col = body.querySelector(`[data-col="${ymd(d)}"]`), dayStart = d.getTime(), dayEnd = addDays(d, 1).getTime();
-      const items = cal.occ.filter(o => Date.parse(o.start) < dayEnd && Date.parse(o.end) > dayStart).map(o => ({ o, s: Math.max(Date.parse(o.start), dayStart), e: Math.min(Date.parse(o.end), dayEnd) })).sort((x, y) => x.s - y.s || y.e - x.e);
+      const items = cal.occ.filter(o => !o.allDay && Date.parse(o.start) < dayEnd && Date.parse(o.end) > dayStart).map(o => ({ o, s: Math.max(Date.parse(o.start), dayStart), e: Math.min(Date.parse(o.end), dayEnd) })).sort((x, y) => x.s - y.s || y.e - x.e);
       // lanes for overlapping events
       let cluster = [], laneEnds = [], clusterEnd = 0;
       const flush = () => { for (const it of cluster) it.n = laneEnds.length; cluster = []; laneEnds = []; };
@@ -223,7 +228,7 @@
       };
       addEventListener('pointermove', mv); addEventListener('pointerup', up);
     }));
-    body.querySelectorAll('.cal-ev').forEach(el => el.addEventListener('click', e => { if (cal.justDragged) return; e.stopPropagation(); const ev = cal.events.find(x => x.id === el.dataset.ev); if (ev) editor(ev); }));
+    body.querySelectorAll('.cal-ev, .cal-adev').forEach(el => el.addEventListener('click', e => { if (cal.justDragged) return; e.stopPropagation(); const ev = cal.events.find(x => x.id === el.dataset.ev); if (ev) editor(ev, { occ: el.dataset.start }); }));
   }
   function bindTaskDrops(body) {
     body.querySelectorAll('[data-task-chip]').forEach(ch => {
@@ -256,9 +261,9 @@
     const cells = [...Array(42)].map((_, i) => addDays(a, i));
     body.innerHTML = `<div class="cal-month"><div class="cal-mhead">${cells.slice(0, 7).map(d => `<span>${d.toLocaleDateString([], { weekday: 'short' })}</span>`).join('')}</div>
       <div class="cal-mgrid">${cells.map(d => {
-        const k = ymd(d), evs = cal.occ.filter(o => sameDay(o.start, d)), ts = cal.tasks.filter(t => t.due === k), all = [...evs.map(o => ({ o })), ...ts.map(t => ({ t }))];
+        const k = ymd(d), evs = cal.occ.filter(o => onDay(o, k)).sort((x, y) => (y.allDay ? 1 : 0) - (x.allDay ? 1 : 0)), ts = cal.tasks.filter(t => t.due === k), all = [...evs.map(o => ({ o })), ...ts.map(t => ({ t }))];
         return `<div class="cal-cell ${d.getMonth() !== m ? 'out' : ''} ${k === today ? 'today' : ''}" data-day="${k}"><span class="n">${d.getDate()}</span>
-          ${all.slice(0, 3).map(x => x.o ? `<button class="cal-mev ${x.o.huddle ? 'huddle' : ''}" draggable="true" data-ev="${esc(x.o.id)}" data-start="${esc(x.o.start)}" data-peek="event:${esc(x.o.key)}" style="--evc:${evColor(x.o)}"><i></i><span class="t">${fmtT(x.o.start)}</span> ${esc(x.o.title)}</button>` : taskChip(x.t)).join('')}
+          ${all.slice(0, 3).map(x => x.o ? `<button class="cal-mev ${x.o.huddle ? 'huddle' : ''}" draggable="true" data-ev="${esc(x.o.id)}" data-start="${esc(x.o.start)}" data-peek="event:${esc(x.o.key)}" style="--evc:${evColor(x.o)}"><i></i>${x.o.allDay ? '' : `<span class="t">${fmtT(x.o.start)}</span> `}${esc(x.o.title)}</button>` : taskChip(x.t)).join('')}
           ${all.length > 3 ? `<button class="cal-more" data-more="${k}">+${all.length - 3} more</button>` : ''}</div>`;
       }).join('')}</div></div>`;
     body.querySelectorAll('.cal-cell').forEach(c => c.addEventListener('click', e => {
@@ -267,9 +272,9 @@
     }));
     body.querySelectorAll('.cal-mev').forEach(b => {
       b.addEventListener('dragstart', e => { e.dataTransfer.setData('text/x-event', `${b.dataset.ev}|${b.dataset.start}`); F.peek.hide(); });
-      b.addEventListener('click', () => { const ev = cal.events.find(x => x.id === b.dataset.ev); if (ev) editor(ev); });
+      b.addEventListener('click', () => { const ev = cal.events.find(x => x.id === b.dataset.ev); if (ev) editor(ev, { occ: b.dataset.start }); });
     });
-    body.querySelectorAll('[data-more]').forEach(b => b.onclick = () => { cal.anchor = fromYmd(b.dataset.more); cal.mode = 'week'; load(); });
+    body.querySelectorAll('[data-more]').forEach(b => b.onclick = () => { cal.anchor = fromYmd(b.dataset.more); cal.mode = 'day'; load(); });
     bindTaskDrops(body);
   }
 
@@ -296,36 +301,49 @@
   }
 
   // ---------- full editor ----------
-  function editor(ev) {
+  const REMIND = [[-1, 'No reminder'], [0, 'At the start'], [5, '5 min before'], [10, '10 min before'], [30, '30 min before'], [60, '1 hour before'], [1440, '1 day before']];
+  function editor(ev, opts = {}) {
     if (ev && ev.kind === 'meeting' && window.TribeMeetings) return window.TribeMeetings.openId(ev.id);   // p14: a meeting opens its own sheet
     const isNew = !ev.id, me = (C.state().me || {}).id;
-    const s = new Date(ev.start), dur = ev.end ? Math.round((Date.parse(ev.end) - Date.parse(ev.start)) / 60000) : ev.duration || 30;
+    const s = ev.allDay && ev.day ? fromYmd(ev.day) : new Date(ev.start), dur = ev.end ? Math.round((Date.parse(ev.end) - Date.parse(ev.start)) / 60000) : ev.duration || 30;
+    const allDay = !!ev.allDay, lastDay = ev.allDay && ev.endDay ? ev.endDay : ymd(s), occ = !isNew && ev.repeat && opts.occ ? opts.occ : null;
+    const rem = ev.remind === undefined || ev.remind === null ? (allDay ? -1 : 10) : Number(ev.remind);   // timed events remind 10 min before unless changed; -1: no reminder
     const att = new Set(ev.attendees || (isNew && me ? [me] : []));
     const m = document.createElement('div'); m.className = 'modal'; m.id = 'cal-editor';
     m.innerHTML = `<div class="modal-card cal-editor"><h2>${isNew ? 'New event' : 'Edit event'}</h2>
       <div class="field"><label for="ce-title">Title</label><input class="input" id="ce-title" maxlength="160" value="${esc(ev.title || '')}" placeholder="Design review"></div>
       <div class="cal-erow"><div class="field"><label for="ce-day">Day</label><input class="input" type="date" id="ce-day" value="${ymd(s)}"></div>
-        <div class="field"><label for="ce-time">Start</label><input class="input" type="time" id="ce-time" step="900" value="${pad(s.getHours())}:${pad(s.getMinutes())}"></div>
-        <div class="field"><label for="ce-dur">Length</label><select class="input" id="ce-dur">${[15, 30, 45, 60, 90, 120, 180, 240].map(n => `<option value="${n}" ${n === dur ? 'selected' : ''}>${n < 60 ? n + ' min' : n / 60 + (n === 60 ? ' hour' : ' hours')}</option>`).join('')}${[15, 30, 45, 60, 90, 120, 180, 240].includes(dur) ? '' : `<option value="${dur}" selected>${dur} min</option>`}</select></div></div>
+        <div class="field ce-timed"><label for="ce-time">Start</label><input class="input" type="time" id="ce-time" step="900" value="${pad(s.getHours())}:${pad(s.getMinutes())}"></div>
+        <div class="field ce-timed"><label for="ce-dur">Length</label><select class="input" id="ce-dur">${[15, 30, 45, 60, 90, 120, 180, 240].map(n => `<option value="${n}" ${n === dur ? 'selected' : ''}>${n < 60 ? n + ' min' : n / 60 + (n === 60 ? ' hour' : ' hours')}</option>`).join('')}${[15, 30, 45, 60, 90, 120, 180, 240].includes(dur) ? '' : `<option value="${dur}" selected>${dur} min</option>`}</select></div>
+        <div class="field ce-allday"><label for="ce-last">Last day</label><input class="input" type="date" id="ce-last" value="${lastDay}"></div></div>
+      <div class="field"><label for="ce-remind">Remind</label><select class="input" id="ce-remind">${REMIND.map(([v, l]) => `<option value="${v}" ${v === rem ? 'selected' : ''}>${l}</option>`).join('')}${REMIND.some(([v]) => v === rem) ? '' : `<option value="${rem}" selected>${rem} min before</option>`}</select></div>
       <div class="field"><label>Attendees</label><div class="cal-people">${members().map(x => `<button type="button" class="cal-person ${att.has(x.id) ? 'on' : ''}" data-mid="${esc(x.id)}"><span class="cal-av" style="background:${esc(x.color)};color:${fg(x.color)}">${esc(ini(x.name))}</span>${esc(x.name)}</button>`).join('') || '<span class="faint">Invite friends to add attendees.</span>'}</div></div>
       <div class="toggles cal-toggles">
+        <button type="button" class="toggle" id="ce-allday" role="switch" aria-checked="${allDay}">All day<small>No times: the same days for everyone, wherever they live.</small><span class="switch"></span></button>
         <button type="button" class="toggle" id="ce-huddle" role="switch" aria-checked="${!!ev.huddle}">Huddle<small>Posts a “Join huddle” button in chat when it starts.</small><span class="switch"></span></button>
         <button type="button" class="toggle" id="ce-repeat" role="switch" aria-checked="${!!ev.repeat}">Repeats ${ev.repeat === 'weekdays' ? 'every weekday' : ev.repeat === 'daily' ? 'daily' : 'weekly'}<small>Same time every week.</small><span class="switch"></span></button>
       </div>
-      <div class="modal-foot">${isNew ? '' : '<button class="btn ghost cal-del" id="ce-del">Delete</button><span style="flex:1"></span>'}<button class="btn" id="ce-cancel">Cancel</button><button class="btn primary" id="ce-save">${isNew ? 'Create' : 'Save'}</button></div></div>`;
+      <div class="modal-foot">${isNew ? '' : `<button class="btn ghost cal-del" id="ce-del">${occ ? 'Delete all' : 'Delete'}</button>${occ ? '<button class="btn ghost cal-del" id="ce-del1">Delete this one</button>' : ''}<span style="flex:1"></span>`}<button class="btn" id="ce-cancel">Cancel</button><button class="btn primary" id="ce-save">${isNew ? 'Create' : 'Save'}</button></div></div>`;
     document.body.appendChild(m);
     const close = () => m.remove();
     m.addEventListener('click', e => { if (e.target === m) close(); });
     m.addEventListener('keydown', e => { if (e.key === 'Escape') close(); if (e.key === 'Enter' && e.target.id === 'ce-title') m.querySelector('#ce-save').click(); });
     m.querySelectorAll('[data-mid]').forEach(b => b.onclick = () => { b.classList.toggle('on'); });
-    m.querySelectorAll('[role=switch]').forEach(b => b.onclick = () => b.setAttribute('aria-checked', b.getAttribute('aria-checked') !== 'true'));
+    const showAllDay = () => { const on = m.querySelector('#ce-allday').getAttribute('aria-checked') === 'true'; m.querySelectorAll('.ce-timed').forEach(x => x.classList.toggle('hidden', on)); m.querySelectorAll('.ce-allday').forEach(x => x.classList.toggle('hidden', !on)); };
+    m.querySelectorAll('[role=switch]').forEach(b => b.onclick = () => { b.setAttribute('aria-checked', b.getAttribute('aria-checked') !== 'true'); showAllDay(); });
+    showAllDay();
+    const del1 = m.querySelector('#ce-del1'); if (del1) del1.onclick = async () => { try { await C.api('/calendar/' + ev.id, { method: 'PATCH', body: { skipOne: occ } }); close(); toast(`Deleted ${ev.title} on ${relDay(new Date(occ))}`); load(); } catch (e) { toast(e.message); } };
     m.querySelector('#ce-cancel').onclick = close;
     const del = m.querySelector('#ce-del'); if (del) del.onclick = async () => { try { await C.api('/calendar/' + ev.id, { method: 'DELETE' }); close(); toast(`Deleted ${ev.title}`); load(); } catch (e) { toast(e.message); } };
     m.querySelector('#ce-save').onclick = async () => {
       const [y, mo, d] = m.querySelector('#ce-day').value.split('-').map(Number), [h, mi] = (m.querySelector('#ce-time').value || '09:00').split(':').map(Number);
       let start = new Date(y, mo - 1, d, h, mi);
       if (!isNew && ev.repeat === 'weekly' && cal.editingOcc) { /* editing a series from one occurrence keeps the series anchor */ }
+      const ad = m.querySelector('#ce-allday').getAttribute('aria-checked') === 'true', rv = m.querySelector('#ce-remind').value;
+      if (ad) start = new Date(y, mo - 1, d);
+      const last = m.querySelector('#ce-last').value || ymd(start);
       const body = { title: m.querySelector('#ce-title').value.trim() || 'Untitled event', start: start.toISOString(), duration: +m.querySelector('#ce-dur').value,
+        allDay: ad, ...(ad ? { day: ymd(start), endDay: last < ymd(start) ? ymd(start) : last } : {}), ...(Number(rv) !== rem || (ev.remind !== undefined && ev.remind !== null) ? { remind: Number(rv) } : {}),
         attendees: [...m.querySelectorAll('.cal-person.on')].map(b => b.dataset.mid), huddle: m.querySelector('#ce-huddle').getAttribute('aria-checked') === 'true', repeat: m.querySelector('#ce-repeat').getAttribute('aria-checked') === 'true' ? (ev.repeat || 'weekly') : null };
       try { await C.api(isNew ? '/calendar' : '/calendar/' + ev.id, { method: isNew ? 'POST' : 'PATCH', body }); close(); cal.anchor = start; load(); }
       catch (e) { toast(e.message); }
@@ -375,7 +393,7 @@
     if (!C.connected()) { list.innerHTML = '<div class="faint up-empty">Connect to a tribe to see what\'s coming up.</div>'; return; }
     let items = []; try { items = (await C.api('/calendar/upcoming?n=3')).items; } catch { return; }
     list.innerHTML = items.length ? items.map(it => it.kind === 'event'
-      ? `<button class="up-item" data-peek="event:${esc(it.key)}" data-up-ev="${esc(it.start)}"><span class="up-when">${esc(relDay(new Date(it.start)))}<b>${esc(fmtT(it.start))}</b></span><span class="up-what"><span class="up-t">${it.huddle ? '<svg class="i"><use href="#i-mic"/></svg>' : ''}${esc(it.title)}</span>${avatars(it.attendees)}</span></button>`
+      ? `<button class="up-item" data-peek="event:${esc(it.key)}" data-up-ev="${esc(it.start)}"><span class="up-when">${esc(relDay(it.allDay && it.day ? fromYmd(it.day) : new Date(it.start)))}<b>${it.allDay ? 'All day' : esc(fmtT(it.start))}</b></span><span class="up-what"><span class="up-t">${it.huddle ? '<svg class="i"><use href="#i-mic"/></svg>' : ''}${esc(it.title)}</span>${avatars(it.attendees)}</span></button>`
       : `<button class="up-item" data-peek="task:${esc(it.id)}" data-up-task="1"><span class="up-when ${it.overdue ? 'overdue' : ''}">${it.overdue ? 'Overdue' : 'Due'}<b>${esc(relDay(fromYmd(it.due)))}</b></span><span class="up-what"><span class="up-t"><svg class="i up-task"><use href="#i-check"/></svg>${esc(it.title)}</span></span></button>`).join('')
       : (matchMedia('(max-width: 820px)').matches ? '<div class="faint up-empty">Nothing scheduled. Open the Calendar to add something, like “huddle tomorrow 4pm”.</div>'   // qa-pass: phones have no Ctrl K
         : '<div class="faint up-empty">Nothing scheduled. Press <span class="kbd">Ctrl K</span> and type “huddle tomorrow 4pm”.</div>');
@@ -392,7 +410,7 @@
     const now = Date.now(), live = Date.parse(start) - 10 * 60000 <= now && end > now;
     return {
       eyebrow: ev.huddle ? '<span class="chip teal">huddle</span>' : '<span class="chip peer">event</span>', title: ev.title,
-      rows: [['When', `${esc(relDay(new Date(start)))} · ${esc(fmtRange(start, end))}`], ['Repeats', ev.repeat ? (ev.repeat === 'weekdays' ? 'every weekday' : ev.repeat) : ''], ['With', (ev.attendees || []).map(id => esc((member(id) || {}).name || 'someone')).join(', ')]],
+      rows: [['When', ev.allDay ? `${esc(relDay(fromYmd(ev.day || ymd(new Date(start)))))} · all day${ev.endDay && ev.endDay !== ev.day ? ` · until ${esc(fromYmd(ev.endDay).toLocaleDateString([], { month: 'short', day: 'numeric' }))}` : ''}` : `${esc(relDay(new Date(start)))} · ${esc(fmtRange(start, end))}`], ['Repeats', ev.repeat ? (ev.repeat === 'weekdays' ? 'every weekday' : ev.repeat) : ''], ['With', (ev.attendees || []).map(id => esc((member(id) || {}).name || 'someone')).join(', ')]],
       actions: [...(ev.huddle ? [{ label: live ? 'Join huddle' : 'Join early', primary: live, run: () => window.TribeHuddle.join() }] : []), { label: 'Open', run: () => { cal.anchor = new Date(start); window.TribeApp.show('calendar'); editor(ev); } }],
     };
   });

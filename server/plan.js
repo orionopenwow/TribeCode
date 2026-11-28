@@ -1,7 +1,8 @@
 // Planning: calendar events (calendar/<id>.md), task due dates, and reminders.
 // Events are Markdown files with front-matter so people, agents and git all read the same thing:
 //   title, start, end (ISO), attendees [memberId], huddle (bool), repeat ('weekly' | 'weekdays' | 'daily' | null),
-//   remind (minutes, optional), ritual ('standup' | 'weekly-review' | 'retro' …, optional: server/rituals.js runs it)
+//   remind (minutes, optional), allDay (bool) with day / endDay ('YYYY-MM-DD', endDay inclusive: the days stay the same
+//   days for everyone, whatever their time zone), ritual ('standup' | 'weekly-review' | 'retro' …, optional: server/rituals.js runs it)
 // The reminder loop emits bus.notify({ type: 'reminder' }) to attendees/assignees and posts a chat line with
 // a "Join huddle" button when a scheduled huddle starts.
 'use strict';
@@ -10,6 +11,9 @@ const bus = require('./bus');
 const DAY = 86_400_000;
 const isDay = v => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v);
 const isoOk = v => typeof v === 'string' && !Number.isNaN(Date.parse(v));
+const midnight = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+const addDay = (s, n) => { const d = midnight(s); d.setDate(d.getDate() + n); return localDay(d); };
+const dayDiff = (a, b) => Math.round((midnight(b) - midnight(a)) / DAY);
 const localDay = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
 // Every start of an event that overlaps [from, to). Weekly series step in local time so 9am stays 9am across DST.
@@ -29,7 +33,7 @@ function occurrences(ev, from, to) {
   return out;
 }
 
-module.exports = function plan({ store, id, str, broadcast, postChat, getMembers, loadTasks, nameOf }) {
+module.exports = function plan({ store, id, str, broadcast, postChat, getMembers, loadTasks, nameOf, eachProject = fn => fn(), here = () => ({}) }) {   // here(): { project, people } of the project a reminder runs in   // eachProject: run fn inside every project (reminders)
   let ritualHook = null, ritualGuard = null, ritualGuardMsg = '';
   let mt = null;   // p14 meetings (server/meetings.js): { visible(ev, me), deliver(ev, msg) -> bool, mayEdit(ev, me), patched(prev, next, me) }
   const seen = (ev, me) => !mt || !ev || ev.kind !== 'meeting' || mt.visible(ev, me);   // harden: who may put a ritual on the calendar (server/rituals.js mayStart)   // server/rituals.js: a ritual event (standup…) starting -> collect answers in chat, write the doc
@@ -64,17 +68,27 @@ module.exports = function plan({ store, id, str, broadcast, postChat, getMembers
       out.attendees = [...new Set(list.map(a => { const s = String(a); const m = ms.find(x => x.id === s) || ms.find(x => x.name.toLowerCase() === s.toLowerCase()) || ms.find(x => x.name.toLowerCase().split(/\s+/)[0] === s.toLowerCase()); return m && m.id; }).filter(Boolean))];
     }
     if (b.huddle !== undefined) out.huddle = !!b.huddle;
+    if (b.allDay !== undefined) out.allDay = !!b.allDay;
+    if (out.allDay || (prev.allDay && b.allDay === undefined)) {   // all-day: the days are the truth; start/end follow them (this computer's midnight)
+      const day = isDay(b.day) ? b.day : isDay(prev.day) && !out.start ? prev.day : localDay(new Date(out.start || prev.start));
+      let endDay = isDay(b.endDay) ? b.endDay : isDay(prev.endDay) && prev.day ? addDay(day, dayDiff(prev.day, prev.endDay)) : day;
+      if (endDay < day) endDay = day;
+      if (dayDiff(day, endDay) > 366) endDay = addDay(day, 366);
+      Object.assign(out, { allDay: true, day, endDay, start: midnight(day).toISOString(), end: midnight(addDay(endDay, 1)).toISOString() });
+    } else if (b.allDay === false) { out.day = null; out.endDay = null; }
     if (b.repeat !== undefined) out.repeat = ['weekly', 'weekdays', 'daily'].includes(b.repeat) ? b.repeat : null;
     if (b.ritual !== undefined) out.ritual = /^[a-z][a-z0-9-]{1,30}$/.test(String(b.ritual || '')) ? String(b.ritual) : null;
-    if (b.remind !== undefined) out.remind = b.remind === null ? null : Math.min(Math.max(Number(b.remind) || 0, 0), 7 * 24 * 60);
+    if (b.remind !== undefined) out.remind = b.remind === null ? null : b.remind === false || Number(b.remind) < 0 ? -1 : Math.min(Math.max(Number(b.remind) || 0, 0), 7 * 24 * 60);   // -1 (or false): no reminder
     if (b.notes !== undefined) out.notes = str(b.notes, 20000);
+    if (b.skipOne !== undefined && isoOk(b.skipOne)) out.skip = [...new Set([...(prev.skip || []), new Date(b.skipOne).toISOString()])].slice(-200);   // "Delete this one" of a repeating event
     if (b.kind === 'meeting') out.kind = 'meeting';   // p14: meeting fields (server/meetings.js validates them before they get here)
     for (const k of ['scope', 'dm', 'channel', 'agenda', 'notesOn', 'cancelled', 'rsvp', 'tz', 'msg']) if (b.kind === 'meeting' || prev.kind === 'meeting') { if (b[k] !== undefined) out[k] = b[k]; }
     return out;
   }
 
   function create(b, by) {
-    if (!isoOk(b.start)) return { error: 'start required' };
+    if (b && b.allDay && isDay(b.day) && !isoOk(b.start)) b = { ...b, start: midnight(b.day).toISOString() };
+    if (!b || !isoOk(b.start)) return { error: 'start required' };
     const c = clean({ title: 'Untitled event', attendees: [], ...b }); if (c.error) return c;
     const now = new Date().toISOString();
     const ev = { id: `e-${Date.now().toString(36)}-${id(4).toLowerCase().replace(/[^a-z0-9]/g, 'x')}`, by, created: now, updated: now, huddle: false, repeat: null, ...c };
@@ -86,7 +100,8 @@ module.exports = function plan({ store, id, str, broadcast, postChat, getMembers
     const out = [];
     for (const ev of all()) for (const o of occurrences(ev, from, to))
       out.push({ id: ev.id, key: `${ev.id}@${new Date(o.start).toISOString()}`, title: ev.title, start: new Date(o.start).toISOString(), end: new Date(o.end).toISOString(),
-        attendees: ev.attendees || [], huddle: !!ev.huddle, repeat: ev.repeat || null, ritual: ev.ritual || null, by: ev.by,
+        attendees: ev.attendees || [], huddle: !!ev.huddle, repeat: ev.repeat || null, ritual: ev.ritual || null, by: ev.by, remind: ev.remind ?? null,
+        ...(ev.allDay && isDay(ev.day) ? (() => { const k = Math.round((o.start - Date.parse(ev.start)) / DAY), day = addDay(ev.day, k); return { allDay: true, day, endDay: addDay(day, dayDiff(ev.day, isDay(ev.endDay) ? ev.endDay : ev.day)) }; })() : {}),
         ...(ev.kind === 'meeting' ? { kind: 'meeting', scope: ev.scope || 'project', dm: ev.dm || null, cancelled: !!ev.cancelled } : {}) });
     return out.sort((a, b) => a.start.localeCompare(b.start));
   }
@@ -103,22 +118,26 @@ module.exports = function plan({ store, id, str, broadcast, postChat, getMembers
 
   // ---------- reminders ----------
   const SENT = '.tribe/reminders-sent.json';
-  let sent = store.readJSON(SENT, {});
-  const mark = k => { sent[k] = Date.now(); const cut = Date.now() - 30 * DAY; for (const [x, t] of Object.entries(sent)) if (t < cut) delete sent[x]; store.writeJSON(SENT, sent); };
-  const leadMs = ev => (ev.remind !== undefined && ev.remind !== null ? Number(ev.remind) * 60_000 : Number(process.env.TRIBE_REMINDER_LEAD_MS) || 10 * 60_000);
-  const fmtTime = t => new Date(t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  const sentBy = new Map();   // per project (store.p is the project's folder): each project keeps its own list
+  const sentNow = () => { const k = store.p('.tribe'); if (!sentBy.has(k)) sentBy.set(k, store.readJSON(SENT, {})); return sentBy.get(k); };
+  const mark = k => { const sent = sentNow(); sent[k] = Date.now(); const cut = Date.now() - 30 * DAY; for (const [x, t] of Object.entries(sent)) if (t < cut) delete sent[x]; store.writeJSON(SENT, sent); };
+  const leadMs = ev => (ev.remind !== undefined && ev.remind !== null ? Math.max(0, Number(ev.remind)) * 60_000 : Number(process.env.TRIBE_REMINDER_LEAD_MS) || 10 * 60_000);
+  const fmtTime = t => new Date(t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', timeZoneName: 'short' });   // with the zone: friends may live elsewhere
 
-  function tick(now = Date.now()) {
-    const evs = all();
+  function tick(now = Date.now()) { eachProject(() => tickHere(now)); }   // every project, not only the first one
+  function tickHere(now) {
+    const evs = all(), sent = sentNow();
     for (const ev of evs) {
-      if (ev.kind === 'meeting') continue;   // p14: meetings remind through server/meetings.js (10 min before and at start, with Join)
+      if (ev.kind === 'meeting') continue;
+      const quiet = Number(ev.remind) < 0 || (ev.allDay && (ev.remind === undefined || ev.remind === null));   // no reminder asked; an all-day event reminds only when asked to (huddle lines and rituals still run)
       const lead = leadMs(ev);
       for (const o of occurrences(ev, now - 5 * 60_000, now + lead + 1)) {
         const key = `${ev.id}@${new Date(o.start).toISOString()}`;
-        if (o.start - lead <= now && o.start > now - 5 * 60_000 && !sent['r:' + key]) {
+        if (!quiet && o.start - lead <= now && o.start > now - 5 * 60_000 && !sent['r:' + key]) {
           mark('r:' + key);
           const mins = Math.max(0, Math.round((o.start - now) / 60_000));
-          bus.notify({ type: 'reminder', to: ev.attendees && ev.attendees.length ? ev.attendees : 'all', priority: 'normal', view: 'calendar', ref: ev.id,
+          const h = here();   // the project's own notification settings apply; "everyone" means everyone in this project
+          bus.notify({ type: 'reminder', to: ev.attendees && ev.attendees.length ? ev.attendees : (h.people || 'all'), priority: 'normal', view: 'calendar', ref: ev.id, ...(h.project ? { project: h.project } : {}),
             title: ev.huddle ? `Huddle: ${ev.title}` : ev.title, body: mins ? `Starts in ${mins} min · ${fmtTime(o.start)}` : `Starting now · ${fmtTime(o.start)}`,
             ...(ev.huddle ? { actions: [{ id: 'join-huddle', label: 'Join huddle' }] } : {}) });
         }
@@ -162,7 +181,7 @@ module.exports = function plan({ store, id, str, broadcast, postChat, getMembers
       const pb = await readBody(req); if (pb && pb.ritual && ritualGuard && !ritualGuard(me)) return fail(res, 403, ritualGuardMsg);
       const c = clean(pb, ev); if (c.error) return fail(res, 400, c.error);
       const next = { ...ev, ...c, updated: new Date().toISOString(), updatedBy: me.id };
-      if (c.start && c.start !== ev.start) for (const k of Object.keys(sent)) if (k.includes(ev.id + '@')) delete sent[k];   // moved: remind again
+      if (c.start && c.start !== ev.start) { const sent = sentNow(); for (const k of Object.keys(sent)) if (k.includes(ev.id + '@')) delete sent[k]; }   // moved: remind again
       save(next); if (ev.kind === 'meeting' && mt) mt.patched(ev, next, me);
       return send(res, 200, { event: next });
     }

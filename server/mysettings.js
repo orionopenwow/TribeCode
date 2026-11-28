@@ -141,7 +141,9 @@ module.exports = function mySettings({ store, getMembers, memberById, hash, id, 
       if (m === 'PUT') {
         const body = await readBody(req); const s = cleanSync(body && body.settings);
         if (JSON.stringify(s).length > MAX_SYNC) return fail(res, 413, 'settings are too big to sync');
-        const at = new Date(now()).toISOString(); fs.mkdirSync(store.p('.tribe/usersettings'), { recursive: true }); store.writeJSON(syncRel(me.id), { at, settings: s }); return send(res, 200, { at });
+        const at = new Date(now()).toISOString(); fs.mkdirSync(store.p('.tribe/usersettings'), { recursive: true }); store.writeJSON(syncRel(me.id), { at, settings: s });
+        for (const sk of sockets(me.id)) { try { sk.send(JSON.stringify({ type: 'my-settings', at })); } catch {} }   // fix/p15-qa: my other open devices follow at once (they pulled only on connect)
+        return send(res, 200, { at });
       }
       if (m === 'DELETE') { store.remove(syncRel(me.id)); return send(res, 200, { ok: true }); }
     }

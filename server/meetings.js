@@ -26,7 +26,8 @@ module.exports = function meetings({ P, plan, str, postChat, getMembers, sendTo,
   const pairName = (a, b) => 'dm-' + [a, b].sort().join('-');
   const pid = () => P.current() || P.defaultId();
   const tzOk = tz => { try { new Intl.DateTimeFormat('en-US', { timeZone: tz }); return true; } catch { return false; } };
-  const fmt = (t, tz) => new Date(t).toLocaleString('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit', ...(tz && tzOk(tz) ? { timeZone: tz } : {}) });
+  // with the zone's short name: a friend in another time zone reads "Thu 3:00 PM EST", not a time that looks like theirs
+  const fmt = (t, tz) => new Date(t).toLocaleString('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit', timeZoneName: 'short', ...(tz && tzOk(tz) ? { timeZone: tz } : {}) });
   const mins = ev => Math.round((Date.parse(ev.end) - Date.parse(ev.start)) / MIN);
 
   const visible = (ev, me) => {
@@ -99,7 +100,9 @@ module.exports = function meetings({ P, plan, str, postChat, getMembers, sendTo,
 
   // called by plan.js after any PATCH of a meeting (here, or dragging it on the calendar)
   function patched(prev, ev, me) {
-    if (prev.start !== ev.start || prev.end !== ev.end) {
+    // Saving a weekly meeting from its sheet sends the occurrence it shows as the new start: the same slot is not a move.
+    const s = Date.parse(ev.start), sameSlot = prev.repeat === 'weekly' && ev.repeat === 'weekly' && mins(prev) === mins(ev) && plan.occurrences(prev, s - MIN, s + MIN).some(o => Math.abs(o.start - s) < MIN);   // the sheet drops seconds
+    if ((prev.start !== ev.start || prev.end !== ev.end) && !sameSlot) {
       const to = people(ev).filter(id => id !== me.id);
       if (to.length) notify(ev, to, `${ev.title} moved`, `Now ${fmt(ev.start, ev.tz)} · ${mins(ev)} min (was ${fmt(prev.start, prev.tz)})`);
     }
