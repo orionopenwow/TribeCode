@@ -3742,5 +3742,21 @@
   I.addPlurals({
     '{n} tasks': [{ one: '{n} tarea', other: '{n} tareas' }, { one: '{n} tarefa', other: '{n} tarefas' }, { one: '{n} tâche', other: '{n} tâches' }, { one: '{n} Aufgabe', other: '{n} Aufgaben' }, '{n}件のタスク', '{n} 个任务', '작업 {n}개'],
     '{n} projects': [{ one: '{n} proyecto', other: '{n} proyectos' }, { one: '{n} projeto', other: '{n} projetos' }, { one: '{n} projet', other: '{n} projets' }, { one: '{n} Projekt', other: '{n} Projekte' }, '{n}件のプロジェクト', '{n} 个项目', '프로젝트 {n}개'],
+    // fix/p15-qa: calendar all-day events, Day view, reminders, delete one of a repeating event
+    'Day': ['Día', 'Dia', 'Jour', 'Tag', '日', '日', '일'],
+    'All day': ['Todo el día', 'Dia inteiro', 'Toute la journée', 'Ganztägig', '終日', '全天', '하루 종일'],
+    'all day': ['todo el día', 'dia inteiro', 'toute la journée', 'ganztägig', '終日', '全天', '하루 종일'],
+    'Last day': ['Último día', 'Último dia', 'Dernier jour', 'Letzter Tag', '最終日', '最后一天', '마지막 날'],
+    'Remind': ['Recordar', 'Lembrar', 'Rappel', 'Erinnern', 'リマインド', '提醒', '알림'],
+    'No reminder': ['Sin recordatorio', 'Sem lembrete', 'Pas de rappel', 'Keine Erinnerung', 'リマインドなし', '不提醒', '알림 없음'],
+    'At the start': ['Al empezar', 'No início', 'Au début', 'Zu Beginn', '開始時', '开始时', '시작할 때'],
+    '5 min before': ['5 min antes', '5 min antes', '5 min avant', '5 Min. vorher', '5分前', '提前 5 分钟', '5분 전'],
+    '10 min before': ['10 min antes', '10 min antes', '10 min avant', '10 Min. vorher', '10分前', '提前 10 分钟', '10분 전'],
+    '30 min before': ['30 min antes', '30 min antes', '30 min avant', '30 Min. vorher', '30分前', '提前 30 分钟', '30분 전'],
+    '1 hour before': ['1 hora antes', '1 hora antes', '1 heure avant', '1 Stunde vorher', '1時間前', '提前 1 小时', '1시간 전'],
+    '1 day before': ['1 día antes', '1 dia antes', '1 jour avant', '1 Tag vorher', '1日前', '提前 1 天', '1일 전'],
+    'Delete all': ['Eliminar todos', 'Excluir todos', 'Tout supprimer', 'Alle löschen', 'すべて削除', '全部删除', '모두 삭제'],
+    'Delete this one': ['Eliminar solo este', 'Excluir só este', 'Supprimer celui-ci', 'Nur diesen löschen', 'これだけ削除', '只删除这一次', '이번만 삭제'],
+    'No times: the same days for everyone, wherever they live.': ['Sin horas: los mismos días para todos, vivan donde vivan.', 'Sem horários: os mesmos dias para todos, onde quer que morem.', 'Sans heures : les mêmes jours pour tout le monde, où qu’ils vivent.', 'Ohne Uhrzeit: dieselben Tage für alle, egal wo sie wohnen.', '時間なし。どこに住んでいても全員に同じ日です。', '没有时间：无论住在哪里，大家都是同样的日子。', '시간 없이: 어디에 살든 모두에게 같은 날이에요.'],
   });
 })();

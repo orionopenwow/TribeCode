@@ -69,7 +69,9 @@
 /* ---------- calendar ---------- */
 #view-calendar { display: flex; flex-direction: column; height: 100%; min-height: 520px; }
 #view-calendar.hidden { display: none; }
-.cal-headbar { margin-bottom: 14px; }
+.cal-headbar { margin-bottom: 14px; gap: 8px; }
+.cal-headbar #cal-mode { margin-left: 0; }
+.cal-headbar #cal-mode button { padding: 4px 9px; }   /* Day / Week / Month and both buttons stay on one line */
 .cal-nav { display: flex; gap: 2px; align-items: center; }
 .cal-nav .btn { height: 30px; padding: 0 10px; font-size: 12.5px; }
 .cal-nav .btn.ghost { font-size: 18px; line-height: 1; width: 30px; padding: 0; }
@@ -85,6 +87,13 @@
 .cal-ad.over, .cal-cell.over { background: var(--live-tint); }
 .cal-task { width: 100%; justify-content: flex-start; }
 .cal-task span { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+/* fix/p15-qa: all-day events (the all-day row) and the Day view (one column) */
+.cal-adev { display: flex; align-items: center; width: 100%; min-width: 0; padding: 2px 6px; border-radius: 6px; font-size: 12px; text-align: left; color: var(--text);
+  background: var(--surface-2); border: 1px solid var(--edge); border-left: 3px solid var(--evc); cursor: pointer; }
+.cal-adev:hover { background: var(--surface-3); border-color: var(--edge-pop); border-left-color: var(--evc); }
+.cal-adev span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.cal-week.one-day .cal-row, .cal-week.one-day .cal-grid { grid-template-columns: 56px minmax(0, 1fr); }
+.cal-allday .cal-gut { white-space: nowrap; padding-right: 6px; font-size: 9px; letter-spacing: .02em; }
 .cal-scroll { flex: 1; overflow-y: auto; min-height: 0; position: relative; }
 .cal-grid { display: grid; grid-template-columns: 56px repeat(7, minmax(0, 1fr)); position: relative; }
 .cal-hl { position: absolute; left: 56px; right: 0; height: 1px; background: var(--stroke); pointer-events: none; z-index: 1; }
@@ -356,6 +365,9 @@ mark.cm-hl.resolved { background: none; border-bottom: 1px dashed var(--faint); 
 /* ---------- phones ---------- */
 @media (max-width: 820px) {
   .cal-row, .cal-grid { grid-template-columns: 40px repeat(7, minmax(44px, 1fr)); }
+  .cal-week.one-day .cal-row, .cal-week.one-day .cal-grid { grid-template-columns: 40px minmax(0, 1fr); }
+  .cal-week.one-day .cal-ev > span { display: block; }
+  .cal-editor { width: 100%; max-width: 100%; box-sizing: border-box; }   /* fix/p15-qa: it was 560px wide on a 390px phone */
   .cal-hl { left: 40px; }
   .cal-week { overflow-x: auto; }
   .cal-dh { padding: 6px 4px; flex-direction: column; gap: 0; align-items: center; font-size: 12px; }
