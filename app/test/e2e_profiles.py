@@ -247,6 +247,7 @@ def main():
             page.evaluate("TribeProfiles.edit()"); page.wait_for_selector("#pf-editor [data-tab='pixel']")
             page.click("#pf-editor [data-tab='pixel']"); page.click("#pf-editor [data-px='tent']")
             page.click("#pf-editor [data-nc='rose']")
+            page.click("#pf-editor details[data-sec='status'] > summary")   # fix/p15-profile: Status folds under About
             page.fill("#pf-st", "Pairing on the map"); page.select_option("#pf-clear", "4h")
             page.click("#pf-editor [data-pres='idle']")
             if shots: page.screenshot(path=f"{shots}/desk-editor.png")

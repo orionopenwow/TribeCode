@@ -1,5 +1,5 @@
 // Profiles (feat/profiles): how each person shows up in the tribe, Discord/Root style.
-//   Public: avatar (initials on a color, an emoji on a tint, one of 24 pixel critters, or a photo / GIF),
+//   Public: avatar (initials on a color, an emoji on a tint, one of 24 pixel critters, a photo / GIF, or the office character's face),
 //   name color (a fixed palette), pronouns, bio, banner (palette color or picture), custom status (emoji + text +
 //   clear-after), presence (online / idle / do not disturb / invisible), up to 3 links, time zone, per-project nicknames.
 //   Private (only you see them): a note about someone, and people you muted for yourself.
@@ -75,7 +75,9 @@ function makeProfiles({ P, store, getMembers, pushPresence, now = () => Date.now
 
   // ---------- what others see ----------
   function avatarOut(a) {
-    if (!a || !a.kind || a.kind === 'initials') return null;
+    if (!a || !a.kind) return null;
+    if (a.kind === 'initials') return a.chosen ? { kind: 'initials' } : null;   // fix/p15-profile: picked on purpose, so no office face
+    if (a.kind === 'office') return { kind: 'office' };   // fix/p15-profile: the office character's face (drawn by the app)
     if (a.kind === 'emoji') return { kind: 'emoji', emoji: a.emoji, tint: a.tint || null };
     if (a.kind === 'pixel') return { kind: 'pixel', pixel: a.pixel, tint: a.tint || null };
     if (a.kind === 'maker') return { kind: 'maker', spec: a.spec, tint: a.tint || null };
@@ -132,7 +134,8 @@ function makeProfiles({ P, store, getMembers, pushPresence, now = () => Date.now
     }
     if ('avatar' in body) {
       const a = body.avatar || { kind: 'initials' };
-      if (a.kind === 'initials') { delete p.avatar; }
+      if (a.kind === 'initials') { if (a.chosen && !agent) p.avatar = { kind: 'initials', chosen: true }; else delete p.avatar; }
+      else if (a.kind === 'office') { if (agent) throw err(400, 'unknown avatar kind'); p.avatar = { kind: 'office' }; }
       else if (a.kind === 'emoji') {
         if (!emojiOk(a.emoji)) throw err(400, 'use one emoji');
         if (a.tint && !NAME_COLORS[a.tint]) throw err(400, 'pick a tint from the palette');

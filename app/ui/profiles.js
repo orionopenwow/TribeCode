@@ -202,6 +202,12 @@
       const f = m && m.id && window.TribeOfficeLooks && window.TribeOfficeLooks.faceUrl ? window.TribeOfficeLooks.faceUrl(m.id) : null;
       return f ? { html: `<img class="pf-img pf-char" src="${esc(f)}" alt="">`, bg: 'var(--surface-3)', cls: 'pf-k-char' } : null;
     }
+    if (a.kind === 'initials') return null;   // fix/p15-profile: initials picked on purpose (no office face)
+    if (a.kind === 'office') {   // fix/p15-profile: the office character's face as the picture (initials until it can be drawn)
+      const f = a.face || (m && m.id && window.TribeOfficeLooks && window.TribeOfficeLooks.faceUrl ? window.TribeOfficeLooks.faceUrl(m.id) : null);
+      if (!f && window.TribeOffice) ensureOffice();
+      return f ? { html: `<img class="pf-img pf-char" src="${esc(f)}" alt="">`, bg: 'var(--surface-3)', cls: 'pf-k-char' } : null;
+    }
     if (a.kind === 'emoji') return { html: `<span class="pf-emo">${esc(a.emoji)}</span>`, bg: a.tint ? PALETTE[a.tint] : 'var(--surface-3)', cls: 'pf-k-emoji' };
     if (a.kind === 'pixel') return { html: svg(a.pixel, a.tint), bg: 'transparent', cls: 'pf-k-pixel' };
     if (a.kind === 'maker') return { html: makerSvg(a.spec, a.tint), bg: 'transparent', cls: 'pf-k-pixel' };
@@ -369,7 +375,7 @@
     return 'background:var(--surface-3)';
   }
   function card(d, { preview = false } = {}) {
-    const m = { ...d.member, ...(memberOf(d.member.id) || {}), profile: d.profile }, p = d.profile || {};
+    const m = preview ? { ...(memberOf(d.member.id) || {}), ...d.member, profile: d.profile } : { ...d.member, ...(memberOf(d.member.id) || {}), profile: d.profile }, p = d.profile || {};   // fix/p15-profile: the editor's preview shows the draft name
     const s = p.status && (!p.status.until || Date.parse(p.status.until) > Date.now()) ? p.status : null;
     const st = d.you && p.presence === 'invisible' ? 'invisible' : stateOf(m);
     const nc = nameColor(m), nick = displayName(m) !== m.name;
@@ -541,127 +547,263 @@
   // =====================================================================
   // Editor
   // =====================================================================
-  let ed = null;   // { el, scrim, draft, target }
+  // fix/p15-profile: the editor redesigned. A live preview (how you look in chat and on your card) on the left
+  // (on top on phones), then three plain sections: Picture (incl. your office character and the banner), Name,
+  // About; Status, Showcase and Work fold away under them. Save stays off until something changed, and closing
+  // with changes asks first.
+  let ed = null;   // { el, scrim, draft, saved, look, face, open: {sec: bool}, confirm }
   const meMember = () => memberOf(meId()) || C.state().me || {};
+  const L_ = () => window.TribeOfficeLooks;
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  let officeAsk = null;
+  function ensureOffice() {   // the office's data (your saved look, the desks' looks) and its art, once
+    if (officeAsk) return officeAsk;
+    const O = window.TribeOffice, A = window.TribeOfficeArt;
+    officeAsk = Promise.all([
+      O && O.load ? Promise.resolve(O.load()).catch(() => null) : null,
+      A && A.ready ? Promise.resolve(A.ready()).catch(() => null) : null,
+    ]).then(() => decorate(true));
+    return officeAsk;
+  }
+  function myLook() {
+    try { const O = window.TribeOffice, d = O && O.state && O.state(); if (d && d.myLook) return d.myLook; } catch {}
+    return null;
+  }
+  const lookN = look => { const L = L_(); return L && L.lookOf ? L.lookOf({ id: meId(), kind: 'person', look: look || undefined }) : null; };
+  function charFace(look) {   // a saved look's face as a picture, or null while the art loads
+    const L = L_(); if (!L || !L.render || !look) return null;
+    const c = document.createElement('canvas'); c.width = 36; c.height = 36;
+    try { if (!L.render(c, lookN(look), { crop: 'head', dir: 0, col: 1 })) return null; return c.toDataURL(); } catch { return null; }
+  }
   async function edit(section, opts = {}) {
     if (!C.connected()) { toast('Connect to your tribe first.'); return; }
-    closeEditor();
+    closeEditor(true);
     let r; try { r = await C.api('/profile'); } catch (e) { toast(e.message); return; }
-    const m = meMember(), p = r.profile || {};
+    if (window.TribeOfficeLooks) await Promise.race([ensureOffice(), sleep(700)]);
+    const m = meMember(), p = r.profile || {}, look = myLook();
+    const kind = p.avatar ? p.avatar.kind : (look && window.TribeOfficeLooks ? 'office' : 'initials');
     const draft = {
       name: m.name || '', avatar: p.avatar || { kind: 'initials' }, nameColor: p.nameColor || null, pronouns: p.pronouns || '', bio: p.bio || '',
       banner: p.banner || null, status: p.status ? { emoji: p.status.emoji || '', text: p.status.text || '', clear: 'keep' } : { emoji: '', text: '', clear: 'never' },
       presence: p.presence || 'online', links: [0, 1, 2].map(i => (p.links || [])[i] ? p.links[i].url : ''), labels: [0, 1, 2].map(i => ((p.links || [])[i] || {}).label || null), tz: p.tz || null,
-      nick: (p.nicks || {})[project()] || '', tab: p.avatar ? p.avatar.kind : 'initials', tint: (p.avatar && p.avatar.tint) || 'teal', photoPending: null,
+      nick: (p.nicks || {})[project()] || '', tab: kind === 'office' && !window.TribeOfficeLooks ? 'initials' : kind, tint: (p.avatar && p.avatar.tint) || 'teal', photoPending: null,
       skills: (p.skills || []).join(', '), featTitle: (p.featured || {}).title || '', featUrl: (p.featured || {}).url || '', hire: !!p.hire,   // profile-showcase
     };
     const phone = isPhone();
-    const el = document.createElement('div'); el.className = 'pf-editor' + (phone ? ' sheet' : ''); el.id = 'pf-editor'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Edit profile');
-    const scrim = document.createElement('div'); scrim.className = 'pf-scrim ed'; scrim.onclick = closeEditor;
+    const el = document.createElement('div'); el.className = 'pf-editor' + (phone ? ' sheet' : ''); el.id = 'pf-editor'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Edit profile');
+    const scrim = document.createElement('div'); scrim.className = 'pf-scrim ed'; scrim.onclick = () => requestClose();
     document.body.append(scrim, el);
-    ed = { el, scrim, draft, saved: JSON.stringify(draft) };
-    drawEditor();
+    ed = { el, scrim, draft, saved: snap(draft), look, face: charFace(look), open: {}, confirm: false };
+    if (section && section !== 'avatar' && section !== 'name' && section !== 'about') ed.open[section] = true;
+    drawEditor(); faceSoon();
     if (section) { const s = el.querySelector(`[data-sec="${section}"]`); if (s) s.scrollIntoView({ block: 'start' }); }
     document.addEventListener('keydown', edKey, true);
+    if (window.TribeOfficeLooks) ensureOffice().then(() => { if (!ed || ed.el !== el) return; const lk = myLook(); if (JSON.stringify(lk) !== JSON.stringify(ed.look)) { ed.look = lk; ed.face = charFace(lk); drawEditor(); } faceSoon(); });
   }
-  const edKey = e => { if (e.key === 'Escape' && ed) { e.stopPropagation(); closeEditor(); } };
-  function closeEditor() { if (!ed) return; ed.el.remove(); ed.scrim.remove(); ed = null; document.removeEventListener('keydown', edKey, true); }
+  // the art loads after the first paint: try the face a few times, then refresh the preview
+  function faceSoon(n = 0) {
+    if (!ed || ed.face || !ed.look || n > 20) return;
+    setTimeout(() => { if (!ed) return; ed.face = charFace(ed.look); if (ed.face) { paintPreview(); paintChar(); } else faceSoon(n + 1); }, 250);
+  }
+  const edKey = e => {
+    if (e.key !== 'Escape' || !ed) return;
+    if (document.querySelector('.ui-card, .cropper, #crop-sheet')) return;   // the character creator (or the cropper) closes first
+    e.stopPropagation(); e.preventDefault(); requestClose();
+  };
+  function closeEditor(force) {
+    if (!ed) return;
+    if (force !== true && dirty()) return requestClose();
+    ed.el.remove(); ed.scrim.remove(); ed = null; document.removeEventListener('keydown', edKey, true);
+  }
+  function requestClose() {
+    if (!ed) return;
+    if (!dirty()) return closeEditor(true);
+    ed.confirm = true; paintFoot();
+    const k = ed.el.querySelector('[data-ed="keep"]'); if (k) k.focus();
+  }
+  // What Save would send, so "changed?" means exactly "Save would change something".
+  function bodyOf(d) {
+    const body = {
+      nameColor: d.nameColor, pronouns: d.pronouns, bio: d.bio, presence: d.presence, tz: d.tz,
+      skills: d.skills.split(',').map(x => x.trim()).filter(Boolean).slice(0, 8), featured: d.featUrl || d.featTitle ? { title: d.featTitle.trim(), url: d.featUrl } : null, hire: !!d.hire,
+      links: d.links.map((url, i) => ({ url, label: d.labels[i] })).filter(l => l.url),
+      banner: d.banner ? (d.banner.image ? { image: d.banner.image } : { color: d.banner.color }) : null,
+      avatar: d.tab === 'initials' ? { kind: 'initials', chosen: true } : d.tab === 'office' ? { kind: 'office' } : d.tab === 'emoji' ? { kind: 'emoji', emoji: d.avatar.emoji || '🔥', tint: d.tint } : d.tab === 'pixel' ? { kind: 'pixel', pixel: d.avatar.pixel || 'flame', tint: d.tint } : d.tab === 'maker' ? { kind: 'maker', spec: mkClamp(d.avatar.spec), tint: d.tint } : (d.avatar.kind === 'photo' ? { kind: 'photo' } : { kind: 'initials', chosen: true }),
+    };
+    if (d.status.clear !== 'keep') {
+      const midnight = new Date(); midnight.setHours(23, 59, 59, 0);
+      body.status = d.status.text || d.status.emoji ? { emoji: d.status.emoji || null, text: d.status.text, clear: d.status.clear, until: d.status.clear === 'today' ? midnight.toISOString() : undefined } : null;
+    }
+    if (project()) body.nick = { project: project(), text: d.nick };
+    return body;
+  }
+  function snap(d) { const b = bodyOf(d); if (b.status) delete b.status.until; return JSON.stringify([b, d.name.trim()]); }
+  const dirty = () => !!ed && snap(ed.draft) !== ed.saved;
+  // an upload already saved on the server: it is the new starting point for that field
+  function rebase(key) { if (!ed) return; const s = JSON.parse(ed.saved); s[0][key] = JSON.parse(snap(ed.draft))[0][key]; ed.saved = JSON.stringify(s); }
   const sw = (id, on, attr) => `<button type="button" class="pf-sw ${on ? 'on' : ''}" ${attr}="${id}" style="background:${PALETTE[id]}" aria-label="${id}" aria-pressed="${!!on}" title="${id}"></button>`;
   function previewData() {
     const d = ed.draft, m = meMember();
-    const av = d.tab === 'photo' ? (d.photoPending ? { kind: 'photo-local' } : (d.avatar.kind === 'photo' ? d.avatar : null))
-      : d.tab === 'emoji' ? { kind: 'emoji', emoji: d.avatar.emoji || '🔥', tint: d.tint } : d.tab === 'pixel' ? { kind: 'pixel', pixel: d.avatar.pixel || 'flame', tint: d.tint } : d.tab === 'maker' ? { kind: 'maker', spec: mkClamp(d.avatar.spec), tint: d.tint } : null;
+    const av = d.tab === 'photo' ? (d.avatar.kind === 'photo' ? d.avatar : null)
+      : d.tab === 'office' ? (ed.face ? { kind: 'office', face: ed.face } : null)
+      : d.tab === 'emoji' ? { kind: 'emoji', emoji: d.avatar.emoji || '🔥', tint: d.tint } : d.tab === 'pixel' ? { kind: 'pixel', pixel: d.avatar.pixel || 'flame', tint: d.tint } : d.tab === 'maker' ? { kind: 'maker', spec: mkClamp(d.avatar.spec), tint: d.tint } : { kind: 'initials' };
     const status = d.status.text || d.status.emoji ? { emoji: d.status.emoji || null, text: d.status.text } : null;
-    return { member: { ...m, name: d.name || m.name }, you: true, profile: { avatar: av && av.kind !== 'photo-local' ? av : null, nameColor: d.nameColor, pronouns: d.pronouns, bio: d.bio, banner: d.banner, links: d.links.map((url, i) => ({ url, label: d.labels[i] })).filter(l => l.url), tz: d.tz, status, presence: d.presence, nicks: d.nick ? { [project()]: d.nick } : {}, skills: d.skills.split(',').map(x => x.trim()).filter(Boolean).slice(0, 8), featured: d.featTitle || d.featUrl ? { title: d.featTitle, url: d.featUrl } : null, hire: d.hire }, badges: [] };
+    return { member: { ...m, name: d.name.trim() || m.name }, you: true, profile: { avatar: av, nameColor: d.nameColor, pronouns: d.pronouns, bio: d.bio, banner: d.banner, links: d.links.map((url, i) => ({ url, label: d.labels[i] })).filter(l => l.url), tz: d.tz, status, presence: d.presence, nicks: d.nick ? { [project()]: d.nick } : {}, skills: d.skills.split(',').map(x => x.trim()).filter(Boolean).slice(0, 8), featured: d.featTitle || d.featUrl ? { title: d.featTitle, url: d.featUrl } : null, hire: d.hire }, badges: [] };
   }
+  // How you look in chat (avatar, name in your color, pronouns) and on your card: one glance, what others see.
+  function previewHtml() {
+    const pd = previewData(), m = { ...pd.member, profile: pd.profile }, nc = nameColor(m);
+    const time = new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+    return `<div class="pf-ed-cap">In chat</div>
+      <div class="pf-ed-chat" aria-hidden="true">${avatar(m, 'pf-ed-chav')}<div class="pf-ed-chb"><div class="pf-ed-chh"><b id="pf-prev-name"${nc ? ` style="color:${esc(nc.color)}"` : ''}>${esc(displayName(m))}</b>${pd.profile.pronouns ? `<span id="pf-prev-pron">${esc(pd.profile.pronouns)}</span>` : ''}<time>${esc(time)}</time></div><p>Hey! The new level is ready to try.</p></div></div>
+      <div class="pf-ed-cap">On your card</div>
+      <div class="pf-pop static pf-ed-card">${card(pd, { preview: true })}</div>`;
+  }
+  function paintPreview() { if (!ed) return; const p = ed.el.querySelector('#pf-ed-prev'); if (p) p.innerHTML = previewHtml(); }
+  function paintChar() {
+    if (!ed) return; const cv = ed.el.querySelector('#pf-char-cv'), L = L_(); if (!cv || !L || !L.render) return;
+    try { L.render(cv, lookN(ed.look), { dir: 0, col: 1 }); } catch {}
+  }
+  function ncLine(id) {
+    if (!id) return '<span class="faint">Default: your name in the usual text color.</span>';
+    const c = rgbOf(PALETTE[id]), d = ratio(c, rgbOf('#1B2028')), l = ratio(c, rgbOf('#FFFFFF')), low = Math.min(d, l) < 4.5;
+    return `<span class="pf-ctv ${d < 4.5 ? 'low' : ''}">Dark ${d.toFixed(1)}:1</span><span class="pf-ctv ${l < 4.5 ? 'low' : ''}">Light ${l.toFixed(1)}:1</span>${low ? '<span class="faint">Chat adjusts it a little to stay readable.</span>' : ''}`;
+  }
+  function statusSummary(d) {
+    const s = `${d.status.emoji ? d.status.emoji + ' ' : ''}${d.status.text || ''}`.trim();
+    return `${s ? esc(s) + ' · ' : ''}${esc(STATE[d.presence] || '')}`;
+  }
+  function paintFoot() {
+    if (!ed) return; const f = ed.el.querySelector('.pf-ed-foot'); if (!f) return;
+    const ch = dirty();
+    if (ed.confirm && ch) {
+      f.classList.add('ask');
+      f.innerHTML = `<span class="pf-ed-state" role="alert">Discard your changes?</span><button class="btn ghost" data-ed="keep">Keep editing</button><button class="btn" data-ed="discard">Discard</button>`;
+      return;
+    }
+    ed.confirm = false; f.classList.remove('ask');
+    f.innerHTML = `<span class="pf-ed-state" id="pf-ed-state">${ch ? 'Unsaved changes' : ''}</span><button class="btn ghost" data-ed="cancel">Cancel</button><button class="btn primary" data-ed="save" id="pf-save" ${ch ? '' : 'disabled'}>Save</button>`;
+  }
+  function syncDirty() {
+    if (!ed) return; const ch = dirty(), b = ed.el.querySelector('#pf-save'), s = ed.el.querySelector('#pf-ed-state');
+    if (ed.confirm && !ch) return paintFoot();
+    if (b) b.disabled = !ch; if (s) s.textContent = ch ? 'Unsaved changes' : '';
+  }
+  const fit = ta => { if (!ta) return; ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight + 2, 220) + 'px'; };
   function drawEditor() {
     if (!ed) return;
-    const d = ed.draft, el = ed.el, tabs = [['initials', 'Initials'], ['maker', 'Make one'], ['pixel', 'Icons'], ['emoji', 'Emoji'], ['photo', 'Photo']];
-    const tints = d.tab === 'emoji' || d.tab === 'pixel' || d.tab === 'maker' ? `<div class="pf-row-sw" role="group" aria-label="Tint">${Object.keys(PALETTE).map(k => sw(k, d.tint === k, 'data-tint')).join('')}</div>` : '';
+    const d = ed.draft, el = ed.el, hasChar = !!window.TribeOfficeLooks;
+    const tabs = [...(hasChar ? [['office', 'Character']] : []), ['initials', 'Initials'], ['maker', 'Make one'], ['pixel', 'Icons'], ['emoji', 'Emoji'], ['photo', 'Photo']];
+    const tints = d.tab === 'emoji' || d.tab === 'pixel' || d.tab === 'maker' ? `<div class="pf-ed-row"><span class="pf-lt">Background</span><div class="pf-row-sw" role="group" aria-label="Tint">${Object.keys(PALETTE).map(k => sw(k, d.tint === k, 'data-tint')).join('')}</div></div>` : '';
     const picker = d.tab === 'emoji' ? `<div class="pf-grid emo">${EMOJI.map(x => `<button type="button" class="pf-cell ${d.avatar.emoji === x ? 'on' : ''}" data-emo="${x}">${x}</button>`).join('')}</div><input class="input pf-emo-in" id="pf-emo-in" maxlength="16" placeholder="Or type one emoji" value="${esc(d.avatar.kind === 'emoji' && !EMOJI.includes(d.avatar.emoji) ? d.avatar.emoji || '' : '')}">`
       : d.tab === 'maker' ? (() => { const sp = mkClamp(d.avatar.spec); const opt = (k, n, list, sw) => `<div class="pf-mk-row"><span class="pf-mk-l">${n}</span><div class="pf-mk-opts">${list.map((v, i) => `<button type="button" class="pf-mk-o ${sp[k] === i ? 'on' : ''}" data-mk="${k}:${i}" ${sw ? `style="background:${v}" aria-label="${n} ${i + 1}"` : ''}>${sw ? '' : esc(v)}</button>`).join('')}</div></div>`;
           return `<div class="pf-mk"><div class="pf-mk-prev">${makerSvg(sp, d.tint)}</div><div class="pf-mk-parts">${opt('s', 'Skin', MK.skin, true)}${opt('h', 'Hair', MK.hair)}${opt('hc', 'Hair color', MK.hairColor, true)}${opt('e', 'Eyes', MK.eyes)}${opt('m', 'Mouth', MK.mouth)}${opt('x', 'Extra', MK.extra)}${opt('sh', 'Shirt', MK.shirt, true)}<button type="button" class="btn tonal pf-mk-rnd" data-mk-rnd>🎲 Surprise me</button></div></div>`; })()
       : d.tab === 'pixel' ? `<div class="pf-packs" role="group" aria-label="Icon themes">${Object.keys(PACKS).map(k => `<button type="button" class="pf-pack ${(d.pack || 'campfire') === k ? 'on' : ''}" data-pack="${k}">${PACK_NAMES[k]}</button>`).join('')}</div><div class="pf-grid px">${PACKS[d.pack || 'campfire'].map(x => `<button type="button" class="pf-cell ${d.avatar.pixel === x ? 'on' : ''}" data-px="${x}" aria-label="${x}" title="${x}">${svg(x, d.tint)}</button>`).join('')}</div>`
-      : d.tab === 'photo' ? `<div class="pf-photo"><button type="button" class="btn tonal" data-ed="photo">${d.avatar.kind === 'photo' || d.photoPending ? 'Change picture' : 'Upload a picture'}</button><small class="faint">PNG, JPEG, WebP or GIF. GIFs move only when someone hovers them.</small></div>`
+      : d.tab === 'photo' ? `<div class="pf-photo"><button type="button" class="btn" data-ed="photo">${d.avatar.kind === 'photo' || d.photoPending ? 'Change picture' : 'Upload a picture'}</button><small class="faint">PNG, JPEG, WebP or GIF. GIFs move only when someone hovers them.</small></div>`
+      : d.tab === 'office' ? `<div class="pf-charp" id="pf-charp"><div class="pf-char-stage"><canvas id="pf-char-cv" width="96" height="160" role="img" aria-label="Your office character"></canvas></div><div class="pf-char-txt">${ed.look
+          ? '<b>Your office character</b><p class="faint">Its face is your picture in chat, lists and on your card. Change the look and your picture follows.</p><button type="button" class="btn" data-ed="character" id="pf-char-edit">Edit character</button>'
+          : '<b>No character yet</b><p class="faint">Make the character that sits at your desk in the office. Its face becomes your picture. Until then others see your initials.</p><button type="button" class="btn" data-ed="character" id="pf-char-edit">Make your character</button>'}</div></div>`
       : '<p class="faint pf-hint">Your initials on your color.</p>';
     const presence = [['online', 'Online', 'Shown when you are here'], ['idle', 'Idle', 'Shown as away'], ['dnd', 'Do not disturb', 'No phone or desktop alerts'], ['invisible', 'Invisible', 'Look offline, use everything']];
-    const scrollTop = el.querySelector('.pf-ed-body') ? el.querySelector('.pf-ed-body').scrollTop : 0;
-    el.innerHTML = `${ed.scrim && isPhone() ? '<div class="pf-grab" aria-hidden="true"></div>' : ''}
-      <header class="pf-ed-head"><div><span class="eyebrow">You</span><h2>Edit profile</h2></div><button class="fwin-btn pf-ed-x" data-ed="cancel" title="Close without saving" aria-label="Close without saving"><svg class="i"><use href="#i-x"/></svg></button></header>
+    const opt = s => ed.open[s] ? 'open' : '';
+    const body = el.querySelector('.pf-ed-main'), scrollTop = body ? body.scrollTop : 0, outer = el.querySelector('.pf-ed-body'), outerTop = outer ? outer.scrollTop : 0;
+    el.innerHTML = `<header class="pf-ed-head"><h2>Edit profile</h2><button class="fwin-btn pf-ed-x" data-ed="cancel" title="Close" aria-label="Close"><svg class="i"><use href="#i-x"/></svg></button></header>
       <div class="pf-ed-body">
-        <div class="pf-ed-prev pf-pop static" aria-label="Preview">${card(previewData(), { preview: true })}</div>
-        <section class="pf-ed-sec" data-sec="avatar"><span class="eyebrow">Avatar</span>
-          <div class="pf-tabs" role="tablist">${tabs.map(([k, l]) => `<button type="button" role="tab" class="${d.tab === k ? 'on' : ''}" aria-selected="${d.tab === k}" data-tab="${k}">${l}</button>`).join('')}</div>
-          ${picker}${tints}</section>
-        <section class="pf-ed-sec" data-sec="name"><span class="eyebrow">Name</span>
-          <label class="pf-lbl">Display name<input class="input" id="pf-name" maxlength="32" value="${esc(d.name)}" autocomplete="off"></label>
-          <div class="pf-two">${project() ? `<label class="pf-lbl">Nickname in this project <small class="faint">optional</small><input class="input" id="pf-nick" maxlength="32" value="${esc(d.nick)}" autocomplete="off" placeholder="${esc(d.name)}"></label>` : ''}
-          <label class="pf-lbl">Pronouns <small class="faint">optional</small><input class="input" id="pf-pron" maxlength="40" value="${esc(d.pronouns)}" autocomplete="off" placeholder="they/them"></label></div>
-          <div class="pf-lbl">Name color<div class="pf-row-sw" role="group" aria-label="Name color"><button type="button" class="pf-sw none ${!d.nameColor ? 'on' : ''}" data-nc="" aria-label="Default" aria-pressed="${!d.nameColor}" title="Default"></button>${Object.keys(PALETTE).map(k => sw(k, d.nameColor === k, 'data-nc')).join('')}</div></div></section>
-        <section class="pf-ed-sec" data-sec="about"><span class="eyebrow">About me</span>
-          <textarea class="input pf-bio-in" id="pf-bio" maxlength="300" rows="3" placeholder="A line or two about you. **bold**, *italic* and links work.">${esc(d.bio)}</textarea><small class="faint pf-count" id="pf-bio-n">${d.bio.length}/300</small>
-          <div class="pf-lbl">Links <small class="faint">up to 3</small>${d.links.map((u, i) => `<input class="input pf-link-in" data-link="${i}" maxlength="300" inputmode="url" placeholder="https://" value="${esc(u)}">`).join('')}</div>
-          <div class="pf-lbl">Banner<div class="pf-row-sw" role="group" aria-label="Banner"><button type="button" class="pf-sw none ${!d.banner ? 'on' : ''}" data-bn="" aria-label="No banner" title="None"></button>${Object.keys(PALETTE).map(k => sw(k, d.banner && d.banner.color === k, 'data-bn')).join('')}<button type="button" class="btn tonal sm" data-ed="banner">${d.banner && d.banner.image ? 'Change picture' : 'Picture'}</button></div></div>
-          <label class="pf-check"><input type="checkbox" id="pf-tz" ${d.tz ? 'checked' : ''}> Show my local time${d.tz ? ` <small class="faint">(${esc(d.tz)})</small>` : ''}</label></section>
-        <section class="pf-ed-sec" data-sec="showcase"><span class="eyebrow">Showcase</span>
-          <label class="pf-lbl">What you're good at <small class="faint">up to 8, separated by commas</small><input class="input" id="pf-skills" maxlength="200" placeholder="pixel art, game feel, JavaScript, music" value="${esc(d.skills)}"></label>
-          <label class="pf-lbl">Something you made <small class="faint">optional</small><input class="input" id="pf-feat-t" maxlength="60" placeholder="Lantern Run, a cozy platformer" value="${esc(d.featTitle)}"><input class="input" id="pf-feat-u" maxlength="300" inputmode="url" placeholder="https:// (a link to play or see it)" value="${esc(d.featUrl)}"></label>
-          <label class="pf-check"><input type="checkbox" id="pf-hire" ${d.hire ? 'checked' : ''}> 🛠️ Open to helping other tribes <small class="faint">(shows a badge on your profile)</small></label></section>
-        ${window.TribeTalent ? '<section class="pf-ed-sec" data-sec="work"><span class="eyebrow">Work</span><p class="faint" style="margin:0;font-size:13px">Skills, seats you can fill, hours, and whether you\'re open to work.</p><button type="button" class="btn tonal sm" id="pf-work" onclick="window.TribeTalent.editProfile()">Edit work profile</button></section>' : ''}<!-- v0.27 company: app/ui/talent.js -->
-        <section class="pf-ed-sec" data-sec="status"><span class="eyebrow">Status</span>
+        <aside class="pf-ed-side" aria-label="Preview"><div class="pf-ed-prev" id="pf-ed-prev">${previewHtml()}</div></aside>
+        <div class="pf-ed-main">
+        <section class="pf-ed-sec" data-sec="avatar"><h3 class="pf-ed-t">Picture</h3>
+          <div class="pf-tabs" role="tablist" aria-label="Picture">${tabs.map(([k, l]) => `<button type="button" role="tab" class="${d.tab === k ? 'on' : ''}" aria-selected="${d.tab === k}" data-tab="${k}">${l}</button>`).join('')}</div>
+          <div class="pf-tabp">${picker}</div>${tints}
+          <div class="pf-ed-row"><span class="pf-lt">Banner</span><div class="pf-row-sw" role="group" aria-label="Banner"><button type="button" class="pf-sw none ${!d.banner ? 'on' : ''}" data-bn="" aria-label="No banner" aria-pressed="${!d.banner}" title="None"></button>${Object.keys(PALETTE).map(k => sw(k, d.banner && d.banner.color === k, 'data-bn')).join('')}<button type="button" class="btn sm" data-ed="banner">${d.banner && d.banner.image ? 'Change picture' : 'Picture'}</button></div></div></section>
+        <section class="pf-ed-sec" data-sec="name"><h3 class="pf-ed-t">Name</h3>
+          <label class="pf-lbl"><span class="pf-lt">Display name</span><input class="input" id="pf-name" maxlength="32" value="${esc(d.name)}" autocomplete="off"></label>
+          <div class="pf-two">${project() ? `<label class="pf-lbl"><span class="pf-lt">Nickname in this project <em>Optional</em></span><input class="input" id="pf-nick" maxlength="32" value="${esc(d.nick)}" autocomplete="off" placeholder="${esc(d.name)}"></label>` : ''}
+          <label class="pf-lbl"><span class="pf-lt">Pronouns <em>Optional</em></span><input class="input" id="pf-pron" maxlength="40" value="${esc(d.pronouns)}" autocomplete="off" placeholder="they/them"></label></div>
+          <div class="pf-lbl"><span class="pf-lt">Name color</span><div class="pf-row-sw" role="group" aria-label="Name color"><button type="button" class="pf-sw-def ${!d.nameColor ? 'on' : ''}" data-nc="" aria-pressed="${!d.nameColor}">Default</button>${Object.keys(PALETTE).map(k => sw(k, d.nameColor === k, 'data-nc')).join('')}</div><small class="pf-ct" id="pf-nc-ct">${ncLine(d.nameColor)}</small></div></section>
+        <section class="pf-ed-sec" data-sec="about"><h3 class="pf-ed-t">About</h3>
+          <label class="pf-lbl"><span class="pf-lt">About me <small class="pf-count" id="pf-bio-n">${d.bio.length}/300</small></span><textarea class="input pf-bio-in" id="pf-bio" maxlength="300" rows="3" placeholder="A line or two about you.">${esc(d.bio)}</textarea><small class="pf-hint2">Supports **bold**, *italic* and links.</small></label>
+          <details class="pf-more" data-sec="links" ${ed.open.links !== undefined ? opt('links') : (d.links.some(Boolean) || d.tz ? 'open' : '')}><summary><span>Links and local time</span></summary><div class="pf-more-b">
+            ${d.links.map((u, i) => `<input class="input pf-link-in" data-link="${i}" maxlength="300" inputmode="url" placeholder="https://" value="${esc(u)}" aria-label="Link ${i + 1}">`).join('')}
+            <label class="pf-check"><input type="checkbox" id="pf-tz" ${d.tz ? 'checked' : ''}> Show my local time${d.tz ? ` <small class="faint">(${esc(d.tz)})</small>` : ''}</label></div></details></section>
+        <div class="pf-ed-extra">
+        <details class="pf-more" data-sec="status" ${opt('status')}><summary><span>Status and presence</span><small id="pf-st-sum">${statusSummary(d)}</small></summary><div class="pf-more-b">
           <div class="pf-status-row"><input class="input pf-se-in" id="pf-se" maxlength="16" value="${esc(d.status.emoji)}" placeholder="🙂" aria-label="Status emoji"><input class="input" id="pf-st" maxlength="80" value="${esc(d.status.text)}" placeholder="What are you up to?" aria-label="Status text"></div>
           <div class="pf-row-emo">${STATUS_EMOJI.map(x => `<button type="button" class="pf-cell sm" data-se="${x}">${x}</button>`).join('')}</div>
-          <label class="pf-lbl">Clear after<select class="input" id="pf-clear">${d.status.clear === 'keep' ? '<option value="keep" selected>Keep as is</option>' : ''}${[['30m', '30 minutes'], ['4h', '4 hours'], ['today', 'Today'], ['never', "Don't clear"]].map(([v, l]) => `<option value="${v}" ${d.status.clear === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+          <label class="pf-lbl"><span class="pf-lt">Clear after</span><select class="input" id="pf-clear">${d.status.clear === 'keep' ? '<option value="keep" selected>Keep as is</option>' : ''}${[['30m', '30 minutes'], ['4h', '4 hours'], ['today', 'Today'], ['never', "Don't clear"]].map(([v, l]) => `<option value="${v}" ${d.status.clear === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
           ${d.status.text || d.status.emoji ? '<button type="button" class="linkish" data-ed="clear-status">Clear status</button>' : ''}
-          <div class="pf-pres" role="radiogroup" aria-label="Presence">${presence.map(([k, l, h]) => `<button type="button" role="radio" aria-checked="${d.presence === k}" class="pf-pres-o ${d.presence === k ? 'on' : ''}" data-pres="${k}"><i class="pf-dot" data-state="${k}"></i><span><b>${l}</b><small>${h}</small></span></button>`).join('')}</div></section>
+          <div class="pf-pres" role="radiogroup" aria-label="Presence">${presence.map(([k, l, h]) => `<button type="button" role="radio" aria-checked="${d.presence === k}" class="pf-pres-o ${d.presence === k ? 'on' : ''}" data-pres="${k}"><i class="pf-dot" data-state="${k}"></i><span><b>${l}</b><small>${h}</small></span></button>`).join('')}</div></div></details>
+        <details class="pf-more" data-sec="showcase" ${opt('showcase')}><summary><span>Showcase</span><small>What you're good at and something you made</small></summary><div class="pf-more-b">
+          <label class="pf-lbl"><span class="pf-lt">What you're good at <em>up to 8, separated by commas</em></span><input class="input" id="pf-skills" maxlength="200" placeholder="pixel art, game feel, JavaScript, music" value="${esc(d.skills)}"></label>
+          <label class="pf-lbl"><span class="pf-lt">Something you made <em>Optional</em></span><input class="input" id="pf-feat-t" maxlength="60" placeholder="Lantern Run, a cozy platformer" value="${esc(d.featTitle)}"><input class="input" id="pf-feat-u" maxlength="300" inputmode="url" placeholder="https:// (a link to play or see it)" value="${esc(d.featUrl)}"></label>
+          <label class="pf-check"><input type="checkbox" id="pf-hire" ${d.hire ? 'checked' : ''}> Open to helping other tribes <small class="faint">(shows a badge on your profile)</small></label></div></details>
+        ${window.TribeTalent ? '<div class="pf-more pf-more-row" data-sec="work"><span><b>Work profile</b><small>Skills, seats you can fill, hours, and whether you\'re open to work.</small></span><button type="button" class="btn sm" id="pf-work" onclick="window.TribeTalent.editProfile()">Edit work profile</button></div>' : ''}<!-- v0.27 company: app/ui/talent.js -->
+        </div></div>
       </div>
-      <footer class="pf-ed-foot"><button class="btn ghost" data-ed="cancel">Cancel</button><button class="btn primary" data-ed="save" id="pf-save">Save</button></footer>`;
-    const nb = el.querySelector('.pf-ed-body'); if (nb) nb.scrollTop = scrollTop;
+      <footer class="pf-ed-foot"></footer>`;
+    paintFoot(); paintChar(); fit(el.querySelector('#pf-bio'));
+    const nb = el.querySelector('.pf-ed-main'); if (nb) nb.scrollTop = scrollTop;
+    const ob = el.querySelector('.pf-ed-body'); if (ob) ob.scrollTop = outerTop;
   }
   const debounce = (fn, ms) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; };
-  const redrawSoon = debounce(() => { if (!ed) return; const f = document.activeElement && document.activeElement.id; const pos = document.activeElement && document.activeElement.selectionStart; const prev = ed.el.querySelector('.pf-ed-prev'); if (prev) prev.innerHTML = card(previewData(), { preview: true }); if (f) { const x = document.getElementById(f); if (x && x !== document.activeElement) { x.focus(); try { x.setSelectionRange(pos, pos); } catch {} } } }, 120);
+  const redrawSoon = debounce(() => paintPreview(), 90);
+  document.addEventListener('toggle', e => { if (ed && e.target.matches && e.target.matches('details.pf-more') && ed.el.contains(e.target)) ed.open[e.target.dataset.sec] = e.target.open; }, true);
   document.addEventListener('input', e => {
     if (!ed || !ed.el.contains(e.target)) return;
     const d = ed.draft, t = e.target, v = t.value;
     if (t.id === 'pf-name') d.name = v; else if (t.id === 'pf-nick') d.nick = v; else if (t.id === 'pf-pron') d.pronouns = v;
     else if (t.id === 'pf-skills') d.skills = v; else if (t.id === 'pf-feat-t') d.featTitle = v; else if (t.id === 'pf-feat-u') d.featUrl = v.trim();
     else if (t.id === 'pf-hire') d.hire = t.checked;
-    else if (t.id === 'pf-bio') { d.bio = v; const n = ed.el.querySelector('#pf-bio-n'); if (n) n.textContent = `${v.length}/300`; }
+    else if (t.id === 'pf-bio') { d.bio = v; const n = ed.el.querySelector('#pf-bio-n'); if (n) n.textContent = `${v.length}/300`; fit(t); }
     else if (t.dataset.link !== undefined) { const i = +t.dataset.link; if (host(v.trim()) !== host(d.links[i] || '')) d.labels[i] = null; d.links[i] = v.trim(); }
     else if (t.id === 'pf-st') { d.status.text = v; if (d.status.clear === 'keep') d.status.clear = 'never'; }
     else if (t.id === 'pf-se') { d.status.emoji = v.trim(); if (d.status.clear === 'keep') d.status.clear = 'never'; }
     else if (t.id === 'pf-emo-in') { if (v.trim()) d.avatar = { kind: 'emoji', emoji: v.trim() }; }
-    redrawSoon();
+    if (t.id === 'pf-st' || t.id === 'pf-se') { const s = ed.el.querySelector('#pf-st-sum'); if (s) s.innerHTML = statusSummary(d); }
+    syncDirty(); redrawSoon();
   });
   document.addEventListener('change', e => {
     if (!ed || !ed.el.contains(e.target)) return;
     const d = ed.draft, t = e.target;
     if (t.id === 'pf-clear') d.status.clear = t.value;
+    if (t.id === 'pf-hire') d.hire = t.checked;
     if (t.id === 'pf-tz') { d.tz = t.checked ? Intl.DateTimeFormat().resolvedOptions().timeZone : null; drawEditor(); }
+    syncDirty();
   });
   document.addEventListener('click', async e => {
     if (!ed || !e.target.closest || !ed.el.contains(e.target)) return;
     const d = ed.draft, t = e.target, x = s => t.closest(s);
     let b;
-    if ((b = x('[data-tab]'))) { d.tab = b.dataset.tab; if (d.tab === 'emoji' && d.avatar.kind !== 'emoji') d.avatar = { kind: 'emoji', emoji: '🔥' }; if (d.tab === 'pixel' && d.avatar.kind !== 'pixel') d.avatar = { kind: 'pixel', pixel: 'flame' }; if (d.tab === 'maker' && d.avatar.kind !== 'maker') d.avatar = { kind: 'maker', spec: mkRandom() }; return drawEditor(); }
-    if ((b = x('[data-pack]'))) { d.pack = b.dataset.pack; return drawEditor(); }
-    if ((b = x('[data-mk]'))) { const [k, v] = b.dataset.mk.split(':'); d.avatar = { kind: 'maker', spec: { ...mkClamp(d.avatar.spec), [k]: Number(v) } }; return drawEditor(); }
-    if ((b = x('[data-mk-rnd]'))) { d.avatar = { kind: 'maker', spec: mkRandom() }; return drawEditor(); }
-    if ((b = x('[data-emo]'))) { d.avatar = { kind: 'emoji', emoji: b.dataset.emo }; return drawEditor(); }
-    if ((b = x('[data-px]'))) { d.avatar = { kind: 'pixel', pixel: b.dataset.px }; return drawEditor(); }
-    if ((b = x('[data-tint]'))) { d.tint = b.dataset.tint; return drawEditor(); }
-    if ((b = x('[data-nc]'))) { d.nameColor = b.dataset.nc || null; return drawEditor(); }
-    if ((b = x('[data-bn]'))) { d.banner = b.dataset.bn ? { color: b.dataset.bn } : null; return drawEditor(); }
-    if ((b = x('[data-se]'))) { d.status.emoji = b.dataset.se; if (d.status.clear === 'keep') d.status.clear = 'never'; return drawEditor(); }
-    if ((b = x('[data-pres]'))) { d.presence = b.dataset.pres; return drawEditor(); }
+    const re = () => { ed.confirm = false; drawEditor(); };
+    if ((b = x('[data-tab]'))) { d.tab = b.dataset.tab; if (d.tab === 'emoji' && d.avatar.kind !== 'emoji') d.avatar = { kind: 'emoji', emoji: '🔥' }; if (d.tab === 'pixel' && d.avatar.kind !== 'pixel') d.avatar = { kind: 'pixel', pixel: 'flame' }; if (d.tab === 'maker' && d.avatar.kind !== 'maker') d.avatar = { kind: 'maker', spec: mkRandom() }; re(); const nt = ed.el.querySelector(`[data-tab="${d.tab}"]`); if (nt) nt.focus({ preventScroll: true }); if (d.tab === 'office') faceSoon(); return; }
+    if ((b = x('[data-pack]'))) { d.pack = b.dataset.pack; return re(); }
+    if ((b = x('[data-mk]'))) { const [k, v] = b.dataset.mk.split(':'); d.avatar = { kind: 'maker', spec: { ...mkClamp(d.avatar.spec), [k]: Number(v) } }; return re(); }
+    if ((b = x('[data-mk-rnd]'))) { d.avatar = { kind: 'maker', spec: mkRandom() }; return re(); }
+    if ((b = x('[data-emo]'))) { d.avatar = { kind: 'emoji', emoji: b.dataset.emo }; return re(); }
+    if ((b = x('[data-px]'))) { d.avatar = { kind: 'pixel', pixel: b.dataset.px }; return re(); }
+    if ((b = x('[data-tint]'))) { d.tint = b.dataset.tint; return re(); }
+    if ((b = x('[data-nc]'))) { d.nameColor = b.dataset.nc || null; return re(); }
+    if ((b = x('[data-bn]'))) { d.banner = b.dataset.bn ? { color: b.dataset.bn } : null; return re(); }
+    if ((b = x('[data-se]'))) { d.status.emoji = b.dataset.se; if (d.status.clear === 'keep') d.status.clear = 'never'; return re(); }
+    if ((b = x('[data-pres]'))) { d.presence = b.dataset.pres; return re(); }
     if (!(b = x('[data-ed]'))) return;
     const k = b.dataset.ed;
-    if (k === 'cancel') return closeEditor();
-    if (k === 'clear-status') { d.status = { emoji: '', text: '', clear: 'never' }; return drawEditor(); }
+    if (k === 'cancel') return requestClose();
+    if (k === 'keep') { ed.confirm = false; return paintFoot(); }
+    if (k === 'discard') return closeEditor(true);
+    if (k === 'clear-status') { d.status = { emoji: '', text: '', clear: 'never' }; return re(); }
     if (k === 'photo') return pickPhoto();
     if (k === 'banner') return pickBanner();
+    if (k === 'character') return editCharacter();
     if (k === 'save') return save();
   });
+  // The office character creator, on top of the editor; a saved look becomes the picture right away.
+  function editCharacter() {
+    const L = L_(); if (!L || !L.openMine) return;
+    Promise.resolve(L.openMine({ onSaved: look => {
+      if (!ed) return; ed.look = look || myLook(); ed.face = charFace(ed.look); ed.draft.tab = 'office';
+      drawEditor(); faceSoon(); decorate(true);
+    } })).catch(err => toast(err.message));
+  }
   // photo: GIFs upload as they are (animated) with a first-frame still; everything else goes through the cropper
   async function pickPhoto(file) {
     file = file || await new Promise(res => { const i = document.createElement('input'); i.type = 'file'; i.accept = 'image/png,image/jpeg,image/webp,image/gif'; i.onchange = () => res(i.files[0] || null); i.addEventListener('cancel', () => res(null)); i.click(); });
@@ -680,7 +822,7 @@
         if (!image) return;
       }
       const r = await C.api('/profile/avatar', { method: 'POST', body: { image, still } });
-      if (ed) { ed.draft.avatar = r.profile.avatar; ed.draft.tab = 'photo'; drawEditor(); }
+      if (ed) { ed.draft.avatar = r.profile.avatar; ed.draft.tab = 'photo'; rebase('avatar'); drawEditor(); }
       toast('Picture saved');
     } catch (e) { toast(e.message); }
   }
@@ -693,23 +835,13 @@
       cv.getContext('2d').drawImage(bmp, (W - w) / 2, (H - h) / 2, w, h);
       let url = cv.toDataURL('image/webp', 0.85); if (!/^data:image\/webp/.test(url)) url = cv.toDataURL('image/jpeg', 0.85);
       const r = await C.api('/profile/banner', { method: 'POST', body: { image: url } });
-      if (ed) { ed.draft.banner = r.profile.banner; drawEditor(); }
+      if (ed) { ed.draft.banner = r.profile.banner; rebase('banner'); drawEditor(); }
     } catch (e) { toast(e.message); }
   }
   async function save() {
+    if (!ed || !dirty()) return;
     const d = ed.draft, btn = ed.el.querySelector('#pf-save'); if (btn) btn.disabled = true;
-    const body = {
-      nameColor: d.nameColor, pronouns: d.pronouns, bio: d.bio, presence: d.presence, tz: d.tz,
-      skills: d.skills.split(',').map(x => x.trim()).filter(Boolean).slice(0, 8), featured: d.featUrl || d.featTitle ? { title: d.featTitle.trim(), url: d.featUrl } : null, hire: !!d.hire,
-      links: d.links.map((url, i) => ({ url, label: d.labels[i] })).filter(l => l.url),
-      banner: d.banner ? (d.banner.image ? { image: d.banner.image } : { color: d.banner.color }) : null,
-      avatar: d.tab === 'initials' ? { kind: 'initials' } : d.tab === 'emoji' ? { kind: 'emoji', emoji: d.avatar.emoji || '🔥', tint: d.tint } : d.tab === 'pixel' ? { kind: 'pixel', pixel: d.avatar.pixel || 'flame', tint: d.tint } : d.tab === 'maker' ? { kind: 'maker', spec: mkClamp(d.avatar.spec), tint: d.tint } : (d.avatar.kind === 'photo' ? { kind: 'photo' } : { kind: 'initials' }),
-    };
-    if (d.status.clear !== 'keep') {
-      const midnight = new Date(); midnight.setHours(23, 59, 59, 0);
-      body.status = d.status.text || d.status.emoji ? { emoji: d.status.emoji || null, text: d.status.text, clear: d.status.clear, until: d.status.clear === 'today' ? midnight.toISOString() : undefined } : null;
-    }
-    if (project()) body.nick = { project: project(), text: d.nick };
+    const body = bodyOf(d);
     try {
       await C.api('/profile', { method: 'PATCH', body });
       const name = d.name.trim();
@@ -717,7 +849,7 @@
         await C.api('/me', { method: 'PATCH', body: { name } });
         try { window.TribeStore.set({ name }); } catch {}
       }
-      closeEditor(); toast('Profile saved'); loadMine();
+      closeEditor(true); toast('Profile saved'); loadMine();
     } catch (e) { toast(e.message); if (btn) btn.disabled = false; }
   }
   // quick presence (profile menu)
