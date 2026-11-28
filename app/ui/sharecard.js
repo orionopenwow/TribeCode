@@ -59,7 +59,7 @@
     const key = JSON.stringify(s);
     if (slot.dataset.k === key && slot.firstElementChild) return slot.firstElementChild;
     slot.dataset.k = key;
-    const btn = s.primary === 'online' ? `<button type="button" class="btn primary" id="sc-online">${esc(T('Put this tribe online'))}</button>`
+    const btn = s.primary === 'online' ? `<button type="button" class="btn primary" id="sc-online">${esc(T('Share this tribe'))}</button>`
       : s.primary === 'invite' ? `<button type="button" class="btn" id="sc-invite">${esc(T('Invite friends'))}</button>`
       : s.primary === 'fix' ? `<button type="button" class="btn primary" id="sc-fix">${esc(T('Sort it out'))}</button>` : '';
     slot.innerHTML = `<section class="card share-card" id="share-card" data-where="${s.where}" data-tone="${esc(s.tone)}" aria-labelledby="sc-h">
@@ -135,7 +135,8 @@
   // The short card for a part that needs the tribe online: why, and the one button.
   function needs(feature, whyText) {
     const w = whyText || (NX() && NX().why ? T(NX().why(feature)) : T('Other people and AI agents reach a tribe through a computer that keeps it online.'));
-    return `<div class="nx-card sc-needs" data-nx-card="${esc(feature || 'generic')}"><span class="nx-ic">${window.TribeIcons ? window.TribeIcons.svg('help', 18) : ic('zap', 18)}</span><div class="nx-t"><b>${esc(T('This needs the tribe online'))}</b><small>${esc(w)}</small></div><span class="nx-acts"><button type="button" class="btn sm primary" data-sc-online="${esc(feature || 'generic')}">${esc(T('Put this tribe online'))}</button></span></div>`;
+    // p15: calm and in its own place: the reason and the one action, "Share this tribe" (no "needs online" wording)
+    return `<div class="nx-card sc-needs" data-nx-card="${esc(feature || 'generic')}"><span class="nx-ic">${window.TribeIcons ? window.TribeIcons.svg('people', 18) : ic('zap', 18)}</span><div class="nx-t"><b>${esc(T('Just you here for now'))}</b><small>${esc(w)}</small></div><span class="nx-acts"><button type="button" class="btn sm primary" data-sc-online="${esc(feature || 'generic')}">${esc(T('Share this tribe'))}</button></span></div>`;
   }
   document.addEventListener('click', e => {
     const b = e.target.closest && e.target.closest('[data-sc-online]'); if (!b) return;

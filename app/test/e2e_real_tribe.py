@@ -4,8 +4,8 @@
    Sharing and backup card ("…saved on this computer") with at most two buttons; no pill in the header; More options
    opens the folder / GitHub list.
 2. A phone (the tribe starts in the browser): the same two steps, nothing fails. The card says only you can see it and
-   it is saved on this phone, with the one button "Put this tribe online". A part that needs the tribe online (the
-   invite sheet, an invite call) shows a short card with that one button, and the words "real tribe" appear nowhere.
+   it is saved on this phone, with the one button "Share this tribe". A part that needs another person (the
+   invite sheet) says so inline with that one button; an invite call never raises a pop-up (p15), and the words "real tribe" appear nowhere.
 3. A tribe kept in the browser on a computer: "Put this tribe online" moves it to this computer in one step and comes
    back to the view you were in (the Task Board), with its task still there.
 Usage: python app/test/e2e_real_tribe.py
@@ -95,22 +95,21 @@ def main():
             ph.click("#tn-done"); ph.wait_for_selector("#tn", state="detached")
             ph.wait_for_selector("#share-card[data-where='browser']", state="visible", timeout=15000)
             assert "Only you can see this, and it’s saved on this phone." == ph.inner_text("#sc-line").strip(), ph.inner_text("#sc-line")
-            assert ph.inner_text("#sc-online") == "Put this tribe online" and ph.locator("#share-card .sc-acts button").count() == 2
+            assert ph.inner_text("#sc-online") == "Share this tribe" and ph.locator("#share-card .sc-acts button").count() == 2
             assert not ph.locator("#demo-pill").is_visible(), "no 'On this phone' pill"
             assert ph.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), "no sideways scroll"
             ph.locator("#share-card").scroll_into_view_if_needed(); time.sleep(0.3)
             ph.screenshot(path=str(SHOTS / "rt-2-card-phone.png"))
-            ph.click("#sc-more"); ph.wait_for_selector("#demo-pop", state="visible"); assert "Put this tribe online" in ph.inner_text("#demo-pop"); ph.keyboard.press("Escape")
+            ph.click("#sc-more"); ph.wait_for_selector("#demo-pop", state="visible"); assert "Share this tribe" in ph.inner_text("#demo-pop"); ph.keyboard.press("Escape")
             # the invite sheet: why, and the one button
             ph.evaluate("TribeApp.openInvite({ who: 'friend' })"); ph.wait_for_selector("#io-where", state="visible", timeout=8000)
-            assert ph.inner_text("#io-where") == "Put this tribe online" and "once this tribe is online" in ph.evaluate("document.querySelector('#io-where').parentElement.innerText")
+            assert ph.inner_text("#io-where") == "Share this tribe" and "just you here" in ph.evaluate("document.querySelector('#io-where').parentElement.innerText").lower()
             ph.click("#io-where"); ph.wait_for_selector("#nx-sheet", state="visible", timeout=8000)   # a phone can't carry it: the short list
             ph.keyboard.press("Escape")
             # an invite call answers calmly and the card shows
             r = ph.evaluate("TribeClient.api('/invites', { method: 'POST', body: {} }).then(() => 'ok', e => e.message)")
-            assert "isn’t online yet" in r, r
-            ph.wait_for_selector("#od-needs [data-sc-online]", state="visible", timeout=5000)
-            assert "This needs the tribe online" in ph.inner_text("#od-needs") and ph.locator("#od-needs button.btn").count() == 1, "why + one button"
+            assert "share this tribe" in r.lower(), r
+            time.sleep(1.2); assert not ph.query_selector("#od-needs, #nx-nudge"), "p15: no floating 'needs online' pop-up for your own tribe"
             ph.screenshot(path=str(SHOTS / "rt-2-needs-phone.png"))
             no_real(ph, "on a phone")
             ctx.close()

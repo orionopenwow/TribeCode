@@ -18,11 +18,11 @@
 
   // feature -> [title, why]
   const WHY = {
-    agents: ['AI helpers need a computer', 'Claude Code, Codex and other AI helpers run on a computer and reach the tribe once it is online.'],
-    friends: ['Friends need a host', 'This tribe is saved only here. Put it online and friends can join with one link.'],
+    agents: ['AI helpers need a computer', 'Claude Code, Codex and other AI helpers run on a computer and join once you share this tribe.'],
+    friends: ['Friends join with a link', 'Share this tribe and friends can join with one link.'],
     repo: ['The code repository lives on a computer', 'Branches, commits and the drift radar need git, which runs on a host. On this phone you can still sync files with GitHub.'],
     secretary: ['The Secretary runs on a host', 'It reads the tribe overnight and writes a journal, so it needs a computer or a cloud host that stays on.'],
-    huddle: ['Voice huddles need a host', 'Calls between people go through the tribe\'s host. On this phone alone there is nobody to call yet.'],
+    huddle: ['Calls need a friend', 'It’s just you here for now. Share this tribe and friends can join the call.'],
     model: ['Big local models need a computer', 'Models like Qwen or Llama run on a computer with Ollama. Flint\'s free brain still works right here.'],
     captures: ['Captures run on a host', 'Screen and voice captures are saved and processed by the tribe\'s host.'],
     phoneapp: ['Native phone apps build on a computer', 'Expo needs a computer to install and run the dev server. Your phone then opens the app with Expo Go.'],
@@ -131,14 +131,16 @@
     if (el) return;
     const tries = nudge.tries = nudge.tries || {};
     if (inline(feature)) { tries[feature] = 0; return; }
+    // p15 (local-first): your own tribe never gets a floating note. The place itself says it calmly, inline (the call bar,
+    // the invite sheet, the AI helper card), with the one action "Share this tribe".
+    if (window.TribeOffline && window.TribeOffline.solo && window.TribeOffline.solo() && !OWN[feature]) { tries[feature] = 0; return; }
     if ((tries[feature] = (tries[feature] || 0) + 1) < 4) { setTimeout(() => nudge(feature), 250); return; }
     tries[feature] = 0;
     if (nudged.has(feature)) return; nudged.add(feature);
     let n = document.getElementById('nx-nudge');
     if (!n) { n = document.createElement('div'); n.id = 'nx-nudge'; n.className = 'nx-nudge'; n.setAttribute('role', 'status'); document.body.appendChild(n); }
     const [t] = why(feature);
-    const mine = !!(window.TribeShare && window.TribeOffline && window.TribeOffline.solo && window.TribeOffline.solo() && !OWN[feature]);   // feat/real-tribe
-    n.innerHTML = mine ? `<span class="nx-dot" aria-hidden="true"></span><span class="nx-nt"><b>${esc(T('This needs the tribe online'))}</b><small>${esc(T(why(feature)[1]))}</small></span><button type="button" class="btn sm primary" data-sc-online="${esc(feature)}">${esc(T('Put this tribe online'))}</button>` + `<button type="button" class="nx-x" aria-label="${esc(T('Close'))}">${window.TribeIcons ? window.TribeIcons.svg('x', 14) : '×'}</button>` : `<span class="nx-dot" aria-hidden="true"></span><b>${esc(T(t))}</b><button type="button" class="btn sm" data-nx-open="${esc(feature)}">${esc(T('See options'))}</button><button type="button" class="nx-x" aria-label="${esc(T('Close'))}">${ic('x', 14)}</button>`;
+    n.innerHTML = `<span class="nx-dot" aria-hidden="true"></span><b>${esc(T(t))}</b><button type="button" class="btn sm" data-nx-open="${esc(feature)}">${esc(T('See options'))}</button><button type="button" class="nx-x" aria-label="${esc(T('Close'))}">${ic('x', 14)}</button>`;
     n.querySelector('.nx-x').onclick = () => n.remove();
     { const o = n.querySelector('[data-nx-open]'); if (o) o.addEventListener('click', () => n.remove()); }
     clearTimeout(nudge.t); nudge.t = setTimeout(() => n && n.remove(), 7000);

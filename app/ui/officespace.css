@@ -117,3 +117,33 @@
 @media (prefers-reduced-motion: reduce) { .os-you { animation: none; } .os-layer[data-focus] .os-tag { transition: none; } }
 /* fix/p13b-office2: when someone away was last seen, over their "Back soon" */
 .os-seen { order: -1; padding: 0 5px; border: 1px solid var(--edge); background: var(--surface-2); color: var(--faint); font: 600 10px/13px var(--font); white-space: nowrap; }
+
+/* p15: what happens on this computer, over your desk: a paper puff (saved) or a tick (task done). Pixel shapes, flat. */
+.os-fx { position: absolute; z-index: 4; transform: translate(-50%, -100%); display: inline-flex; align-items: center; gap: 4px; padding: 2px 6px 2px 4px; pointer-events: none;
+  border: 1px solid var(--edge-pop); background: var(--surface); color: var(--text); font: 600 10.5px/14px var(--font); white-space: nowrap; animation: os-fx 2.2s var(--ease-out) both; }
+.os-fx-ic { width: 10px; height: 12px; flex: none; background: var(--text); clip-path: polygon(0 0, 65% 0, 100% 30%, 100% 100%, 0 100%); }
+.os-fx[data-fx="task"] .os-fx-ic { width: 12px; height: 10px; background: var(--live); clip-path: polygon(0 55%, 18% 37%, 40% 60%, 82% 0, 100% 18%, 40% 100%); }
+.os-fx[data-fx="task"] { border-color: var(--live); }
+@keyframes os-fx { 0% { opacity: 0; margin-top: 4px; } 12% { opacity: 1; margin-top: 0; } 75% { opacity: 1; margin-top: -10px; } 100% { opacity: 0; margin-top: -16px; } }
+@media (prefers-reduced-motion: reduce) { .os-fx { animation: none; } }
+.os-canvas:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+
+/* p15: the card as a speech-bubble flyout from the character: a strip in their colour (--os-c), a tail pointing at
+   them (--tail along the edge facing them), placed by officespace.js placeCard(). Flat: 1px border, no shadow. */
+.os-card.os-flyout { width: min(300px, calc(100% - 12px)); max-height: calc(100% - 12px); overflow: visible; border-color: var(--os-c, var(--edge)); border-top: 3px solid var(--os-c, var(--edge)); z-index: 6; }
+.os-card.os-flyout > :not(header) { min-width: 0; }
+.os-card.os-flyout::before, .os-card.os-flyout::after { content: ''; position: absolute; width: 14px; height: 8px; left: calc(var(--tail, 50%) - 7px); pointer-events: none; }
+.os-card.os-flyout[data-side="above"]::before { top: 100%; background: var(--os-c, var(--edge)); clip-path: polygon(0 0, 100% 0, 50% 100%); }
+.os-card.os-flyout[data-side="above"]::after { top: calc(100% - 1px); left: calc(var(--tail, 50%) - 6px); width: 12px; height: 7px; background: var(--surface); clip-path: polygon(0 0, 100% 0, 50% 100%); }
+.os-card.os-flyout[data-side="below"]::before { bottom: calc(100% + 3px); background: var(--os-c, var(--edge)); clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+.os-card.os-flyout[data-side="left"]::before, .os-card.os-flyout[data-side="right"]::before { width: 8px; height: 14px; left: auto; top: calc(var(--tail, 50%) - 7px); background: var(--os-c, var(--edge)); }
+.os-card.os-flyout[data-side="left"]::before { left: 100%; clip-path: polygon(0 0, 100% 50%, 0 100%); }
+.os-card.os-flyout[data-side="right"]::before { right: 100%; clip-path: polygon(100% 0, 0 50%, 100% 100%); }
+.os-card.os-flyout[data-side="below"]::after, .os-card.os-flyout[data-side="left"]::after, .os-card.os-flyout[data-side="right"]::after { display: none; }
+.os-card.os-flyout header { padding-bottom: 8px; border-bottom: 1px solid var(--edge); }
+.os-card.os-flyout header b { font-size: 14.5px; color: var(--text); }
+.os-card.os-flyout .os-av { border-color: var(--os-c, var(--edge)); }
+.os-meta { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.os-role { font-style: normal; display: inline-flex; align-items: center; height: 18px; padding: 0 7px; border-radius: 9px; border: 1px solid var(--os-c, var(--edge)); color: var(--text); font: 600 10.5px/1 var(--mono); }
+.os-card.os-flyout .os-status { font-size: 12px; color: var(--muted); }
+.os-card.os-flyout .btn.primary { order: -1; }

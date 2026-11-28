@@ -24,6 +24,7 @@
       { kind: 'Action', label: 'Tour with Flint', keys: 'help tutorial tour guide look around show me', run: () => window.TribeFlintTour && window.TribeFlintTour.start() },
       // the demo only ever starts when someone asks for it (never on open)
       ...(window.TribeOffline ? [{ kind: 'Action', label: 'Start demo', keys: 'demo try pretend sample tribe offline example', run: () => window.TribeOffline.start() }] : []),
+      ...(window.TribeLadder ? [{ kind: 'Action', label: 'Where my tribe lives', keys: 'online offline share friends cloud github backup server status where lives runs connected', run: () => window.TribeLadder.open() }] : []),   // p15
       { kind: 'Action', label: 'Check for updates', keys: 'version upgrade', run: () => window.TribeUpdater.check({ manual: true }) },
       ...(window.TribePaletteActions || []).flatMap(f => { try { return f() || []; } catch { return []; } }),   // feature modules add commands here
     ];

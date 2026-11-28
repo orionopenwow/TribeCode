@@ -115,8 +115,9 @@ def main():
 
             # 5. inviting asks to move first
             r = pg.evaluate("TribeClient.api('/invites', { method: 'POST', body: {} }).then(() => 'ok', e => e.message)")
-            assert "isn’t online yet" in r, r
-            pg.wait_for_selector("#od-needs [data-sc-online]", state="visible", timeout=5000); pg.click("#od-needs [data-sc-online]")   # why + Put this tribe online
+            assert "share this tribe" in r.lower(), r
+            time.sleep(1.2); assert not pg.query_selector("#od-needs, #nx-nudge"), "p15: no floating pop-up"
+            pg.evaluate("TribeInvite.open({})"); pg.wait_for_selector("#io-where", state="visible", timeout=8000); pg.click("#io-where")   # the invite sheet's inline line: Share this tribe
             pg.wait_for_selector("#nx-sheet [data-nx=move]", state="visible", timeout=5000); pg.click("#nx-sheet [data-nx=move]")
             pg.wait_for_selector("#ph-move-sheet", state="visible", timeout=5000)
             pg.screenshot(path=str(SHOTS / "ph-3-move.png"))

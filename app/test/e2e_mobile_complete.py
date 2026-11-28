@@ -170,7 +170,7 @@ def phone_only(b, errors):
     # 8. host-only parts: the card, See options, the iPhone note
     pg.evaluate("TribeShell.go('agents-hub')"); pg.wait_for_selector(".nx-card[data-nx-card=agents]", timeout=8000)
     assert "real" " tribe" not in pg.inner_text("body").lower()
-    assert pg.inner_text(".nx-card[data-nx-card=agents] button") == "Put this tribe online", "why + the one button"
+    assert pg.inner_text(".nx-card[data-nx-card=agents] button") == "Share this tribe", "why + the one button"
     pg.click(".nx-card[data-nx-card=agents] [data-sc-online]"); pg.wait_for_selector("#nx-sheet")
     rows = pg.eval_on_selector_all("#nx-sheet .nx-row b", "els => els.map(e => e.textContent)")
     assert rows == ["Move to a host", "Free cloud", "My laptop", "iPhones can't host"], rows

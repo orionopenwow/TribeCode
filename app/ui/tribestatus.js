@@ -5,15 +5,17 @@
 //
 //   key        label (short)                 when
 //   demo       Demo                          the offline demo: nothing leaves this browser
-//   device     Only on this device           a tribe kept in this browser (offline.js solo): friends can't join yet
-//   here       On this computer              this computer runs the tribe and you're connected
-//   friend     On Camp's computer            a friend's computer runs it and you're connected
-//   cloud      Free cloud                    a free cloud server (Render) runs it
-//   server     Always-on server              your own server that stays on (a home PC, a Pi, a VPS)
+//   device     Just you · on this computer   a tribe kept in this browser (offline.js solo); "on this phone" on phones
+//   none       Just you · on this computer   no tribe yet: your office, Flint, notes and drafts still work here
+//   here       Just you · on this computer   this computer runs the tribe and nobody else can reach it yet
+//   here/friend/cloud/server  Online · friends can join   connected and reachable (where it runs is the sub line)
+//              2 friends here                ... and friends are connected right now (ring: teal with the count)
 //   waking     Free cloud · waking up        connecting to a napping free cloud server (about a minute)
 //   connecting Connecting…                   a moment after a drop; it retries by itself
-//   offline    Offline · 3 waiting           the computer running it is off or asleep, or your network dropped
-//   none       Just you for now              no tribe yet
+//   offline    Offline · saved here          the computer running it is off or asleep, or your network dropped
+//                                            ("Offline · 3 waiting" while changes wait to send)
+// p15 (local-first): every result also has a ring for the dot on the rail and the phone header (tribeladder.js):
+//   'local' grey dot (only here) · 'online' teal · 'friends' teal with a count · 'off' hollow · 'wait' hollow teal.
 // Messages, tasks and edits made while offline wait and send by themselves when it's back (the outbox, tribe.js).
 //
 // p12: the popover also holds "Your copy" (copies.js): what waits to send ("3 changes to send", or "Up to date · 2 min
@@ -34,26 +36,34 @@
   // -> { key, label, sub, tone ('live'|'warn'|'off'|'quiet'), dot }
   function describe(i) {
     i = i || {};
-    const n = i.waiting | 0, host = String(i.hostName || '').split(' ')[0];
+    const n = i.waiting | 0, host = String(i.hostName || '').split(' ')[0], friends = i.friends | 0;
     const waitTail = n ? (n === 1 ? T('1 message waiting to send') : T('{n} messages waiting to send', { n })) : '';
-    if (i.demo) return { key: 'demo', label: T('Demo'), sub: T('Nothing leaves this browser'), tone: 'quiet' };
-    if (i.solo) return { key: 'device', label: T('Only on this device'), sub: T('Put it online to invite friends'), tone: 'quiet' };
-    if (!i.hasToken) return { key: 'none', label: T('Just you for now'), sub: T('Start or join a tribe to work with friends'), tone: 'quiet' };
+    const justYou = i.phone ? T('Just you · on this phone') : T('Just you · on this computer');
+    const here = T('Everything works here, offline too. Share this tribe when you want friends in');
+    if (i.demo) return { key: 'demo', label: T('Demo'), sub: T('Nothing leaves this browser'), tone: 'quiet', ring: 'local' };
+    if (i.solo) return { key: 'device', label: justYou, sub: here, tone: 'quiet', ring: 'local' };
+    if (!i.hasToken) return { key: 'none', label: justYou, sub: T('Your office, Flint, notes and drafts work here. Start or join a tribe to work with friends'), tone: 'quiet', ring: 'local' };
     const where = i.cloud === 'render' ? 'cloud' : i.cloud === 'server' ? 'server' : (i.role === 'host' && i.local) ? 'here' : host ? 'friend' : 'online';
-    const whereLabel = { cloud: T('Free cloud'), server: T('Always-on server'), here: T('On this computer'), friend: T("On {name}'s computer", { name: host }), online: T('Online') }[where];
+    const whereSub = { cloud: T('On a free cloud server'), server: T('On an always-on server'), here: T('On this computer'), friend: T("On {name}'s computer", { name: host }), online: T('Connected') }[where];
+    const fr = friends === 1 ? T('1 friend here') : T('{n} friends here', { n: friends });
     if (i.status === 'online') {
-      const sub = n ? T('Sending {n}…', { n }) : where === 'cloud' ? T('Online when your computer is off. It naps when nobody is there') : where === 'here' ? T('Friends can join while this computer is on') : where === 'friend' ? T('Connected') : T('Connected');
-      return { key: where === 'online' ? 'friend' : where, label: whereLabel, sub, tone: 'live' };
+      const key = where === 'online' ? 'friend' : where;
+      if (n) return { key, label: friends ? fr : T('Online · friends can join'), sub: T('Sending {n}…', { n }), tone: 'live', ring: friends ? 'friends' : 'online', count: friends };
+      if (friends) return { key, label: fr, sub: whereSub, tone: 'live', ring: 'friends', count: friends };
+      // this computer runs it, nobody else has joined and there is no link out yet: it is just you, and that is fine
+      if (where === 'here' && !i.reach && !(i.joined | 0)) return { key, label: justYou, sub: here, tone: 'quiet', ring: 'local' };
+      const sub = where === 'cloud' ? T('Online when your computer is off. It naps when nobody is there') : where === 'here' ? T('Friends can join while this computer is on') : whereSub;
+      return { key, label: T('Online · friends can join'), sub, tone: 'live', ring: 'online' };
     }
     if (i.status === 'connecting' || i.status === 'reconnecting') {
-      if (where === 'cloud' && (i.downFor | 0) > 8000) return { key: 'waking', label: T('Free cloud · waking up'), sub: T('A napping free server takes about a minute. Keep working: changes wait and send'), tone: 'warn' };
-      if ((i.downFor | 0) <= 8000) return { key: 'connecting', label: T('Connecting…'), sub: waitTail || T('It tries again by itself'), tone: 'warn' };
+      if (where === 'cloud' && (i.downFor | 0) > 8000) return { key: 'waking', label: T('Free cloud · waking up'), sub: T('A napping free server takes about a minute. Keep working: changes wait and send'), tone: 'warn', ring: 'wait' };
+      if ((i.downFor | 0) <= 8000) return { key: 'connecting', label: T('Connecting…'), sub: waitTail || T('It tries again by itself'), tone: 'warn', ring: 'wait' };
     }
-    const label = n ? T('Offline · {n} waiting', { n }) : T('Offline');
+    const label = n ? T('Offline · {n} waiting', { n }) : T('Offline · saved here');
     // a server that runs the tribe (free cloud, your own) is never "Camp's computer"
     const who = where === 'cloud' ? T('The free cloud server isn’t answering') : where === 'server' ? T('Your server isn’t answering')
       : i.role === 'host' || !host || where === 'here' ? T('Your tribe can’t be reached right now') : T("{name}'s computer is off or asleep", { name: host });
-    return { key: 'offline', label, sub: `${who}. ${n ? T('They send when it’s back') : T('Keep working: changes send when it’s back')}`, tone: 'off', who };
+    return { key: 'offline', label, sub: `${who}. ${n ? T('They send when it’s back') : T('Keep working: changes send when it’s back')}`, tone: 'off', who, ring: 'off' };
   }
 
   if (typeof module !== 'undefined' && module.exports) { module.exports = { describe }; return; }
@@ -61,7 +71,7 @@
   // ---------- live ----------
   const C = () => root.TribeClient;
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  let cloud = '', since = Date.now(), last = '', listeners = [];
+  let cloud = '', reach = false, since = Date.now(), last = '', listeners = [];
   const isLocalAddr = () => {
     try {
       const c = C(); const h = new URL(c.base()).hostname;
@@ -73,6 +83,7 @@
     try {
       const h = await c.api('/health'), host = (() => { try { return new URL(c.base()).hostname; } catch { return ''; } })();
       cloud = /\.onrender\.com$/i.test(host) ? 'render' : h && h.cloud && !isLocalAddr() ? 'server' : '';
+      reach = !!(h && Array.isArray(h.lan) && h.lan.some(l => l && (l.kind === 'public' || l.kind === 'tailscale')));   // p15: a link out (internet or Tailscale)
       refresh();
     } catch {}
   }
@@ -82,7 +93,9 @@
     const solo = !!(O && O.solo && O.solo());
     const hostM = (s.members || []).find(m => m.role === 'host');
     if (/onrender\.com/i.test((() => { try { return new URL(c.base()).hostname; } catch { return ''; } })())) cloud = 'render';
+    const people = (s.members || []).filter(m => m && m.role !== 'agent' && m.role !== 'spectator-agent' && m.id !== me.id);
     return {
+      friends: people.filter(m => m.online).length, joined: people.length, reach, phone: matchMedia('(max-width: 820px)').matches,
       hasToken: !!(c.hasToken && c.hasToken()) && !(O && O.asleep && O.asleep()),
       status: s.status || (c.connected && c.connected() ? 'online' : 'offline'),
       role: me.role, meId: me.id, hostName: hostM && hostM.id !== me.id ? hostM.name : '',
@@ -91,8 +104,8 @@
   }
   const now = () => describe(input());
   function refresh() {
-    const d = now(), sig = d.key + '|' + d.label + '|' + d.sub;
-    document.body && (document.body.dataset.tribeState = d.key);
+    const d = now(), sig = d.key + '|' + d.label + '|' + d.sub + '|' + d.ring + '|' + (d.count | 0);
+    if (document.body) { document.body.dataset.tribeState = d.key; document.body.dataset.tribeRing = d.ring || ''; }
     if (sig !== last) { last = sig; listeners.forEach(fn => { try { fn(d); } catch {} }); }
     return d;
   }
@@ -124,7 +137,7 @@
       <details class="ts-hist"><summary>${esc(T('Who sent what'))}</summary><ul id="ts-hist"></ul></details></section>`;
   }
   async function copyAct(k, btn) {
-    const cp = CP(), line = pop && pop.querySelector('#ts-copy-line'); if (!cp) return;
+    const box = btn.closest('.ts-panel') || pop, cp = CP(), line = box && box.querySelector('#ts-copy-line'); if (!cp) return;
     const was = btn.textContent; btn.disabled = true; btn.textContent = k === 'send' ? T('Sending…') : T('Getting…');
     let ok = true;
     try { if (k === 'send') { const left = await cp.send(); ok = !left; } else ok = await cp.get({ asked: true }); } catch { ok = false; }
@@ -132,54 +145,58 @@
     if (line && line.isConnected) {
       const L = copyLine(); line.dataset.n = L.n;
       line.textContent = ok ? L.text : (k === 'send' ? T('Couldn’t send yet. It goes by itself when the tribe is back.') : T('Couldn’t reach the tribe. You’re seeing this device’s copy.'));
-      const s = pop.querySelector('[data-tsc="send"]'); if (s) s.disabled = !L.n;
-      drawHistory(pop.querySelector('#ts-hist'));
+      const s = box.querySelector('[data-tsc="send"]'); if (s) s.disabled = !L.n;
+      drawHistory(box.querySelector('#ts-hist'));
     }
     refresh();
   }
 
-  // ---------- the popover: what it means and the one or two things to do ----------
+  // ---------- the panel: what it means and the one or two things to do ----------
+  // p15: it lives at the top of "Where your tribe lives" (tribeladder.js), the one place the status line, the dot on the
+  // tribe's circle, Settings and Ctrl K open. open(anchor) opens that sheet; the small popover is only the fallback.
+  function panel(d) {
+    d = d || now();
+    const mine = d.key === 'here', acts = [];
+    if (d.tone === 'off' || d.tone === 'warn') acts.push(['retry', T('Try again now'), true]);
+    if (d.tone === 'live') acts.push(['invite', T('Invite a friend'), !mine]);
+    if (d.key !== 'demo' && d.key !== 'device' && d.key !== 'none') acts.push(['net', T("How we're connected"), false]);   // p13: the one picture (netmap.js)
+    if (mine && root.TribeHostPill && root.TribeHostPill.open) acts.push(['host', T('Who can reach you'), false]);
+    return `<div class="ts-panel" data-ring="${esc(d.ring || '')}"><header><span class="ts-dot" data-tone="${d.tone}" data-ring="${esc(d.ring || '')}" aria-hidden="true"></span><div><span class="eyebrow">${esc(T('Right now'))}</span><b id="ts-label">${esc(d.label)}</b></div></header>
+      <p class="ts-sub">${esc(d.sub)}</p>
+      ${d.tone !== 'quiet' ? `<p class="ts-note">${esc(T('Messages, tasks and edits never need a mode switch: made offline, they wait and send by themselves.'))}</p>` : ''}
+      ${acts.length ? `<div class="ts-acts">${acts.map(([k, t, p]) => `<button type="button" class="btn${p ? ' primary' : ''}" data-ts="${k}">${esc(t)}</button>`).join('')}</div>` : ''}${copySection(d)}</div>`;
+  }
+  function wire(el, after) {
+    el.querySelectorAll('[data-ts]').forEach(b => b.onclick = () => { if (after) after(); act(b.dataset.ts); });
+    el.querySelectorAll('[data-tsc]').forEach(b => b.onclick = () => copyAct(b.dataset.tsc, b));
+    const hist = el.querySelector('.ts-hist'); if (hist) hist.addEventListener('toggle', () => { if (hist.open) drawHistory(el.querySelector('#ts-hist')); });
+  }
   let pop = null;
   function close() { if (pop) { pop.remove(); pop = null; document.removeEventListener('click', outside, true); document.removeEventListener('keydown', onKey, true); } }
   const outside = e => { if (pop && !pop.contains(e.target) && !(pop._anchor && pop._anchor.contains(e.target))) close(); };
   const onKey = e => { if (e.key === 'Escape') { e.stopPropagation(); close(); } };
   function open(anchor) {
+    if (root.TribeLadder && root.TribeLadder.open) return root.TribeLadder.open();
     if (pop) return close();
-    const d = now(), c = C() || {}, mine = d.key === 'here';
-    const acts = [];
-    if (d.tone === 'off' || d.tone === 'warn') acts.push(['retry', T('Try again now'), true]);
-    if (d.key === 'device' || d.key === 'demo') acts.push(['online', T('Put it online'), true]);
-    if (d.tone === 'live') acts.push(['invite', T('Invite a friend'), !mine]);
-    if (d.key !== 'demo' && d.key !== 'device' && d.key !== 'none') acts.push(['net', T("How we're connected"), false]);   // p13: the one picture (netmap.js)
-    acts.push(['where', T('Where it lives'), false]);
-    if (mine && root.TribeHostPill && root.TribeHostPill.open) acts.push(['host', T('Who can reach you'), false]);
-    acts.push(['server', T('Run your own server'), false]);
-    pop = document.createElement('div'); pop.className = 'ts-pop'; pop.id = 'ts-pop'; pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-label', T('Where your tribe runs'));
-    pop._anchor = anchor;
-    pop.innerHTML = `<header><span class="ts-dot" data-tone="${d.tone}" aria-hidden="true"></span><div><span class="eyebrow">${esc(T('Your tribe'))}</span><b>${esc(d.label)}</b></div></header>
-      <p class="ts-sub">${esc(d.sub)}</p>
-      ${d.tone !== 'quiet' ? `<p class="ts-note">${esc(T('Messages, tasks and edits never need a mode switch: made offline, they wait and send by themselves.'))}</p>` : ''}
-      <div class="ts-acts">${acts.map(([k, t, p]) => `<button type="button" class="btn${p ? ' primary' : ''}" data-ts="${k}">${esc(t)}</button>`).join('')}</div>${copySection(d)}`;
+    pop = document.createElement('div'); pop.className = 'ts-pop'; pop.id = 'ts-pop'; pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-label', T('Where your tribe lives'));
+    pop._anchor = anchor; pop.innerHTML = panel();
     document.body.appendChild(pop);
     const r = anchor && anchor.getBoundingClientRect ? anchor.getBoundingClientRect() : { left: 16, top: 60, bottom: 60, width: 0 };
     const w = Math.min(320, innerWidth - 24), left = Math.max(12, Math.min(r.left, innerWidth - w - 12));
     pop.style.width = w + 'px'; pop.style.left = left + 'px';
     const below = r.bottom + 8, h = pop.offsetHeight;
     pop.style.top = (below + h > innerHeight - 8 ? Math.max(8, r.top - h - 8) : below) + 'px';
-    pop.querySelectorAll('[data-ts]').forEach(b => b.onclick = () => act(b.dataset.ts, anchor));
-    pop.querySelectorAll('[data-tsc]').forEach(b => b.onclick = () => copyAct(b.dataset.tsc, b));
-    const hist = pop.querySelector('.ts-hist'); if (hist) hist.addEventListener('toggle', () => { if (hist.open) drawHistory(pop && pop.querySelector('#ts-hist')); });
+    wire(pop, close);
     setTimeout(() => { document.addEventListener('click', outside, true); document.addEventListener('keydown', onKey, true); }, 0);
     const first = pop.querySelector('[data-ts]'); if (first) first.focus();
   }
-  function act(k, anchor) {
+  function act(k) {
     const c = C() || {};
     close();
     if (k === 'retry') { if (c.flush) c.flush(); if (c.connect && !(c.connected && c.connected())) c.connect(); since = Date.now() - 1; refresh(); if (root.TribeApp && root.TribeApp.toast) root.TribeApp.toast(T('Trying again…')); return; }
     if (k === 'invite') return root.TribeInvite ? root.TribeInvite.open() : root.TribeApp && root.TribeApp.openInvite && root.TribeApp.openInvite();
-    if (k === 'online') return root.TribeShare && root.TribeShare.online ? root.TribeShare.online('friends') : root.TribeWhere && root.TribeWhere.open && root.TribeWhere.open();
+    if (k === 'online') return root.TribeShare && root.TribeShare.online ? root.TribeShare.online('friends') : null;
     if (k === 'net') return root.TribeNetMap && root.TribeNetMap.open();
-    if (k === 'where') return root.TribeWhere && root.TribeWhere.open ? root.TribeWhere.open() : null;
     if (k === 'host') return root.TribeHostPill && root.TribeHostPill.open();
     if (k === 'server') return root.TribeOwnServer && root.TribeOwnServer.open ? root.TribeOwnServer.open() : root.TribeSettings && root.TribeSettings.open && root.TribeSettings.open('projects');
   }
@@ -200,6 +217,6 @@
     setInterval(() => { if (input().status !== 'online') refresh(); }, 3000);
     learnCloud(); refresh();
   }
-  root.TribeStatus = { describe, now, refresh, open, close, on, copyLine };
+  root.TribeStatus = { describe, now, refresh, open, close, on, copyLine, panel, wire, act };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })(typeof window !== 'undefined' ? window : globalThis);

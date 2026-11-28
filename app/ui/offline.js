@@ -6,7 +6,9 @@
 // Claude agent that answers @mentions, picks up new tasks and posts a gist. Inviting someone makes a pretend link and
 // a third friend (Rio) "joins" a few seconds later. Chat (replies, reactions, pins, edit/delete, pictures, DMs), tasks
 // (assign/accept, approvals), docs and comments, notes, uploads, proposals and a pretend huddle all work here; only what
-// truly needs another device or a real agent shows a calm "The demo can't do this" card (a demo) or "This needs the tribe online" with Put this tribe online (your own tribe in this browser).
+// truly needs another device or a real agent shows a calm "The demo can't do this" card (a demo). Your own tribe in this browser
+// (solo) is a real tribe: it never gets a pop-up; the few places that need another person draw a calm inline
+// "Share this tribe" line where they are (p15, tribeladder.js).
 // feat/demo-auto: a demo lives in THIS TAB only (sessionStorage) and never rewrites your saved settings, so it can't leak
 // into the real app; it survives reloads in the tab; Leave/Exit, a real sign-in or hosting end it cleanly.
 // Showcase mode (app/ui/showcase.js): the same backend seeded with a lively "Campfire Crew" tribe and a script that
@@ -1065,7 +1067,7 @@
         break;
       }
       case 'invites': {
-        if (solo() && !b && POST) { setTimeout(() => needsReal('Friends and AI agents join with a link, which works once this tribe is online.'), 50); return no(409, 'This tribe isn’t online yet. Put it online and friends can join with a link.'); }
+        if (solo() && !b && POST) return no(409, 'Friends join with a link once you share this tribe.');   // p15: the invite sheet says so inline, with Share this tribe
         if (!b && POST) {
           const inv = { code: 'DEMO' + rid(4).toUpperCase(), by: 'me', role: body.role === 'spectator' ? 'spectator' : 'builder', maxUses: Number(body.maxUses) || 5, uses: 0, created: iso(), expires: iso(Date.now() + (Number(body.hours) || 24) * 3600e3), demo: true, ...(body.project && body.project !== 'tribe' ? { project: body.project } : {}) };
           db.invites.push(inv); save(); friendJoins(); noteInvite();
@@ -1260,19 +1262,18 @@
       catch (e) { console.warn('offline demo:', e); out = [500, { error: 'The offline demo hit a snag: ' + (e && e.message || e) }]; }
       if (out instanceof Response) return out;
       const [status, data] = out;
-      if (status === 404 && data.error === NOPE && method !== 'GET' && Date.now() - lastNope > 1500) { lastNope = Date.now(); setTimeout(() => needsReal(), 50); }
+      if (status === 404 && data.error === NOPE && method !== 'GET' && !solo() && Date.now() - lastNope > 1500) { lastNope = Date.now(); setTimeout(() => needsReal(), 50); }   // p15: never for your own tribe
       return new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json' } });
     })();
   };
 
   // Only truly impossible things land here (another device, a real agent): a calm card, not an error.
   function needsReal(what) {
+    if (solo()) return;   // p15 (local-first): your own tribe in this browser is a real tribe: no floating "needs online" card, ever
     let c = document.getElementById('od-needs');
     if (!c) { c = document.createElement('div'); c.id = 'od-needs'; c.className = 'od-needs'; c.setAttribute('role', 'status'); document.body.appendChild(c); }
     // feat/real-tribe: your own tribe in this browser gets the one button that puts it online; a demo says it is a demo
-    c.innerHTML = solo()
-      ? `<span class="od-dot" aria-hidden="true"></span><div class="od-needs-t"><b>This needs the tribe online</b><small>${esc(what || 'Other people and AI agents reach a tribe through a computer that keeps it online.')}</small></div><button class="btn sm primary" data-sc-online="generic">Put this tribe online</button><button class="od-needs-x" aria-label="Close">×</button>`
-      : `<span class="od-dot" aria-hidden="true"></span><div class="od-needs-t"><b>The demo can’t do this</b><small>${esc(what || 'Other devices and real AI agents can\'t reach a demo that lives in this tab.')}</small></div><button class="btn sm primary" data-od="real">Start my own tribe</button><button class="od-needs-x" aria-label="Close">×</button>`;
+    c.innerHTML = `<span class="od-dot" aria-hidden="true"></span><div class="od-needs-t"><b>The demo can’t do this</b><small>${esc(what || 'Other devices and real AI agents can\'t reach a demo that lives in this tab.')}</small></div><button class="btn sm primary" data-od="real">Start my own tribe</button><button class="od-needs-x" aria-label="Close">×</button>`;
     c.querySelector('.od-needs-x').onclick = () => c.remove();
     clearTimeout(needsReal.t); needsReal.t = setTimeout(() => c.remove(), 6000);
   }
@@ -1421,7 +1422,7 @@
         <div class="od-acts">
           ${!phoneLike() && window.TribeHome ? `<button id="od-folder"${window.TribeHome.canPickFolder().ok ? '' : ` aria-disabled="true" title="${esc(window.TribeHome.canPickFolder().why)}"`}><svg class="i"><use href="#i-folder"/></svg><span>Move to a folder</span></button>` : ''}
           ${!phoneLike() && window.TribeBrowserFolder && !(window.TribeHome && window.TribeHome.canPickFolder().ok) ? `<button id="od-bfolder"><svg class="i"><use href="#i-folder"/></svg><span>${window.TribeBrowserFolder.can() ? (window.TribeBrowserFolder.name(p0.id) ? `Save a copy to ${esc(window.TribeBrowserFolder.name(p0.id))} again` : 'Save a copy to a folder') : 'Download a copy'}</span></button>` : ''}
-          <button id="od-move"><svg class="i"><use href="#i-zap"/></svg><span>Put this tribe online</span></button>
+          <button id="od-move"><svg class="i"><use href="#i-users"/></svg><span>Share this tribe</span></button>
           ${window.TribeLocalSetup ? `<button id="od-gh"><svg class="i"><use href="#i-git"/></svg><span>${gh ? `GitHub · ${esc(gh.repo)}` : 'Connect GitHub'}</span></button>` : ''}
           ${window.TribeHome ? '<button id="od-sync"><svg class="i"><use href="#i-gear"/></svg><span>Backup settings</span></button><button id="od-share"><svg class="i"><use href="#i-users"/></svg><span>Share</span></button>' : ''}
           <button id="od-del"><svg class="i"><use href="#i-x"/></svg><span>${phoneLike() ? 'Delete this phone tribe' : 'Delete this tribe'}</span></button>

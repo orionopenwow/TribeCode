@@ -1,0 +1,80 @@
+/* Where your tribe lives (p15, tribeladder.js): the dot on the tribe's circle, the phone header line, the ladder sheet
+   and the calm inline "Share this tribe" line. Flat: 1px rings, luminance steps, no glows. */
+
+/* the ring: grey dot (only here), teal (online), teal + count (friends here), hollow (offline), hollow teal (connecting) */
+.tlv-ring { display: inline-block; width: 10px; height: 10px; border-radius: 50%; flex: none; box-sizing: border-box; background: var(--faint); border: 2px solid var(--faint); }
+[data-ring="online"] > .tlv-ring, .tlv-ring[data-ring="online"], [data-ring="friends"] > .tlv-ring { background: var(--live); border-color: var(--live); }
+[data-ring="off"] > .tlv-ring { background: transparent; border-color: var(--faint); }
+[data-ring="wait"] > .tlv-ring { background: transparent; border-color: var(--live); }
+
+/* on the tribe's circle in the rail (placed over its bottom-right edge by tribeladder.js) */
+.window .rail { position: relative; }
+.tlv-dot { position: absolute; z-index: 3; min-width: 18px; height: 18px; padding: 0 3px; border-radius: 9px; display: inline-flex; align-items: center; justify-content: center; gap: 3px;
+  background: var(--canvas); border: 1px solid var(--edge); color: var(--text); font: 600 10px/1 var(--mono); cursor: pointer; }
+.tlv-dot .tlv-ring { width: 10px; height: 10px; }
+.tlv-dot .tlv-n:empty { display: none; }
+.tlv-dot[data-ring="friends"] { padding: 0 5px 0 4px; }
+.tlv-dot:hover { background: var(--surface-2); }
+.tlv-dot:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+/* phones: the same words in the header; desktop has them under your name (userbar.js) */
+.tlv-line { display: none; }
+@media (max-width: 820px) {
+  .tlv-line { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; max-width: 30vw; flex: none; padding: 0 10px; margin: 0 2px 0 4px; border-radius: 16px; border: 1px solid var(--edge);
+    background: var(--surface); color: var(--text); font: 500 12px/1.2 var(--font); cursor: pointer; white-space: nowrap; overflow: hidden; }
+  .tlv-line .tlv-w { overflow: hidden; text-overflow: ellipsis; }
+  .tlv-line .tlv-n { font: 600 10px/1 var(--mono); }
+  .tlv-line .tlv-n:empty { display: none; }
+  /* the project's name gives way (ellipsis) so the line and the header icons keep their room */
+  body:has(#tlv-line) .titlebar .crumbs { min-width: 0; flex: 1 1 auto; overflow: hidden; }
+  body:has(#tlv-line) .titlebar .crumbs .crumb { min-width: 0; max-width: 100%; overflow: hidden; }
+  body:has(#tlv-line) .titlebar .crumbs .crumb > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
+
+/* the sheet */
+.tlv-sheet .ui-body { padding-top: 6px; }
+.tlv { display: flex; flex-direction: column; gap: 16px; }
+.tlv-now .ts-panel { padding: 12px 14px; border: 1px solid var(--edge); border-radius: 12px; background: var(--surface); }
+.tlv-now .ts-panel header { display: flex; align-items: center; gap: 10px; margin-bottom: 4px; }
+.tlv-now .ts-panel header .eyebrow { display: block; margin: 0; }
+.tlv-now .ts-panel header b { font-size: 15px; }
+.tlv-now .ts-dot[data-ring="local"] { background: var(--faint); }
+.tlv-now .ts-dot[data-ring="off"] { background: transparent; border: 2px solid var(--faint); box-sizing: border-box; }
+.tlv-now .ts-sub, .tlv-now .ts-note { margin: 2px 0 8px; color: var(--muted); font-size: 13px; line-height: 1.5; }
+.tlv-now .ts-acts { display: flex; flex-wrap: wrap; gap: 8px; }
+.tlv-ladder { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.tlv-step { display: grid; grid-template-columns: 28px 1fr; gap: 12px; padding: 14px 16px; border: 1px solid var(--edge); border-radius: 12px; background: var(--canvas); }
+.tlv-step.on { background: var(--raised, var(--surface)); border-left: 3px solid var(--accent); padding-left: 14px; }
+.tlv-num { width: 26px; height: 26px; border-radius: 50%; border: 1px solid var(--edge); display: grid; place-items: center; font: 600 12px/1 var(--mono); color: var(--muted); }
+.tlv-step.on .tlv-num { border-color: var(--accent); color: var(--text); }
+.tlv-t h4 { margin: 2px 0 4px; font-size: 15px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.tlv-t > p { margin: 0 0 8px; color: var(--muted); font-size: 13px; line-height: 1.55; max-width: 65ch; }
+.tlv-t .eyebrow { display: block; margin: 0; }
+.tlv-step.on .tlv-t .eyebrow { color: var(--accent); }
+.tlv-tag { display: inline-flex; align-items: center; height: 20px; padding: 0 8px; border-radius: 10px; border: 1px solid var(--edge); font: 600 10.5px/1 var(--mono); color: var(--muted); text-transform: none; }
+.tlv-tag[data-k="on"] { color: var(--live); border-color: var(--live); }
+.tlv-tag[data-k="later"] { color: var(--faint); border-style: dashed; }
+.tlv-facts { list-style: none; margin: 6px 0 8px; padding: 0; display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--text); }
+.tlv-facts li { display: flex; align-items: flex-start; gap: 8px; flex-wrap: wrap; line-height: 1.45; }
+.tlv-facts li svg { flex: none; margin-top: 2px; color: var(--muted); }
+.tlv-facts li span:not(.tlv-tag) { flex: 1 1 200px; }
+.tlv-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 6px 0; }
+.tlv-opts { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.tlv-opts li { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; align-items: center; padding: 10px 12px; border: 1px solid var(--edge); border-radius: 8px; }
+.tlv-opts li b { grid-column: 1; font-size: 13.5px; }
+.tlv-opts li span:not(.tlv-tag) { grid-column: 1; color: var(--muted); font-size: 12.5px; line-height: 1.45; }
+.tlv-opts li .btn, .tlv-opts li .tlv-tag { grid-column: 2; grid-row: 1 / span 2; }
+.tlv-gh:empty, .tlv-desk:empty { display: none; }
+
+/* the calm inline line where something truly needs another person */
+.tlv-share { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 8px 12px; border: 1px solid var(--edge); border-radius: 8px; background: var(--surface); color: var(--text); font-size: 13px; line-height: 1.4; }
+.tlv-share .tlv-share-t { flex: 1 1 180px; }
+.tlv-share .tlv-ring { width: 8px; height: 8px; }
+
+@media (max-width: 820px) {
+  .tlv-step { padding: 12px; gap: 10px; grid-template-columns: 24px 1fr; }
+  .tlv-step.on { padding-left: 10px; }
+  .tlv-opts li { grid-template-columns: 1fr; }
+  .tlv-opts li .btn, .tlv-opts li .tlv-tag { grid-column: 1; grid-row: auto; justify-self: start; margin-top: 4px; }
+}
+@media (prefers-reduced-motion: reduce) { .tlv-dot, .tlv-line { transition: none; } }

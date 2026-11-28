@@ -1,6 +1,7 @@
 """Online and offline in one set of words (p10, docs/ONLINE-MODES.md, app/ui/tribestatus.js).
-  - the host's line under the name says "On this computer"; a friend's says "On Camp's computer"; the hosting pill agrees;
-  - tapping the line opens one card with what it means and Run your own server;
+  - the host's line under the name says "Just you · on this computer" while nobody else is in (p15); a friend's says
+    "1 friend here" (Camp's computer, where it runs, is the sub line);
+  - tapping the line opens "Where your tribe lives" (tribeladder.js) with what it means and Run your own server;
   - the host's computer goes off: the friend's line, the top pill and the offline line all say the same thing, with the
     waiting count ("Offline · 1 waiting"), and the invite sheet shows one friendly line with Try again (never
     "Couldn't open this"), for a friend and for an AI helper;
@@ -45,13 +46,13 @@ def main():
             htok = host.evaluate("TribeStore.get().server.token"); inv = api("/invites", "POST", {"maxUses": 5}, htok)[1]["invite"]["code"]
 
             # the host: one place, one set of words
-            host.wait_for_function("(document.querySelector('#ub-st') || {}).textContent === 'On this computer'", timeout=10000)
-            assert host.get_attribute("#ub-st", "data-tone") == "live"
+            host.wait_for_function("(document.querySelector('#ub-st') || {}).textContent === 'Just you · on this computer'", timeout=10000)
+            assert host.get_attribute("#ub-st", "data-ring") == "local"
             assert host.evaluate("TribeStatus.now().key") == "here"
-            host.click("#ub-st"); host.wait_for_selector("#ts-pop")
-            pop = host.inner_text("#ts-pop"); assert "On this computer" in pop and "Run your own server" in pop and "Invite a friend" in pop, pop
+            host.click("#ub-st"); host.wait_for_selector("#tlv-sheet .tlv-step")
+            pop = host.inner_text("#tlv-sheet"); assert "Just you · on this computer" in pop and "Run your own server" in pop and "Share this tribe" in pop, pop
             shot(host, "host-card")
-            host.click("#ts-pop [data-ts='server']"); host.wait_for_selector("#os-sheet")
+            host.click("#tlv-sheet [data-tlv='server']"); host.wait_for_selector("#os-sheet")
             code = host.inner_text("#os-code").strip(); cmd = host.inner_text("#os-cmd-text")
             assert len(code) >= 12 and f"TRIBE_SETUP_CODE={code}" in cmd and "docker run" in cmd and "--restart unless-stopped" in cmd and "-v tribecode-data:/data" in cmd, cmd
             host.click("[data-os-kind='node']"); cmd = host.inner_text("#os-cmd-text")
@@ -66,7 +67,7 @@ def main():
             host.evaluate("TribeWhere.open(TribeClient.project())"); host.wait_for_selector("#whl-gh .ghc-chip-t b", timeout=10000)
             host.wait_for_function("/Connected as @camp/.test(document.querySelector('#whl-gh').innerText)", timeout=8000)
             assert host.locator("#whl-gh .ghc-chip-go").count() == 0, "no Connect when connected"
-            assert "On this computer" in host.inner_text("[data-whl-runs]")
+            assert "Just you · on this computer" in host.inner_text("[data-whl-runs]")
             host.unroute("**/api/github")
             host.route("**/api/github", lambda r: r.fulfill(status=200, content_type="application/json", body=json.dumps({"github": {"signedIn": False, "configured": True, "flow": {"state": "none"}}})))
             host.evaluate("TribeGitHubConnect.chip(document.querySelector('#whl-gh'))")
@@ -80,7 +81,8 @@ def main():
             fr.add_init_script("try{localStorage.removeItem('tribecode.afterJoin')}catch(e){}")
             fr.goto(f"{BASE}/join/{inv}"); fr.wait_for_selector("#form:not(.hidden)"); fr.fill("#name", "Maya"); fr.click("#go")
             fr.wait_for_function("window.TribeClient && TribeClient.connected() && window.TribeStatus", timeout=20000)
-            fr.wait_for_function("(document.querySelector('#ub-st') || {}).textContent === \"On Camp's computer\"", timeout=10000)
+            fr.wait_for_function("(document.querySelector('#ub-st') || {}).textContent === '1 friend here'", timeout=10000)
+            assert fr.evaluate("TribeStatus.now().sub") == "On Camp's computer"
             fr.evaluate("TribeInvite.open()"); fr.wait_for_function("/\\/t\\//.test((document.querySelector('#tl-link') || {}).textContent || '')", timeout=10000)   # the link is kept for later
             fr.evaluate("TribeInvite.close()"); fr.evaluate("TribeApp.show('chat')"); fr.wait_for_timeout(500)
 
@@ -110,7 +112,7 @@ def main():
             srv = start(); up()
             fr.wait_for_function("TribeClient.state().status === 'online'", timeout=30000)
             fr.wait_for_selector("#io-pane #tl-link", timeout=15000)   # the link draws itself when the tribe is back
-            fr.wait_for_function("(document.querySelector('#ub-st') || {}).textContent === \"On Camp's computer\"", timeout=15000)
+            fr.wait_for_function("(document.querySelector('#ub-st') || {}).textContent === '1 friend here'", timeout=30000)
             for _ in range(40):
                 st, d = api("/chat/general", token=htok); lst = d if isinstance(d, list) else (d.get("messages") or [])
                 if any(m.get("text") == "off-modes one" for m in lst): break

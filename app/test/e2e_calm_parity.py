@@ -308,7 +308,7 @@ def device_part(b):
     pg.evaluate("TribeApp.show('home')"); pg.wait_for_timeout(500)
     pg.evaluate("TribeWidgets.openPicker()"); pg.wait_for_selector("#wg-picker .wgx-live")
     assert sorted(pg.eval_on_selector_all("#wg-picker .wgx-live", "els => els.map(e => e.dataset.wcard)")) == ["bookmarks", "checklist", "countdown", "mytasks", "note", "quickdocs"]
-    assert "Put this tribe online" in pg.inner_text("#wgx-device")
+    assert "Share this tribe" in pg.inner_text("#wgx-device")
     for i, k in enumerate(("note", "checklist", "mytasks", "quickdocs")):
         if not pg.locator("#wg-picker").count(): pg.evaluate("TribeWidgets.openPicker()"); pg.wait_for_selector("#wg-picker .wgx-live")
         pg.click(f"#wg-picker [data-wcard={k}]")
@@ -340,7 +340,7 @@ def device_part(b):
     ph = open_device(b, 390, 844)
     ph.wait_for_selector("#sc-online", state="attached", timeout=45000)   # feat/real-tribe: the pill is gone; the dashboard card carries the button
     ph.locator("#sc-online").scroll_into_view_if_needed(); assert not ph.locator("#demo-pill").is_visible()
-    v = ph.evaluate(HIT, "#sc-online"); assert v and v["taps"] >= 32, f"Put this tribe online: {v}"
+    v = ph.evaluate(HIT, "#sc-online"); assert v and v["taps"] >= 32, f"Share this tribe: {v}"
     ph.evaluate("TribeGuide.open()"); ph.wait_for_selector("#gd-list .gd-item", timeout=45000)
     assert ph.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), "sideways scroll in the guide"
     no_fetch_errors(ph, "device phone")

@@ -142,7 +142,7 @@
     // A project that lives only on this device has nowhere for a friend to arrive yet: say so, with the way on.
     if (solo()) {
       // feat/real-tribe: why, and the one button (sharecard.js); afterwards the invite sheet opens again by itself
-      p.innerHTML = `<div class="io-calm"><p>Friends and AI agents join with a link, which works once this tribe is online. Everything in it comes along.</p><button type="button" class="btn primary" id="io-where">Put this tribe online</button></div>`;
+      p.innerHTML = `<div class="io-calm"><p>It’s just you here for now. Share this tribe and friends and AI agents join with one link. Everything in it comes along.</p><button type="button" class="btn primary" id="io-where">Share this tribe</button></div>`;
       $('#io-where').onclick = () => { close(); const L = window.TribeLocalSetup, P = window.TribePhoneHost; if (window.TribeShare) window.TribeShare.online('friends'); else if (L && L.where && !matchMedia('(max-width: 820px)').matches) L.where(); else if (P && P.move) P.move(); };
       return;
     }

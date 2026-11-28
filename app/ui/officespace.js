@@ -11,6 +11,15 @@
 // offline person's desk gets a "Back soon" sign, and a tribe with nobody else shows a desk for "Invite a friend" and one
 // for "Add an AI helper". Drawing pauses off screen and in a hidden tab, and redraws at most ~12 times a second when
 // nobody walks.
+// p15 (local-first): the office works with no tribe, offline or alone. You walk your own character: click or tap a spot
+// (it paths around the desks), or the arrow keys / WASD when the floor has focus; click your desk to sit at it again,
+// a sofa to sit in the meeting corner. Walking up to the "Invite a friend" or "Add an AI helper" desk opens its sheet.
+// What happens on this computer shows here (officeops.js): a paper puff at your desk when something is saved, a tick
+// when a task is done, Flint walking over to work at your desk while he answers or makes something, and a courier walk
+// to the shelf for a backup or a download, with the plate on the wall saying so for a moment.
+// Hover a character (or focus its name tag) and a soft halo in its own colour rings its sprite (Ember for you and Flint);
+// the one whose card is open keeps a steady ring. The card is a speech-bubble flyout anchored to the character, with a
+// tail, a strip in their colour, and it follows them as they walk (phones: the bubble when it fits, else the sheet).
 //   window.TribeOfficeSpace = { mount(el, office) -> { update(data), say(id, text), destroy() } }
 (function () {
   'use strict';
@@ -53,6 +62,13 @@
     let editing = null, tool = 'move', sel = null, drag = null, cardFor = null, booted = false, artOk = false, geo = null, clock = 0;
     const chars = new Map();   // id -> { d, x, y (tile, float), path, dir, t, visible, target }
     const pets = [];
+    let ctl = null;            // p15: where you walked yourself: { t: target, spot, done }
+    let flintGo = null;        // p15: Flint's errand: { to: 'desk' | 'shelf', until }
+    let note = null;           // p15: the wall plate's moment: { text, until }
+    const fx = [];             // p15: small effects over a desk: { k, label, until, n }
+    let fxN = 0;
+    let hoverId = null;        // p15: the character under the pointer or keyboard focus (a soft halo)
+    let cardBack = null;       // p15: where focus goes back to when the card closes
     el.innerHTML = `<div class="os${o.fill ? ' os-fill' : ''}" data-os>
       <div class="os-bar"${o.bar === false ? ' hidden' : ''}>
         <span class="os-gap"></span>
@@ -154,6 +170,11 @@
       const free = list => list.find(p => !used.has(p.x + ',' + p.y)) || null;
       const lounge = () => { const s = free(geo.seats.filter(x => x.sofa)) || free(geo.seats.filter(x => !x.desk)); return s ? { x: s.x, y: s.y, dir: s.dir, sit: true } : null; };
       const desk = desks.get(d.id), atDesk = desk ? { x: desk.x, y: desk.y, dir: desk.dir, sit: true, desk: true, seat: desk } : null;
+      if (d.id === 'flint' && flintGo && flintGo.until > Date.now()) {   // p15: an errand: work at your desk, or carry something to the shelf
+        const mine = data && desks.get(data.me), pc = mine && (mine.pc || mine.item);
+        const g = flintGo.to === 'desk' ? (pc && free(spotsNear(i => i === pc)) || null) : (free(spotsNear(i => /BOOKSHELF/.test(i.t))) || free(spotsNear(i => sz(i).wall)));
+        if (g) return { ...g, errand: flintGo.to };
+      }
       if (d.id === 'flint') return free(spotsNear(i => i.t === 'COFFEE')) || free(spotsNear(i => sz(i).cat === 'decor')) || door();
       if (d.spot === 'board') return free(spotsNear(i => i.t === 'WHITEBOARD')) || atDesk || lounge() || door();
       if (d.spot === 'think') return free(spotsNear(i => /BOOKSHELF/.test(i.t))) || lounge() || atDesk || door();
@@ -188,13 +209,15 @@
       const desks = deskFor(), used = new Set(), list = everyone();
       for (const d of list) {
         let ch = chars.get(d.id);
-        const tgt = targetOf(d, desks, used); used.add(tgt.x + ',' + tgt.y);
+        let tgt = targetOf(d, desks, used);
+        if (ctl && data && d.id === data.me) { if (ctl.spot !== (d.spot || '') || d.state === 'off') ctl = null; else tgt = ctl.t; }   // p15: you walked here yourself; a call or leaving takes over again
+        used.add(tgt.x + ',' + tgt.y);
         if (!ch) { const st = d.state === 'off' || reduce() || !booted ? tgt : door(); ch = { d, x: st.x, y: st.y, path: [], dir: st.dir || 0, t: Math.random() * 2, visible: d.state !== 'off', target: null }; chars.set(d.id, ch); }
         ch.d = d;
         if (!ch.target || ch.target.x !== tgt.x || ch.target.y !== tgt.y || ch.target.leave !== tgt.leave) {
           ch.target = tgt;
           if (d.state !== 'off') ch.visible = true;
-          if (reduce() || (tgt.leave && data && data.local)) { ch.x = tgt.x; ch.y = tgt.y; ch.path = []; if (tgt.dir != null) ch.dir = tgt.dir; if (tgt.leave) ch.visible = false; }
+          if (reduce() || (tgt.leave && data && data.local)) { ch.x = tgt.x; ch.y = tgt.y; ch.path = []; if (tgt.dir != null) ch.dir = tgt.dir; if (tgt.leave) ch.visible = false; if (tgt.manual) setTimeout(() => arrived(ch), 0); }
           else ch.path = route({ x: ch.x, y: ch.y }, tgt);
         } else ch.target = tgt;
       }
@@ -267,6 +290,27 @@
       for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (!inside(x, y) || tileAt(x, y) === 'void') ctx.drawImage(img, x * T, y * T);
     }
     let F = null;
+    // p15: each character's own colour: you and Flint in Ember, people in their profile colour, AI helpers in theirs
+    const cssVar = (n, f) => { try { return getComputedStyle(document.body).getPropertyValue(n).trim() || f; } catch { return f; } };
+    const hex = c => (/^#[0-9a-f]{3,8}$/i.test(String(c || '')) ? c : '');
+    function colorOf(d) {
+      if (!d) return cssVar('--accent', '#F26B1D');
+      if (d.kind === 'flint' || (data && d.id === data.me)) return cssVar('--accent', '#F26B1D');
+      return hex(d.color) || (d.kind === 'agent' ? cssVar('--live', '#38C6B1') : d.kind === 'pet' ? cssVar('--muted', '#D4DBE5') : cssVar('--peer', '#6C7CFF'));
+    }
+    // a soft one-art-pixel halo around a sprite: its silhouette in the colour, drawn around it at low alpha
+    let haloCv = null;
+    function halo(paint, px, py, color, steady) {
+      if (!haloCv) haloCv = document.createElement('canvas');
+      haloCv.width = 24; haloCv.height = 40;
+      const h = haloCv.getContext('2d'); h.imageSmoothingEnabled = false; h.clearRect(0, 0, 24, 40);
+      h.save(); h.translate(12 - px, 36 - py); paint(h); h.restore();
+      h.globalCompositeOperation = 'source-in'; h.fillStyle = color; h.fillRect(0, 0, 24, 40); h.globalCompositeOperation = 'source-over';
+      const a = steady || reduce() ? 0.6 : 0.32 + 0.22 * (0.5 + 0.5 * Math.sin(clock * 3.2));
+      ctx.save(); ctx.globalAlpha = a;
+      for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, -1], [-1, 1], [1, 1]]) ctx.drawImage(haloCv, px - 12 + dx, py - 36 + dy);
+      ctx.restore();
+    }
     const pal = k => A.cvOf(set.palette[k]);
     function wallMask(x, y) { const isW = (a, b) => inside(a, b) && tileAt(a, b) === 'wall'; return (isW(x, y - 1) ? 1 : 0) | (isW(x + 1, y) ? 2 : 0) | (isW(x, y + 1) ? 4 : 0) | (isW(x - 1, y) ? 8 : 0); }
     function draw() {
@@ -310,16 +354,18 @@
       for (const ch of chars.values()) {
         if (!ch.visible) continue;
         const px = Math.round(ch.x * T + 8), py = Math.round(ch.y * T + 8), pose = poseOf(ch);
-        if (ch.d.kind === 'flint') { const hov = reduce() ? 0 : Math.round(Math.sin(clock * 3) * 1.5) + 2, img = A.flint(reduce() ? 0 : Math.floor(clock / 0.2)); Z.push({ z: py + 8.5, f: () => { ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.fillRect(px - 3, py - 1, 6, 1); ctx.drawImage(img, px - 5, py - 15 - hov); } }); continue; }
+        const lit = hoverId === ch.d.id || cardFor === ch.d.id, steady = cardFor === ch.d.id;
+        if (ch.d.kind === 'flint') { const hov = reduce() ? 0 : Math.round(Math.sin(clock * 3) * 1.5) + 2, img = A.flint(reduce() ? 0 : Math.floor(clock / 0.2)); Z.push({ z: py + 8.5, f: () => { ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.fillRect(px - 3, py - 1, 6, 1); if (lit) halo(c => c.drawImage(img, px - 5, py - 15 - hov), px, py, colorOf(ch.d), steady); ctx.drawImage(img, px - 5, py - 15 - hov); } }); continue; }
         const sh = A.sheet(lookOf(ch.d), () => kick());
         const off = /type|read|sit/.test(pose) && ch.target && ch.target.sit && !ch.path.length ? SIT_PX : 0;
         const up = ch.d.bubble === 'ask' && !ch.path.length;
-        Z.push({ z: py + 8.5, f: () => { A.drawSheet(ctx, sh, ch.dir, colOf(pose, ch.t), px, py + off); if (up && sh) hand(lookOf(ch.d), px, py + off, ch.dir); } });
+        Z.push({ z: py + 8.5, f: () => { if (lit && sh) halo(c => A.drawSheet(c, sh, ch.dir, colOf(pose, ch.t), px, py + off), px, py + off, colorOf(ch.d), steady); A.drawSheet(ctx, sh, ch.dir, colOf(pose, ch.t), px, py + off); if (up && sh) hand(lookOf(ch.d), px, py + off, ch.dir); } });
       }
       for (const p of pets) {
         const px = Math.round(p.x * T + 8), py = Math.round(p.y * T + 8), sh = A.pet(p.name);
         const col = p.path.length && !reduce() ? [0, 1, 0, 2][Math.floor(p.t / 0.15) % 4] : (p.dir < 2 && !reduce() ? 3 + [0, 1, 2, 1][Math.floor(p.t / 0.3) % 4] : 0);
-        Z.push({ z: py + 8.4, f: () => { A.drawPet(ctx, sh, p.dir, col, px, py + 4); if (p.heart > 0) { const b = A.bubble('heart'); if (b) ctx.drawImage(b, px - 5, py - 22); } } });
+        const plit = hoverId === 'pet:' + p.name;
+        Z.push({ z: py + 8.4, f: () => { if (plit && sh) halo(c => A.drawPet(c, sh, p.dir, col, px, py + 4), px, py + 4, colorOf({ kind: 'pet' }), false); A.drawPet(ctx, sh, p.dir, col, px, py + 4); if (p.heart > 0) { const b = A.bubble('heart'); if (b) ctx.drawImage(b, px - 5, py - 22); } } });
       }
       Z.sort((a, b) => a.z - b.z);
       for (const o of Z) o.f();
@@ -393,7 +439,8 @@
         out.push(`<button type="button" class="os-tag${you ? ' os-focus' : ''}" data-os-who="${esc(ch.d.id)}" data-role="${esc(ch.d.kind)}"${tool ? ` data-tool="${esc(tool)}"` : ''} data-state="${esc(ch.d.state || 'active')}"${typing ? ' data-typing="1"' : ''} style="left:${h.x.toFixed(1)}px;top:${h.y.toFixed(1)}px">${b}<span class="os-name"><i class="os-notch" aria-hidden="true"></i>${ch.d.kind === 'agent' ? `<span class="sr-only">${esc(tr('AI helper'))}: </span>` : ''}<b>${esc(main)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}${typing ? '<i class="os-typing" aria-hidden="true"></i>' : ''}</span>${doingT ? `<span class="os-doing">${esc(tr(doingT))}</span>` : ''}</button>`);
       }
       // a plate on the wall when this is what the device knows, not the tribe live (feat/p13b-office)
-      const lw = data && data.local && data.local !== 'wait' ? { none: 'Just you, on this device', solo: 'Saved on this device', offline: 'Offline · showing what this device saw' }[data.local] : '';
+      let lw = data && data.local && data.local !== 'wait' ? { none: 'Just you, on this device', solo: 'Saved on this device', offline: 'Offline · showing what this device saw' }[data.local] : '';
+      if (note && note.until > Date.now()) lw = note.text;   // p15: a backup or a download, for a moment
       if (lw && layout) out.push(`<span class="os-plate" role="status" data-local="${esc(data.local)}" style="left:${((F.ox + layout.w * T * F.scale / 2) / F.dpr).toFixed(1)}px;top:${Math.max(4, (F.oy + 3 * F.scale) / F.dpr).toFixed(1)}px">${esc(tr(lw))}</span>`);
       // desks with nobody at them: "Back soon" for someone offline, and the two invitations in an empty tribe
       if (artOk && geo && !editing) {
@@ -408,6 +455,13 @@
           out.push(`<button type="button" class="os-tag os-spare" data-os-ph="${sp.k}" style="left:${at.x.toFixed(1)}px;top:${at.y.toFixed(1)}px"><span class="os-name"><i class="os-plus" aria-hidden="true">+</i><b>${esc(tr(sp.k === 'invite' ? 'Invite a friend' : 'Add an AI helper'))}</b></span></button>`);
         }
       }
+      // p15: a paper puff (saved) or a tick (task done) over your desk, or over you if you walked off
+      const live = fx.filter(f => f.until > Date.now());
+      if (live.length && artOk && geo && data && data.me) {
+        const ch = meCh(), seat = deskFor().get(data.me);
+        const at = ch && ch.visible && !(ch.target && ch.target.desk) ? headOf(ch) : seat ? seatXY(seat) : ch ? headOf(ch) : null;
+        if (at) live.forEach((f, i) => out.push(`<span class="os-fx" data-fx="${f.k}" data-n="${f.n}" role="status" style="left:${(at.x + i * 4).toFixed(1)}px;top:${at.y.toFixed(1)}px"><i class="os-fx-ic" aria-hidden="true"></i><b>${esc(tr(f.label || (f.k === 'task' ? 'Task done' : 'Saved')))}</b></span>`));
+      }
       const html = out.join('');
       if (layer.__html !== html) { layer.innerHTML = html; layer.__html = html; }
       if (focusOn && focusOn.until > Date.now()) layer.dataset.focus = '1'; else delete layer.dataset.focus;
@@ -419,6 +473,7 @@
         if (A2.r.left < B2.r.right && A2.r.right > B2.r.left && at < bb && ab > bt) A2.dy -= ab - bt + 2;
       }
       for (const t of tags) t.e.style.marginTop = t.dy ? `${t.dy}px` : '';
+      placeCard();   // p15: the bubble follows its character
     }
     function paintSr() {
       const sr = root.querySelector('.os-sr'); if (!sr) return;
@@ -449,7 +504,7 @@
           ch.t += dt;
           if (!ch.path.length) { if (ch.target && ch.target.dir != null && !ch.target.leave) ch.dir = ch.target.dir; continue; }
           moving = true;
-          if (stepAlong(ch, dt, SPEED) && !ch.path.length && ch.target && ch.target.leave) ch.visible = false;
+          if (stepAlong(ch, dt, SPEED) && !ch.path.length) { if (ch.target && ch.target.leave) ch.visible = false; if (ch.target && ch.target.manual) arrived(ch); }
         }
         for (const p of pets) {   // pets wander: walk somewhere near, rest 3-15 s, walk again
           p.t += dt; if (p.heart > 0) p.heart -= dt;
@@ -499,8 +554,22 @@
       drag = { sx: e.clientX, sy: e.clientY, ox: view.ox, oy: view.oy, moved: false };
       cv.setPointerCapture(e.pointerId);
     });
+    // p15: who is under the pointer (characters and pets), for the halo
+    function hoverAt(p) {
+      let best = null;
+      for (const ch of chars.values()) if (ch.visible && Math.abs(p.fx - (ch.x + 0.5)) < 0.5 && p.fy > ch.y - 1.5 && p.fy < ch.y + 0.9) best = ch.d.id;
+      if (best) return best;
+      const pet = pets.find(q => Math.abs(p.fx - (q.x + 0.5)) < 0.5 && p.fy > q.y - 0.5 && p.fy < q.y + 0.9);
+      return pet ? 'pet:' + pet.name : null;
+    }
+    function setHover(id) { if (hoverId === id) return; hoverId = id; cv.style.cursor = id ? 'pointer' : ''; root.dataset.hover = id || ''; if (reduce()) draw(); else kick(); }
+    cv.addEventListener('pointerleave', () => setHover(null));
+    layer.addEventListener('focusin', e => { const t = e.target.closest && e.target.closest('[data-os-who]'); setHover(t ? t.dataset.osWho : null); });
+    layer.addEventListener('focusout', () => setHover(null));
+    layer.addEventListener('pointerover', e => { const t = e.target.closest && e.target.closest('[data-os-who]'); if (t) setHover(t.dataset.osWho); });
     cv.addEventListener('pointermove', e => {
       if (editing) return editMove(toTile(e), e);
+      if (!drag && F && layout && e.pointerType !== 'touch') setHover(hoverAt(toTile(e)));
       if (!drag) return;
       const dx = e.clientX - drag.sx, dy = e.clientY - drag.sy;
       if (Math.abs(dx) + Math.abs(dy) > 4) drag.moved = true;
@@ -510,14 +579,99 @@
       if (editing) return editUp();
       const was = drag; drag = null;
       if (was && was.moved) return;
-      const id = hit(toTile(e)); if (id) openCard(id); else closeCard();
+      const p = toTile(e), id = hit(p);
+      if (id && !(data && id === data.me && !onChar(p, id))) return openCard(id);   // a person, an AI helper, Flint or someone else's desk: their card
+      closeCard();
+      if (walkTo(p.x, p.y)) cv.focus({ preventScroll: true });   // p15: anywhere else: walk there
     });
+    const onChar = (p, id) => { const ch = chars.get(id); return !!(ch && ch.visible && Math.abs(p.fx - (ch.x + 0.5)) < 0.5 && p.fy > ch.y - 1.5 && p.fy < ch.y + 0.9); };
     cv.addEventListener('wheel', e => { if (!e.ctrlKey && !e.metaKey) return; e.preventDefault(); zoom(e.deltaY < 0 ? 1 : -1); }, { passive: false });
     layer.addEventListener('click', e => {
       const ph = e.target.closest('[data-os-ph]');
-      if (ph) { const AO = window.TribeAgentsOffice; if (ph.dataset.osPh === 'invite') { if (AO && AO.friend) AO.friend(); else if (window.TribeInvite && window.TribeInvite.open) window.TribeInvite.open(); } else if (AO && AO.pick) AO.pick('other'); return; }
+      if (ph) { deskAct(ph.dataset.osPh); return; }
       const t = e.target.closest('[data-os-who]'); if (t) openCard(t.dataset.osWho, { ask: !!e.target.closest('[data-os-hand]') });
     });
+    function deskAct(k) {
+      const AO = window.TribeAgentsOffice;
+      root.dataset.deskOpened = k;
+      if (k === 'invite') { if (AO && AO.friend) AO.friend(); else if (window.TribeInvite && window.TribeInvite.open) window.TribeInvite.open(); }
+      else if (AO && AO.pick) AO.pick('other');
+    }
+
+    // ---------- p15: walking yourself ----------
+    const meCh = () => (data && data.me ? chars.get(data.me) : null);
+    // where a click on (x, y) means to go: a seat (sit), free floor, or the free floor in front of what was clicked
+    function spotFor(x, y) {
+      if (!geo || !inside(x, y)) return null;
+      const seat = geo.seats.find(st => st.x === x && st.y === y) || geo.seats.find(st => st.pc && covers(st.pc, x, y));
+      if (seat) return { x: seat.x, y: seat.y, dir: seat.dir, sit: true, desk: seat.desk, meet: seat.sofa, seat };
+      if (walk(x, y)) return { x, y };
+      const it = layout.items.find(i => covers(i, x, y)); if (!it) return null;
+      const near = spotsNear(i => i === it).sort((a, b) => Math.abs(a.x - x) + Math.abs(a.y - y) - (Math.abs(b.x - x) + Math.abs(b.y - y)))[0];
+      return near ? { x: near.x, y: near.y, dir: near.dir } : null;
+    }
+    function walkTo(x, y) {
+      if (editing || !geo || !data || !data.me) return false;
+      const ch = meCh(); if (!ch || !ch.visible || (ch.d && ch.d.state === 'off')) return false;
+      const own = deskFor().get(data.me), sp = spotFor(x, y); if (!sp) return false;
+      if (own && sp.seat === own) ctl = null;   // your own desk: back to it (sit and work)
+      else ctl = { t: { ...sp, manual: true }, spot: ch.d.spot || '' };
+      if (!ctl) { sync(); if (reduce()) draw(); else kick(); return true; }
+      ctl.done = false; sync(); if (reduce()) draw(); else kick();
+      return true;
+    }
+    function stepKey(k) {
+      const ch = meCh(); if (!ch || !geo) return false;
+      const end = ch.path.length ? ch.path[ch.path.length - 1] : { x: Math.round(ch.x), y: Math.round(ch.y) };
+      const nx = end.x + STEP[k][0], ny = end.y + STEP[k][1];
+      const seat = geo.seats.find(st => st.x === nx && st.y === ny);
+      if (!walk(nx, ny) && !seat) { ch.dir = k; if (reduce()) draw(); else kick(); return false; }
+      if (ch.path.length > 1) return false;   // one step at a time while a key is held
+      ctl = { t: seat ? { x: nx, y: ny, dir: seat.dir, sit: true, desk: seat.desk, meet: seat.sofa, manual: true } : { x: nx, y: ny, dir: k, manual: true }, spot: ch.d.spot || '' };
+      sync(); if (reduce()) draw(); else kick();
+      return true;
+    }
+    // you got where you were going: the two invitation desks answer when you walk up to them
+    function arrived(ch) {
+      if (!ctl || ctl.done || dead) return; ctl.done = true;
+      const x = Math.round(ch.x), y = Math.round(ch.y);
+      const sp = spares(deskFor()).find(q => Math.abs(q.seat.x - x) + Math.abs(q.seat.y - y) <= 1);
+      if (sp) deskAct(sp.k);
+    }
+    cv.tabIndex = 0;
+    cv.setAttribute('aria-label', tr('Your office. Click a spot to walk there, or use the arrow keys.'));
+    const KEYS = { ArrowDown: 0, ArrowUp: 1, ArrowRight: 2, ArrowLeft: 3, s: 0, w: 1, d: 2, a: 3, S: 0, W: 1, D: 2, A: 3 };
+    cv.addEventListener('keydown', e => {
+      if (editing || e.ctrlKey || e.metaKey || e.altKey || !(e.key in KEYS)) return;
+      e.preventDefault(); stepKey(KEYS[e.key]);
+    });
+
+    // ---------- p15: what happens on this computer, on the floor (officeops.js) ----------
+    const redraw = () => { if (dead) return; drawn = 0; if (reduce()) draw(); else kick(); };
+    function onOp(op) {
+      if (dead || !op) return;
+      const now = Date.now();
+      if (op.kind === 'save' || op.kind === 'task') {
+        fx.push({ k: op.kind, label: op.label || '', until: now + 2200, n: ++fxN });
+        while (fx.length > 4) fx.shift();
+        redraw(); setTimeout(redraw, 2300); return;
+      }
+      if (op.kind === 'flint') {
+        if (op.phase === 'end') { if (flintGo && flintGo.to === 'desk') flintGo.until = now + 2500; setTimeout(() => { if (!dead) { sync(); redraw(); } }, 2600); }
+        else { flintGo = { to: 'desk', until: now + 30000 }; if (op.label) setTimeout(() => say('flint', op.label), 50); }
+        sync(); redraw(); return;
+      }
+      if (op.kind === 'send' || op.kind === 'download') {
+        const end = op.phase === 'end' || op.kind === 'send';
+        flintGo = { to: 'shelf', until: now + (end ? 6000 : 30000) };
+        note = { text: op.kind === 'send' ? tr('Backed up · just now') : end ? tr('Downloaded · just now') : (op.label || tr('Downloading')), until: now + (end ? 6000 : 30000) };
+        if (op.label && !end) setTimeout(() => say('flint', op.label), 50);
+        sync(); redraw(); setTimeout(() => { if (!dead) { sync(); redraw(); } }, end ? 6100 : 30100);
+      }
+    }
+    const offOps = window.TribeOfficeOps && window.TribeOfficeOps.on ? window.TribeOfficeOps.on(onOp) : null;
+    let replayed = false;
+
     function zoom(k) { view.z = Math.max(o.fill && cam ? 1 - cam.s : 0, Math.min(6, view.z + k)); if (!view.z && !o.fill) { view.ox = 0; view.oy = 0; } draw(); }
     function refit() { view.z = 0; view.ox = 0; view.oy = 0; cam = null; draw(); }
 
@@ -527,15 +681,21 @@
     const narrow = () => matchMedia('(max-width: 820px)').matches;
     function openCard(id, how) {
       const d = everyone().find(x => x.id === id); if (!d || !O()) return;
-      if (narrow() && O().openCard) { O().openCard(id); return; }   // phones: the same card as a sheet (40px targets)
+      if (narrow() && O().openCard && !fitsBubble()) { O().openCard(id); return; }   // phones: the bubble when the floor has room, else the same card as a sheet (40px targets)
       const fa = card.contains(document.activeElement) ? document.activeElement : null;   // a refresh keeps your place in the card
       const keepSel = fa && fa.dataset ? (fa.dataset.osAp ? `[data-os-ap="${fa.dataset.osAp}"][data-id="${fa.dataset.id}"]` : fa.dataset.osDo ? `[data-os-do="${fa.dataset.osDo}"]` : fa.matches('input') ? (fa.classList.contains('os-note') ? '.os-note' : '[data-os-give] input') : '') : '';
       const keepVal = fa && fa.matches && fa.matches('input') ? fa.value : null;
+      if (cardFor !== id && !card.contains(document.activeElement)) cardBack = document.activeElement && document.activeElement !== document.body ? document.activeElement : cv;
       cardFor = id; card.hidden = false; lookEl.hidden = true;
-      card.innerHTML = `<header><canvas class="os-av" width="16" height="16" data-role="${esc(d.kind)}" aria-hidden="true"></canvas><div><b>${esc(d.name)}</b><span>${esc(O().kindText(d))} · ${esc(O().statusOf(d))}</span></div><button class="btn sm icon" data-os-close aria-label="${esc(tr('Close'))}">×</button></header>${O().cardBody(d)}`;
+      card.classList.add('os-flyout'); card.setAttribute('role', 'dialog'); card.setAttribute('aria-label', d.name);
+      card.style.setProperty('--os-c', colorOf(d));
+      card.innerHTML = `<header><canvas class="os-av" width="16" height="16" data-role="${esc(d.kind)}" aria-hidden="true"></canvas><div><b>${esc(d.name)}</b><span class="os-meta"><i class="os-role">${esc(O().kindText(d))}</i><span class="os-status">${esc(O().statusOf(d))}</span></span></div><button class="btn sm icon" data-os-close aria-label="${esc(tr('Close'))}">×</button></header>${O().cardBody(d)}`;
+      placeCard();
+      if (!fa && !(how && how.ask) && how !== 'refresh') { const f = card.querySelector('.os-acts .btn.primary, .os-acts button, [data-os-do], button:not([data-os-close])'); if (f) f.focus({ preventScroll: true }); }
       card.dataset.who = id;
       face(card.querySelector('.os-av'), d);
       if (keepSel) { const n = card.querySelector(keepSel); if (n) { if (keepVal != null) n.value = keepVal; n.focus({ preventScroll: true }); } }
+      else if (fa) { const n = card.querySelector('button:not([data-os-close])') || card.querySelector('[data-os-close]'); if (n) n.focus({ preventScroll: true }); }   // p15: a refresh never drops focus to the page
       if (how && how.ask) { const ap = card.querySelector('[data-os-ap="approve"]') || card.querySelector('.os-ask'); if (ap && ap.focus) ap.focus({ preventScroll: true }); }   // the raised hand: straight to the OK
     }
     // The card's avatar: the character's face (the top 16x16 of its front frame), or Flint.
@@ -545,13 +705,39 @@
       if (d.kind === 'flint') { x.drawImage(A.flint(0), 2, 1); return; }
       const sh = A.sheet(lookOf(d), () => face(c, d)); if (sh) x.drawImage(sh.c, 16, 2, 16, 16, 0, 0, 16, 16);
     }
-    function closeCard() { card.hidden = true; cardFor = null; }
+    function closeCard() {
+      const had = cardFor; card.hidden = true; cardFor = null;
+      if (had) { if (reduce()) draw(); else kick(); const b = cardBack; cardBack = null; if (b && b.isConnected && b.focus && card.contains(document.activeElement) === false && (document.activeElement === document.body || !document.activeElement || root.contains(document.activeElement))) b.focus({ preventScroll: true }); }
+    }
+    // p15: the card is a speech bubble next to the character: above the head, else below the feet, else beside them;
+    // inside the floor; its tail points at the character, and it follows them while they walk.
+    function placeCard() {
+      if (!cardFor || card.hidden || !F) return;
+      const ch = chars.get(cardFor); if (!ch || !ch.visible) return;
+      const h = headOf(ch), sw = stage.clientWidth, shh = stage.clientHeight, w = card.offsetWidth, ht = card.offsetHeight;
+      const feet = (F.oy + (ch.y * T + 8 + 6) * F.scale) / F.dpr;
+      let side = 'above', top = h.y - 16 - ht;
+      if (top < 6) { side = 'below'; top = feet + 14; }
+      if (side === 'below' && top + ht > shh - 6) { top = Math.max(6, Math.min(shh - ht - 6, h.y - ht / 2)); side = h.x > sw / 2 ? 'left' : 'right'; }
+      let left = side === 'left' ? h.x - 22 - w : side === 'right' ? h.x + 22 : h.x - w / 2;
+      left = Math.max(6, Math.min(sw - w - 6, left));
+      card.style.left = left.toFixed(1) + 'px'; card.style.top = top.toFixed(1) + 'px'; card.style.right = 'auto';
+      card.dataset.side = side;
+      const tail = side === 'above' || side === 'below' ? Math.max(16, Math.min(w - 16, h.x - left)) : Math.max(16, Math.min(ht - 16, h.y + 10 - top));
+      card.style.setProperty('--tail', tail.toFixed(1) + 'px');
+      card.dataset.fits = String(top >= 0 && top + ht <= shh + 1 && left >= 0 && left + w <= sw + 1);
+    }
+    // phones: a bubble only when the floor is big enough to hold one beside the character
+    const fitsBubble = () => stage.clientWidth >= 360 && stage.clientHeight >= 460;
     card.addEventListener('click', e => {
       if (e.target.closest('[data-os-close]')) return closeCard();
       const d = everyone().find(x => x.id === card.dataset.who); if (!d || !O()) return;
       O().cardClick(e, card, d);
     });
     card.addEventListener('submit', e => { const d = everyone().find(x => x.id === card.dataset.who); if (O()) O().cardSubmit(e, card, d); });
+    card.addEventListener('keydown', e => { if (e.key === 'Escape' && cardFor) { e.stopPropagation(); e.preventDefault(); closeCard(); } });   // p15: Esc closes the bubble, focus goes back
+    const escDoc = e => { if (e.key !== 'Escape' || !cardFor || card.hidden || dead) return; const a = document.activeElement; if (a && a !== document.body && !root.contains(a)) return; e.preventDefault(); closeCard(); };
+    document.addEventListener('keydown', escDoc);
 
     // ---------- Your look: the character creator (officelooks.js, feat/office-looks) ----------
     function openLook() {
@@ -707,17 +893,25 @@
         if (!o.fill) stage.style.aspectRatio = `${layout.w * T} / ${layout.h * T}`;
       }
       sync();
+      if (!replayed && window.TribeOfficeOps && window.TribeOfficeOps.recent) { replayed = true; window.TribeOfficeOps.recent(12000).forEach(onOp); }
       if (o.fill && cam && F && !view.z && [...chars.values()].some(c => { if (!c.visible) return false; const p = c.target || c, sx = F.ox + (p.x * T + 8) * F.scale, sy = F.oy + (p.y * T + 8) * F.scale; return sx < 0 || sy < 24 * F.dpr || sx > cv.width || sy > cv.height; })) cam = null;   // someone is out of view: look again
-      if (cardFor && !card.hidden) { const keep = cardFor; if (everyone().some(x => x.id === keep)) openCard(keep); else closeCard(); }
+      if (cardFor && !card.hidden) { const keep = cardFor; if (everyone().some(x => x.id === keep)) openCard(keep, 'refresh'); else closeCard(); }
       if (reduce()) draw(); else kick();
     }
     A.ready().then(() => { artOk = true; if (!dead && data) update(data); cacheArt(); setTimeout(cacheArt, 4000); }).catch(() => { stage.dataset.noart = '1'; });
     const inst = {
       update,
       say,
+      // p15: walking yourself and the floor's local operations (tests and keyboard helpers)
+      walkTo, step: stepKey, op: onOp,
+      me: () => { const c = meCh(); return c ? { x: c.x, y: c.y, moving: !!c.path.length, pose: poseOf(c), manual: !!ctl, desk: !!(c.target && c.target.desk), meet: !!(c.target && c.target.meet) } : null; },
+      spares: () => spares(deskFor()).map(q => ({ k: q.k, x: q.seat.x, y: q.seat.y })),
+      fx: () => fx.filter(f => f.until > Date.now()).map(f => ({ k: f.k, label: f.label })),
+      flint: () => { const c = chars.get('flint'); return c ? { x: c.x, y: c.y, errand: (c.target && c.target.errand) || null, moving: !!c.path.length } : null; },
+      walkable: (x, y) => walk(x, y),
       focus,
       focusing: () => !!(focusOn && focusOn.until > Date.now()),
-      destroy() { dead = true; if (raf) cancelAnimationFrame(raf); ro.disconnect(); if (io) io.disconnect(); document.removeEventListener('visibilitychange', onVis); },
+      destroy() { dead = true; if (offOps) offOps(); document.removeEventListener('keydown', escDoc); if (raf) cancelAnimationFrame(raf); ro.disconnect(); if (io) io.disconnect(); document.removeEventListener('visibilitychange', onVis); },
       chars: () => [...chars.values()].map(c => ({ id: c.d.id, x: c.x, y: c.y, pose: poseOf(c), dir: c.dir, visible: c.visible, moving: !!c.path.length, bubble: c.d.bubble || null, spot: c.d.spot || null, meet: !!(c.target && c.target.meet), desk: !!(c.target && c.target.desk) })),
       desks: () => { const m = deskFor(), o = {}; for (const [id, st] of m) o[id] = { x: st.x, y: st.y }; return o; },
       running: () => !!raf,

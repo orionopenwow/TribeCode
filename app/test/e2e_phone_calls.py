@@ -92,8 +92,9 @@ def main():
         # a huddle on a phone-only tribe says what would help
         pg.evaluate("TribeHuddle.join()")
         pg.wait_for_function("TribeHuddle.inCall()", timeout=8000)
-        wait_text(pg, "#nx-nudge", "This needs the tribe online", timeout=8000)   # feat/real-tribe: why + the one button
-        assert "Calls between people" in pg.inner_text("#nx-nudge") and pg.inner_text("#nx-nudge [data-sc-online]") == "Put this tribe online"
+        pg.wait_for_function("!!document.querySelector('#huddle-box .tlv-share [data-tlv-share]')", timeout=8000)   # p15: said inline in the call bar, never a pop-up
+        assert "just you here" in pg.evaluate("document.querySelector('#huddle-box .tlv-share').innerText").lower()
+        pg.wait_for_timeout(1000); assert not pg.query_selector("#nx-nudge, #od-needs")
         pg.evaluate("TribeHuddle.leave()")
 
         # the relay sheet (a call that fails without TURN)

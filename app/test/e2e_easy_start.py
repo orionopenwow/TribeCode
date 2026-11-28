@@ -141,14 +141,15 @@ def website(p):
     pg.evaluate("TribeMotionStudio.close()"); time.sleep(0.4)
     pg.evaluate(f"TribeLaunchKit.open('{s2['pid']}')"); time.sleep(1.5); no_bad(pg, "the Launch kit"); pg.evaluate("TribeLaunchKit.close()")
 
-    # 7. what needs the tribe online says so, with the one button
+    # 7. what needs another person says so inline, with the one button "Share this tribe" (p15: never a pop-up)
     pg.evaluate("TribeApp.show('home')"); time.sleep(0.5)
     pg.evaluate("TribeInvite.open({ who: 'claude' })"); pg.wait_for_selector("#ia-online", timeout=10000)
     t = pg.inner_text("#invite-body")
-    assert "once this tribe is online" in t and "Couldn't open" not in t and "Put this tribe online" in t, t[:300]
+    assert "once you share this tribe" in t and "Couldn't open" not in t and "Share this tribe" in t, t[:300]
     pg.evaluate("TribeInvite.close()")
     pg.evaluate("TribeInvite.open({ who: 'friend' })"); pg.wait_for_selector("#io-where", timeout=10000)
-    assert "Put this tribe online" in pg.inner_text("#invite-body")
+    assert "Share this tribe" in pg.inner_text("#invite-body")
+    assert not pg.query_selector("#od-needs, #nx-nudge"), "no floating pop-up"
     pg.evaluate("TribeInvite.close()")
     b.close()
 
