@@ -40,6 +40,7 @@ jobs:
         run: |
           git config --global user.name "TribeCode CI"; git config --global user.email "ci@tribecode.org"
           node app/test/bundle_test.js
+          node app/test/sidecar_boot_test.js
           node app/test/ot_test.js
           python3 app/test/security_test.py
           python3 app/test/security2_test.py
