@@ -627,12 +627,12 @@
     const t = String(raw || ''), P = (kind, what, tryThis) => ({ kind, what, tryThis, details: t });
     if (/isn't this app's server|Another TribeCode/i.test(t)) return P('other', 'Another copy of TribeCode is already running on this computer.', 'Close the other TribeCode window, then press Try again.');
     if (/could not sign in/i.test(t)) return P('signin', 'TribeCode started on this computer, but this window could not sign in to it.', 'Close TribeCode completely, open it again, then press Try again.');
-    if (/could not be launched|could not start the tribe server|os error (2|5|193|225|1260)\b|Access is denied|virus|printed nothing/i.test(t)) return P('blocked', 'Your computer stopped the part of TribeCode that keeps your tribe on this computer.', 'This is usually antivirus. Allow TribeCode in it (the file is called tribecode-server), then press Try again. If that doesn’t help, install TribeCode again.');
+    if (/could not be launched|could not start the tribe server|os error (2|5|193|225|1260)\b|Access is denied|virus|printed nothing/i.test(t)) return P('blocked', 'Your computer blocked TribeCode’s background service.', 'This is usually antivirus. Allow TribeCode in it (the file is called tribecode-server), then press Try again. If that doesn’t help, install TribeCode again.');
     if (/already in use|EADDRINUSE|no free (port|spot)/i.test(t)) return P('busy', 'Other programs on this computer are using the spots TribeCode needs.', 'Restart your computer, then press Try again.');
     if (/tribe folder|EPERM|EACCES|EROFS|ENOSPC|ENOTDIR/i.test(t)) return P('folder', 'TribeCode could not save into its folder on this computer.', /ENOSPC/.test(t) ? 'The disk is full. Free some space, then press Try again.' : 'Pick another folder in Settings › Storage, then press Try again.');
     if (/took too long/i.test(t)) return P('slow', 'TribeCode is taking longer than usual to start on this computer.', 'The first start can be slow while your computer checks the app. Press Try again; it keeps waiting where it left off.');
     if (/did not load/i.test(t)) return P('load', 'The app did not finish loading.', 'Close TribeCode and open it again.');
-    return P('crash', 'The part of TribeCode that keeps your tribe on this computer stopped right after starting.', 'Press Try again. If it keeps happening, copy the details below and send them to us.');
+    return P('crash', 'TribeCode couldn’t start its background service on this computer.', 'Press Try again. If it keeps happening, copy the details below and send them to us.');
   }
   // Stop this computer's tribe server (and any older copy left on the port).
   async function stopHost() {

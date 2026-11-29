@@ -32,7 +32,7 @@ def open_as(browser, name, token):
     page.add_init_script("""navigator.mediaDevices.getDisplayMedia = async () => { const c = document.createElement('canvas'); c.width = 320; c.height = 180;
       const g = c.getContext('2d'); setInterval(() => { g.fillStyle = '#' + Math.floor(Math.random() * 1e6).toString(16).padStart(6, '0'); g.fillRect(0, 0, 320, 180); }, 100);
       return c.captureStream(10); };""")
-    page.goto(BASE)
+    page.goto(BASE + "/?skipIntro=1")
     wait_text(page, "#sync-status", "connected")
     return page
 
@@ -51,7 +51,7 @@ def main():
             b = p.chromium.launch(executable_path="/usr/bin/google-chrome",
                                   args=["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream", "--autoplay-policy=no-user-gesture-required"])
             host, maya = open_as(b, "Orion", host_tok), open_as(b, "Maya", maya_tok)
-            host.evaluate("TribeApp.show('chat')"); host.click(".cb-btn[data-cb='huddle']")   # the huddle starts from the chat header
+            host.evaluate("TribeApp.show('chat')"); host.click(".cb-btn[data-cb='huddle']"); host.click(".tf-menu [data-i='0']")   # the huddle starts from the chat header: Start now
             maya.wait_for_selector("#nest-huddle.live #huddle-live:not(.hidden)")
             wait_text(maya, "#chat-list", "started a huddle")
             maya.click("#nest-huddle-row")
@@ -65,10 +65,9 @@ def main():
             # fake mic produces a beep, so someone shows as speaking
             host.wait_for_function("document.querySelectorAll('#huddle-box .hface').length === 2", timeout=5000)
             host.wait_for_function("document.querySelector('#huddle-box .hface.speaking')", timeout=10000)
-            wait_text(host, "#room-list", "🎙️")
             # mute propagates
             maya.click("#h-mute")
-            host.wait_for_function("document.querySelector('#huddle-box .hface .mute')", timeout=5000)
+            host.wait_for_function("!!document.querySelector('#huddle-box .hface i.hb [data-i=mic-off]')", timeout=5000)
             # screen share reaches the other side as live video (renegotiation mid-call)
             host.click("#h-share")
             maya.wait_for_selector(".screen-win video", timeout=15000)

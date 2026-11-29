@@ -354,20 +354,28 @@
 
   function renderBar() {
     const box = $('#huddle-box'); if (!box) return;
-    const n = roster.length;
+    const n = roster.length, I = (k, sz = 16) => (window.TribeIcons ? window.TribeIcons.svg(k, sz) : '');
+    const T = (k) => (window.TribeI18n ? window.TribeI18n.t(k, k) : k);
     const faces = roster.map(m => {
       const speaking = (levels.get(m.id) || 0) > 0.04 && !m.muted;
-      return `<div class="hface ${speaking ? 'speaking' : ''}" title="${esc(nameOf(m.id))}${m.muted ? ' (muted)' : ''}${m.sharing ? ' · sharing screen' : ''}${m.hand ? ' · hand raised' : ''}" style="background:${esc(colorOf(m.id))}">${esc(initials(nameOf(m.id)))}${m.muted ? '<i class="mute">🔇</i>' : ''}${m.sharing ? '<i class="shr">🖥</i>' : ''}${m.hand ? '<i class="hand">✋</i>' : ''}</div>`;
+      const badge = m.hand ? 'hand' : m.sharing ? 'monitor' : m.muted ? 'mic-off' : '';
+      return `<div class="hface ${speaking ? 'speaking' : ''}" title="${esc(nameOf(m.id))}${m.muted ? ' (muted)' : ''}${m.sharing ? ' · sharing screen' : ''}${m.hand ? ' · hand raised' : ''}" style="background:${esc(colorOf(m.id))}">${esc(initials(nameOf(m.id)))}${badge ? `<i class="hb">${I(badge, 9)}</i>` : ''}</div>`;
     }).join('');
-    box.innerHTML = inCall ? `
-        <div class="hrow">${faces}</div>
-        <div class="hctl">
-          <button class="hbtn ${muted || deaf ? 'on' : ''}" id="h-mute" title="${ptt ? 'Push to talk: hold Space' : 'Mute (Ctrl Shift M)'}" aria-pressed="${muted || deaf}">${muted || deaf ? '🔇' : '🎙️'}</button>
-          <button class="hbtn ${cam ? 'on' : ''}" id="h-cam" title="Camera (Ctrl Shift E)" aria-pressed="${!!cam}">📷</button>
-          <button class="hbtn ${screen ? 'on' : ''}" id="h-share" title="Share your screen" aria-pressed="${!!screen}">🖥</button>
-          <button class="hbtn" id="h-stage" title="Open the call (Ctrl Shift U)">⤢</button>
-          <button class="hbtn leave" id="h-leave" title="Leave the call">Leave</button>
-        </div>${!roster.some(m => m.id !== meId()) && window.TribeLadder ? window.TribeLadder.shareLine(window.TribeI18n ? window.TribeI18n.t('It’s just you here for now. Share this tribe and friends can join the call.', 'It’s just you here for now. Share this tribe and friends can join the call.') : 'It’s just you here for now. Share this tribe and friends can join the call.', 'huddle') : ''}`
+    // In a call: one quiet card. Who is in it, four icon controls and Leave on one line, and when you're alone a single
+    // line with Share inline (never a box of its own).
+    const alone = !roster.some(m => m.id !== meId());
+    const off = muted || deaf;
+    box.innerHTML = inCall ? `<div class="hc">
+        <div class="hc-top"><span class="hrow">${faces}</span><span class="hc-t">${esc(alone ? T('Just you') : `${n} ${T('in the call')}`)}</span></div>
+        <div class="hctl" role="toolbar" aria-label="${esc(T('Call controls'))}">
+          <button class="hbtn ${off ? 'off' : ''}" id="h-mute" title="${ptt ? 'Push to talk: hold Space' : off ? 'Unmute (Ctrl Shift M)' : 'Mute (Ctrl Shift M)'}" aria-label="${off ? 'Unmute' : 'Mute'}" aria-pressed="${off}">${I(off ? 'mic-off' : 'mic')}</button>
+          <button class="hbtn ${cam ? 'on' : ''}" id="h-cam" title="Camera (Ctrl Shift E)" aria-label="Camera" aria-pressed="${!!cam}">${I('video')}</button>
+          <button class="hbtn ${screen ? 'on' : ''}" id="h-share" title="Share your screen" aria-label="Share your screen" aria-pressed="${!!screen}">${I('monitor')}</button>
+          <button class="hbtn" id="h-stage" title="Open the call (Ctrl Shift U)" aria-label="Open the call">${I('expand')}</button>
+          <button class="hbtn leave" id="h-leave" title="Leave the call" aria-label="Leave the call">${I('hangup')}</button>
+        </div>
+        ${alone ? `<p class="hc-alone tlv-share" data-tlv-line="huddle"><span class="tlv-share-t">${esc(T('Friends join once you share.'))}</span><button type="button" class="hc-link" data-tlv-share="huddle">${esc(T('Share this tribe'))}</button></p>` : ''}
+      </div>`
       : `<button class="item" id="h-join"><svg class="i" style="width:16px;height:16px;color:var(--accent-2)"><use href="#i-mic"/></svg>${n ? 'Join huddle' : 'Start a huddle'}<span class="n">${n ? n + ' in' : ''}</span></button>${n ? `<div class="hrow small">${faces}</div>` : ''}`;
     const q = s => box.querySelector(s);
     if (q('#h-join')) q('#h-join').onclick = () => join();

@@ -108,6 +108,8 @@ module.exports = function team({ P, base, perms, tribe, saveTribe, getMembers, s
     if (P.scoped(me) && me.projects.filter(x => P.get(x)).length <= 1) return 'This is your only project. Leave the tribe instead.';
     return '';
   }
+  // Who may delete a project: the tribe's host or an admin, or the person who made it (its own host seat).
+  function canDeleteProject(me, p) { return !!p && me.role !== 'agent' && (perms.can(me, 'project.delete', p.id) || (p.members || {})[me.id] === 'host'); }
   function whyNotLeaveTribe(me) {
     if (perms.top(me)) return 'You own this tribe. Hand ownership to someone first.';
     if (me.role === 'host') return 'This tribe runs on your computer, so you stay in it.';
@@ -115,7 +117,7 @@ module.exports = function team({ P, base, perms, tribe, saveTribe, getMembers, s
   }
   function meView(me) {
     return { tribe: tribe.name, owner: perms.top(me), lead: lead(me), role: roleOf(me), leaveTribe: whyNotLeaveTribe(me),
-      projects: P.visibleTo(me).map(p => ({ id: p.id, name: p.name, leave: whyNotLeaveProject(me, p.id) })) };
+      projects: P.visibleTo(me).map(p => ({ id: p.id, name: p.name, leave: whyNotLeaveProject(me, p.id), del: canDeleteProject(me, p) })) };
   }
 
   // ---------- removing people from the tribe (and leaving it) ----------

@@ -220,7 +220,7 @@ def desktop(p, tmp):
         pg.evaluate("document.querySelector('#sc-online').click()")
         until(pg, "!!document.querySelector('#su-fail #su-retry')", 60, "the failure screen")
         t = pg.evaluate("document.querySelector('#su-computer').innerText")
-        assert "It’s still on this device, and it still works." in t and "Nothing was lost" in t, t
+        assert "still on this device" not in t and "Nothing was lost" in t, t
         assert "Other programs on this computer are using the spots TribeCode needs." in t and "Restart your computer, then press Try again." in t, t
         assert "Details for support" in t and pg.evaluate("!!document.querySelector('#su-copy')")
         assert pg.evaluate("document.querySelector('#su-prog').hidden && getComputedStyle(document.querySelector('#su-prog')).display === 'none'"), "the spinner is gone once it failed"

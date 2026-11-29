@@ -238,7 +238,7 @@ def main():
             step("DMs: live both ways (desktop and phone), private, unread badges count up and clear, persisted across reload")
 
             # ================= 2. huddle =================
-            chat(host).click(".cb-btn[data-cb='huddle']")
+            chat(host).click(".cb-btn[data-cb='huddle']"); host.click(".tf-menu [data-i='0']")
             maya.wait_for_selector("#nest-huddle.live #huddle-live:not(.hidden)", timeout=10000)
             maya.click("#nest-huddle-row")
             jay.evaluate("TribeHuddle.join()")

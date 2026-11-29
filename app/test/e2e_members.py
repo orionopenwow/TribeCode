@@ -259,6 +259,23 @@ def main():
                 time.sleep(0.25)
             else: raise AssertionError("Di left Side Quest from the menu")
 
+            # Delete a project you own: the first one too (folded away, data kept), from the circle menu; never the last one
+            assert next(x for x in ok(api("/team/me", token=host))["projects"] if x["id"] == pa)["del"], "the host may delete"
+            assert not next(x for x in ok(api("/team/me", token=di_t))["projects"] if x["id"] == pa)["del"], "a mod may not"
+            no(api(f"/projects/{pa}", "DELETE", {"confirm": "x"}, token=di_t), "a mod can't delete")
+            pa_name = next(x for x in ok(api("/projects", token=host))["projects"] if x["id"] == pa)["name"]
+            pg.evaluate("TribeProjects.refresh()"); pg.wait_for_selector(f"#pj-rail [data-pj-open='{pa}']", state="attached", timeout=10000)
+            pg.evaluate(f"TribeShell.railMenu(document.querySelector('#pj-rail [data-pj-open=\"{pa}\"]'), '{pa}', {{ x: 80, y: 200 }})")
+            pg.wait_for_function("[...document.querySelectorAll('button, [role=menuitem]')].some(b => /Delete project/.test(b.textContent))", timeout=8000)
+            pg.evaluate("[...document.querySelectorAll('button, [role=menuitem]')].find(b => /Delete project/.test(b.textContent)).click()")
+            pg.wait_for_selector("#ps-del-go:disabled", timeout=8000); pg.fill("#ps-confirm", pa_name); pg.click("#ps-del-go")
+            for _ in range(40):
+                if pa not in [x["id"] for x in ok(api("/projects", token=host))["projects"]]: break
+                time.sleep(0.25)
+            else: raise AssertionError("the first project was deleted from the menu")
+            assert [x["id"] for x in ok(api("/projects", token=host))["projects"]] == [pb], "Side Quest is left"
+            no(api(f"/projects/{pb}", "DELETE", {"confirm": "Side Quest"}, token=host), "never the last project", code=409)
+
             # ---- phone ----
             ph = page_for(b, "Orion", host, phone=True)
             ph.evaluate("TribeMembers.open('people')"); ph.wait_for_selector("#mb-modal:not(.hidden) .mb-row", timeout=10000)

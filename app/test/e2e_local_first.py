@@ -117,7 +117,7 @@ def main():
             sp.evaluate("TribeHuddle.join()")
             sp.wait_for_function("TribeHuddle.inCall()", timeout=10000)
             sp.wait_for_function("!!document.querySelector('#huddle-box .tlv-share [data-tlv-share]')", timeout=8000)
-            assert "just you here" in sp.inner_text("#huddle-box .tlv-share").lower()
+            assert "friends join" in sp.inner_text("#huddle-box .tlv-share").lower()
             sp.evaluate("TribeCall.open()")
             sp.wait_for_selector("#call-stage .cs-alone:not(.hidden) .tlv-share [data-tlv-share]", state="visible", timeout=8000)
             assert sp.inner_text("#call-stage .cs-alone [data-tlv-share]") == "Share this tribe"

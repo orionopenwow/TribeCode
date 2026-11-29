@@ -93,7 +93,7 @@ def main():
         pg.evaluate("TribeHuddle.join()")
         pg.wait_for_function("TribeHuddle.inCall()", timeout=8000)
         pg.wait_for_function("!!document.querySelector('#huddle-box .tlv-share [data-tlv-share]')", timeout=8000)   # p15: said inline in the call bar, never a pop-up
-        assert "just you here" in pg.evaluate("document.querySelector('#huddle-box .tlv-share').innerText").lower()
+        assert "friends join" in pg.evaluate("document.querySelector('#huddle-box .tlv-share').innerText").lower()
         pg.wait_for_timeout(1000); assert not pg.query_selector("#nx-nudge, #od-needs")
         pg.evaluate("TribeHuddle.leave()")
 

@@ -118,18 +118,17 @@
     if (prog) prog.hidden = true;
     const raw = String(msg || '');
     const pr = A() && A().hostProblem && desktopApp() ? A().hostProblem(raw) : { kind: 'other', what: raw.split('\n')[0] || 'It didn’t work this time.', tryThis: 'Press Try again in a moment.', details: raw };
-    box.innerHTML = `<div class="su-err" role="alert" data-kind="${esc(pr.kind)}"><b>It’s still on this device, and it still works.</b>
-      <span id="su-what">${esc(pr.what)}</span>
+    box.innerHTML = `<div class="su-err" role="alert" data-kind="${esc(pr.kind)}"><b id="su-what">${esc(pr.what)}</b>
       <p class="su-try" id="su-try"><span class="eyebrow">What to try</span>${esc(pr.tryThis)}</p>
       ${raw.includes('\n') || desktopApp() ? `<details id="su-details"><summary>Details for support</summary><pre>${esc(raw)}</pre><button type="button" class="btn sm" id="su-copy">Copy the details</button></details>` : ''}
       <div class="ph-acts"><button class="btn" id="su-offline">Keep working here</button><button class="btn primary" id="su-retry">Try again</button></div></div>
-      <p class="ph-note">Nothing was lost. You can keep building right now; friends and AI helpers can join once it’s on this computer or online.</p>`;
+      <p class="ph-note">Nothing was lost. Your project stays on this device and keeps working.</p>`;
     box.querySelector('#su-retry').onclick = retry;
     box.querySelector('#su-offline').onclick = () => { close(); toast('Still on this device. Put it online any time from Sharing and backup on the dashboard.'); };
     const cp = box.querySelector('#su-copy'); if (cp) cp.onclick = async () => { try { await navigator.clipboard.writeText(raw); cp.textContent = 'Copied'; } catch { const pre = box.querySelector('pre'), r = document.createRange(); r.selectNodeContents(pre); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r); } };
   }
   async function computer() {
-    syncing('Moving it to this computer');
+    syncing('Putting your tribe on this computer');
     try { const r = await hostComputer({ step }); if (r && r.noApp) { close(); return getApp(); } if (r && r.alreadyTribe) { close(); toast('This computer already has a tribe. Paste an invite link from its host to move your project in.'); return PH() && PH().move(); } }
     catch (e) { failed(e && e.message || String(e), computer); }
   }
@@ -481,7 +480,7 @@
   addEventListener('load', () => { let p = null; try { p = localStorage.getItem('tribecode.setup.wherePending'); } catch {} if (p && OFF() && OFF().solo && OFF().solo()) setTimeout(() => { if (!el) where({ first: true }); }, 1200); });
 
   // feat/easy-start: another screen's attempt failed (the dashboard's Put this tribe online): the same calm screen.
-  function showFailed(msg) { syncing('Moving it to this computer'); failed(msg, computer); }
+  function showFailed(msg) { syncing('Putting your tribe on this computer'); failed(msg, computer); }
   const api = { start, where, choose, close, failed: showFailed, host: { computer: hostComputer, importTo, sendDesigns, desktopApp, phoneLike }, github: { connect, live, mirror, files, guide: { detect: detectGitHub, html: guideWays, bind: bindWays, checks: guideSheetChecks } }, state: () => ({ open: el ? el.id : null, pid: pid(), home: homeOf() }), pid };
   window.TribeLocalSetup = api;
   // Also on window.TribeSetup (setup.js owns that name for the role cards): TribeSetup.start() / .where() for other screens.

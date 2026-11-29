@@ -136,13 +136,28 @@ textarea.input { height: 220px; padding: 12px 14px; font-family: var(--mono); fo
 .hface { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; font-size: 11.5px; font-weight: 650; color: #fff; position: relative; transition: box-shadow .12s var(--ease); }
 /* speaking = a crisp, solid teal ring (no halo) */
 .hface.speaking { box-shadow: 0 0 0 2px var(--canvas), 0 0 0 4px var(--live); }
-.hface i { position: absolute; right: -4px; bottom: -4px; font-style: normal; font-size: 10px; }
-.hface i.shr { left: -4px; right: auto; }
-.hctl { display: flex; gap: 6px; padding: 4px 8px 6px; }
-.hbtn { height: 32px; min-width: 36px; padding: 0 10px; border-radius: var(--r-sm); background: var(--surface); border: 1px solid var(--edge); font-size: 14px; transition: background .15s var(--ease); }
-.hbtn:hover { background: var(--surface-2); }
-.hbtn.on { background: var(--amber-tint); border-color: transparent; }
-.hbtn.leave { margin-left: auto; background: var(--ember-tint); color: var(--ember-ink); font-size: 12.5px; font-weight: 600; border-color: transparent; }
+.hface i.hb { position: absolute; right: -3px; bottom: -3px; width: 14px; height: 14px; border-radius: 50%; display: grid; place-items: center; background: var(--surface); border: 1px solid var(--edge); color: var(--muted); font-style: normal; }
+/* the in-call card: one quiet surface, a title line with faces, a row of icon controls, Leave at the end */
+.huddle-box .hc { display: grid; gap: 8px; min-width: 0; margin: 4px 8px 6px 0; padding: 8px; border: 1px solid var(--edge); border-radius: var(--r-sm); background: var(--surface); }
+.hc-top { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.hc-t { font-size: 12.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.huddle-box .hc .hrow { display: flex; flex-wrap: nowrap; gap: 0; padding: 0; flex: none; }
+.huddle-box .hc .hface { width: 24px; height: 24px; font-size: 9.5px; margin-left: -6px; border: 2px solid var(--surface); box-sizing: content-box; }
+.huddle-box .hc .hface:first-child { margin-left: 0; }
+.huddle-box .hc .hface.speaking { box-shadow: 0 0 0 2px var(--live); }
+.huddle-box .hc .hface i.hb { width: 12px; height: 12px; right: -4px; bottom: -4px; }
+.hctl { display: flex; align-items: center; gap: 2px; padding: 0; min-width: 0; }
+.hbtn { display: inline-grid; place-items: center; flex: 1 1 0; max-width: 32px; height: 30px; min-width: 22px; padding: 0; border-radius: var(--r-sm); background: transparent; border: 1px solid transparent; color: var(--muted); font-size: 12px; transition: background var(--dur-fast, .15s) var(--ease), color var(--dur-fast, .15s) var(--ease); }
+.hbtn:hover { background: var(--surface-2); color: var(--text); }
+.hbtn:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.hbtn.on { background: var(--live-tint); color: var(--live-ink); }
+.hbtn.off { color: var(--alert); }
+.hbtn.leave { margin-left: auto; flex: 0 0 36px; max-width: none; background: var(--alert-tint, var(--ember-tint)); color: var(--alert); }
+.hbtn.leave:hover { background: var(--alert); color: var(--canvas); }
+.huddle-box .hc-alone { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; margin: 0; padding: 8px 0 0; border: 0; border-top: 1px solid var(--edge); border-radius: 0; background: none; font-size: 12.5px; color: var(--muted); }
+.huddle-box .hc-alone .tlv-share-t { flex: 0 1 auto; }
+.hc-link { padding: 0; border: 0; background: none; color: var(--accent); font: inherit; font-weight: 600; cursor: pointer; }
+.hc-link:hover { text-decoration: underline; }
 .screen-win { position: fixed; right: 330px; bottom: 30px; width: 420px; z-index: 30; background: var(--surface); border: 1px solid var(--edge-pop); border-radius: var(--r); box-shadow: none; overflow: hidden; }
 .screen-win.big { width: min(1100px, 80vw); }
 .screen-win video { display: block; width: 100%; background: #000; }
@@ -155,7 +170,6 @@ textarea.input { height: 220px; padding: 12px 14px; font-family: var(--mono); fo
 
 .cc-link { display: flex; align-items: center; gap: 8px; font-size: 12.5px; font-weight: 600; padding: 8px 12px; border-radius: var(--r-sm); border: 1px solid var(--edge); background: var(--surface-2); color: var(--text); transition: border-color .15s var(--ease); }
 .cc-link:hover { border-color: var(--accent); }
-.hbtn.leave { border-radius: var(--r-sm); }
 /* Connect Claude Code: where it runs, live status */
 .cc-tabs { display: flex; gap: 4px; padding: 3px; background: var(--canvas); border: 1px solid var(--edge); border-radius: var(--r-sm); margin-bottom: 10px; width: max-content; max-width: 100%; }
 .cc-tab { background: none; border: 0; color: var(--muted, #9AA4B2); font: inherit; font-size: 13px; padding: 6px 12px; border-radius: 6px; cursor: pointer; }

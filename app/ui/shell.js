@@ -424,9 +424,11 @@
     if (k === 'reset-order') { window.TribeReorder.reset('rail'); return; }   // feat/shell-polish (reorder.js)
     if (k === 'pin') { await togglePin(id); PJ().refresh && PJ().refresh(); return; }
     if (k === 'leave') { if (window.TribeMembers) await window.TribeMembers.leaveProject(id); return; }   // p16 members
+    if (k === 'delete') return deleteProject(id);
     if (PJ().current() !== id) await PJ().switchTo(id, k === 'chat' ? 'chat' : 'home');
     if (k === 'open') App().show('home'); else if (k === 'chat') App().show('chat'); else if (k === 'invite') App().openInvite({ who: 'friend', project: id }); else if (k === 'settings') projectSettings(); else if (k === 'versions' && window.TribeVersions) window.TribeVersions.open(); else if (k === 'customize' && window.TribeLook) window.TribeLook.open('project');
   }
+  const railP = id => (PJ().list() || []).find(x => x.id === id);
   function railMenu(b, id, pt) {
     const pinned = pins.includes(id), NG = window.TribeNotifGroups;
     if (NG) {
@@ -436,10 +438,11 @@
         ...(window.TribeVersions ? [{ label: 'History', icon: 'clock', act: () => railAct(id, 'versions') }] : []),
         { label: 'Customize', icon: 'palette', act: () => railAct(id, 'customize') },
         ...(window.TribeReorder ? [{ label: 'Reset order', icon: 'refresh', act: () => railAct(id, 'reset-order') }] : []),
-        ...(window.TribeMembers ? [{ label: 'Leave project', icon: 'external', act: () => railAct(id, 'leave') }] : []) ] });
+        ...(window.TribeMembers ? [{ label: 'Leave project', icon: 'external', act: () => railAct(id, 'leave') }] : []),
+        ...(canDelete(railP(id)) ? [{ label: 'Delete project…', icon: 'delete', danger: true, act: () => railAct(id, 'delete') }] : []) ] });
     }
     const el = pop(b, `<div class="sh-menu"><button data-rc="open">${ico('i-home', 15)}<span>Open dashboard</span></button><button data-rc="chat">${ico('i-chat', 15)}<span>Messages</span></button>
-      <button data-rc="pin">${ico('i-tick', 15)}<span>${pinned ? 'Unpin' : 'Pin to the top'}</span></button><hr><button data-rc="invite">${ico('i-users', 15)}<span>Invite to this project</span></button><button data-rc="settings">${ico('i-gear', 15)}<span>Project settings</span></button>${window.TribeVersions ? `<button data-rc="versions">${ico('i-refresh', 15)}<span>History</span></button>` : ''}${window.TribeReorder ? `<button data-rc="reset-order">${ico('i-refresh', 15)}<span>Reset order</span></button>` : ''}<button data-rc="customize">${ico('i-sparkle', 15)}<span>Customize</span></button>${window.TribeMembers ? `<hr><button data-rc="leave">${ico('i-x', 15)}<span>Leave project</span></button>` : ''}</div>`, { id: 'rail-menu', side: 'right' });
+      <button data-rc="pin">${ico('i-tick', 15)}<span>${pinned ? 'Unpin' : 'Pin to the top'}</span></button><hr><button data-rc="invite">${ico('i-users', 15)}<span>Invite to this project</span></button><button data-rc="settings">${ico('i-gear', 15)}<span>Project settings</span></button>${window.TribeVersions ? `<button data-rc="versions">${ico('i-refresh', 15)}<span>History</span></button>` : ''}${window.TribeReorder ? `<button data-rc="reset-order">${ico('i-refresh', 15)}<span>Reset order</span></button>` : ''}<button data-rc="customize">${ico('i-sparkle', 15)}<span>Customize</span></button>${window.TribeMembers ? `<hr><button data-rc="leave">${ico('i-x', 15)}<span>Leave project</span></button>` : ''}${canDelete(railP(id)) ? `<button data-rc="delete" class="danger">${ico('i-x', 15)}<span>Delete project…</span></button>` : ''}</div>`, { id: 'rail-menu', side: 'right' });
     el.querySelectorAll('[data-rc]').forEach(x => x.onclick = () => { closePop(); railAct(id, x.dataset.rc); });
     return el;
   }
@@ -686,6 +689,32 @@
   $('#panel-close').addEventListener('click', () => setPanel(true));
 
   // ---------- project settings (the switcher's Project settings, Ctrl K) ----------
+  // Who may delete: the tribe's host or an admin, or whoever made the project (server/rooms.js checks again).
+  function canDelete(p) {
+    const me = C.state().me || {}; if (!p || me.role === 'agent') return false;
+    return me.role === 'host' || me.role === 'admin' || (p.members || []).some(m => m.id === me.id && m.role === 'host');
+  }
+  // Delete a project: type its name, then it leaves everyone's list. Its chat, docs and tasks go to the tribe's trash
+  // folder; the first project (it holds the tribe's own folders) is folded away with its data kept.
+  function deleteProject(id) {
+    const p = (PJ().list() || []).find(x => x.id === id); if (!p) return toast('That project is gone already.');
+    const others = (PJ().list() || []).filter(x => x.id !== id);
+    if (!others.length) return toast('This is your only project. Make another one first, then delete this one.');
+    const body = $('#invite-body'); $('#invite-modal').classList.remove('hidden');
+    body.innerHTML = `<h2>Delete ${esc(p.name)}?</h2><p class="lead">It leaves everyone’s list. ${p.default ? 'Its chat, docs and tasks stay saved in the tribe folder.' : 'Its chat, docs and tasks move to the tribe’s trash folder (.tribe/trash), where they can be restored.'} The code folder on this computer is not touched.</p>
+      <div class="field"><label for="ps-confirm">Type <b>${esc(p.name)}</b> to confirm</label><input class="input" id="ps-confirm" autocomplete="off"></div>
+      <div class="modal-foot"><button class="btn" id="ps-keep">Keep it</button><span style="flex:1"></span><button class="btn danger" id="ps-del-go" disabled>Delete project</button></div>`;
+    const inp = $('#ps-confirm'), go2 = $('#ps-del-go'); inp.focus();
+    inp.oninput = () => { go2.disabled = inp.value !== p.name; };
+    $('#ps-keep').onclick = () => $('#invite-modal').classList.add('hidden');
+    go2.onclick = async () => { go2.disabled = true;
+      try {
+        await C.api(`/projects/${encodeURIComponent(p.id)}`, { method: 'DELETE', body: { confirm: inp.value } });
+        $('#invite-modal').classList.add('hidden'); toast(`${p.name} deleted`);
+        if (PJ().current() === p.id && PJ().switchTo) try { await PJ().switchTo(others[0].id, 'home'); } catch {}
+        await PJ().refresh(); hubOpen('home');
+      } catch (e) { toast(e.message); go2.disabled = false; } };
+  }
   function projectSettings(tries = 0) {
     const p = PJ() && PJ().cur();
     // right after connecting the project list can still be loading: wait for it instead of opening onboarding by mistake
@@ -698,7 +727,7 @@
       ${host ? `<div class="field"><label for="ps-name">Name</label><input class="input" id="ps-name" maxlength="48" value="${esc(p.name)}"></div>
       <div class="field"><label for="ps-emoji">Emoji</label><input class="input" id="ps-emoji" maxlength="4" value="${esc(p.emoji || '')}" placeholder="🎮"></div>
       <div class="field"><label>Color</label><div class="swatches" id="ps-colors">${['#F26B1D', '#38C6B1', '#6C7CFF', '#FFB86B', '#9AE66E', '#E86A92'].map(c => `<button class="swatch ${c === p.color ? 'on' : ''}" data-c="${c}" style="background:${c}" aria-label="${c}"></button>`).join('')}</div></div>` : '<p class="lead">Only the host can rename the project.</p>'}
-      ${host && !p.default ? '<div class="ps-danger"><button class="linkish danger" id="ps-delete">Delete this project…</button></div>' : ''}
+      ${canDelete(p) ? '<div class="ps-danger"><button class="linkish danger" id="ps-delete">Delete this project…</button></div>' : ''}
       <div class="modal-foot"><button class="btn" id="ps-app">App settings</button><span style="flex:1"></span><button class="btn" data-close>Close</button>${host ? '<button class="btn primary" id="ps-save">Save</button>' : ''}</div>`;
     if (window.TribePhoneApp) window.TribePhoneApp.settingsRow(body, p);   // feat/viewers: "Phone app mode (iOS / Android)" switch (app/ui/phoneapp.js)
     let color = p.color;
@@ -706,17 +735,7 @@
     body.querySelector('[data-close]').onclick = () => $('#invite-modal').classList.add('hidden');
     $('#ps-app').onclick = () => { $('#invite-modal').classList.add('hidden'); window.TribeOnboarding.open({ fromSettings: true }); };
     $('#ps-face').onclick = () => { $('#invite-modal').classList.add('hidden'); PJ().pickImage(p); };
-    const del = $('#ps-delete'); if (del) del.onclick = () => {   // type the name to confirm; its tribe data goes to the trash folder
-      body.innerHTML = `<h2>Delete ${esc(p.name)}?</h2><p class="lead">It leaves everyone's list. Its chat, docs and tasks move to the tribe's trash folder (.tribe/trash), and the code folder on this computer is not touched.</p>
-        <div class="field"><label for="ps-confirm">Type <b>${esc(p.name)}</b> to confirm</label><input class="input" id="ps-confirm" autocomplete="off"></div>
-        <div class="modal-foot"><button class="btn" id="ps-keep">Keep it</button><span style="flex:1"></span><button class="btn danger" id="ps-del-go" disabled>Delete project</button></div>`;
-      const inp = $('#ps-confirm'), go2 = $('#ps-del-go'); inp.focus();
-      inp.oninput = () => { go2.disabled = inp.value !== p.name; };
-      $('#ps-keep').onclick = projectSettings;
-      go2.onclick = async () => { go2.disabled = true;
-        try { await C.api(`/projects/${encodeURIComponent(p.id)}`, { method: 'DELETE', body: { confirm: inp.value } }); $('#invite-modal').classList.add('hidden'); toast(`${p.name} deleted`); await PJ().refresh(); hubOpen('home'); }
-        catch (e) { toast(e.message); go2.disabled = false; } };
-    };
+    const del = $('#ps-delete'); if (del) del.onclick = () => deleteProject(p.id);
     const sv = $('#ps-save'); if (sv) sv.onclick = async () => { try { await C.api(`/projects/${encodeURIComponent(p.id)}`, { method: 'PATCH', body: { name: $('#ps-name').value, emoji: $('#ps-emoji').value, color } }); $('#invite-modal').classList.add('hidden'); PJ().refresh(); toast('Saved'); } catch (e) { toast(e.message); } };
   }
 
@@ -728,5 +747,5 @@
 
   C.on('project', () => { closePreview(); recents(); });
   recents();
-  window.TribeShell = { railMenu, tabs: () => { tabsSig = ''; drawTabs(); }, pins: () => pins.slice(), setPanel, previewAgent, render, onShow, preview, closePreview, previewDoc, previewImage, previewApproval, switcher, openNew, recent, go, dests: () => DEST.map(d => ({ key: d.key, label: d.label, group: d.group || '', kind: d.kind || 'Go to', visible: !d.when || !!d.when() })), counts: () => counts, current };
+  window.TribeShell = { railMenu, deleteProject, canDelete, tabs: () => { tabsSig = ''; drawTabs(); }, pins: () => pins.slice(), setPanel, previewAgent, render, onShow, preview, closePreview, previewDoc, previewImage, previewApproval, switcher, openNew, recent, go, dests: () => DEST.map(d => ({ key: d.key, label: d.label, group: d.group || '', kind: d.kind || 'Go to', visible: !d.when || !!d.when() })), counts: () => counts, current };
 })();

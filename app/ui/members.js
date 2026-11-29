@@ -269,7 +269,13 @@
     await refresh();
     const p = me && me.projects.find(x => x.id === pid);
     if (!p) return toast('You are not in that project.');
-    if (p.leave) return toast(p.leave);
+    const SH = window.TribeShell;
+    if (p.leave) {   // blocked: say why, and when you made it (or run the tribe), offer the way out that does work
+      if (!p.del || !SH || !SH.deleteProject) return toast(p.leave);
+      const del = await confirmSheet({ title: `You can’t leave ${p.name} yet`, lines: [p.leave, 'If you’re done with it, you can delete it instead.'], button: 'Delete project…' });
+      if (del) SH.deleteProject(pid);
+      return;
+    }
     const ok = await confirmSheet({ title: `Leave ${p.name}?`, button: 'Leave project', lines: ['Your messages and work in it stay.', 'You stop seeing it, and so do your AI helpers.', 'Someone can invite you back.'] });
     if (!ok) return;
     try {

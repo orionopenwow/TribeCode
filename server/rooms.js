@@ -208,11 +208,13 @@ module.exports = function rooms({ checkFolder = null, watchFolder = null, P, W, 
       pushProjects(); return send(res, 200, { project: P.view(P.get(b)) });
     }
     if (!c && m === 'DELETE') {   // the host deletes a project: it leaves the list; its tribe data goes to .tribe/trash (the code folder is never touched)
-      if (!can(me, 'project.delete', b)) return fail(res, 403, 'only the host or an admin can delete a project');
-      if (p.id === P.defaultId()) return fail(res, 400, 'the first project stays: rename it instead');
+      if (me.role === 'agent' || !(can(me, 'project.delete', b) || p.members[me.id] === 'host')) return fail(res, 403, 'Only the person who made this project, the tribe’s host or an admin can delete it.');
       const body = await readBody(req).catch(() => ({}));
-      if (str(body.confirm, 48) !== p.name) return fail(res, 400, 'type the project name to confirm');
-      P.trash(p.id);
+      if (str(body.confirm, 48) !== p.name) return fail(res, 400, 'Type the project name to confirm.');
+      // The first project keeps the tribe's own folders, so it is folded away instead: off every list, its data kept.
+      if (!P.all().some(x => x.id !== p.id && !x.hidden)) return fail(res, 409, 'This is your only project. Make another one first, then delete this one.');
+      if (p.id === P.defaultId()) P.update(p.id, { hidden: true });
+      else P.trash(p.id);
       pushProjects(); broadcast({ type: 'project-removed', id: p.id });
       return send(res, 200, { ok: true, removed: p.id });
     }
