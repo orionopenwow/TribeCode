@@ -385,11 +385,14 @@
       p.tz ? `<span class="pf-fact" data-tz="${esc(p.tz)}">${esc(localTime(p.tz))}</span>` : '',
       m.joined ? `<span class="pf-fact">Member since ${esc(since(m.joined))}</span>` : '',
     ].filter(Boolean).join('');
+    // simplicity pass: one clear action (Message), the rest as quiet icon buttons with their name on hover and for
+    // screen readers; Activity, Mute, Schedule a call, Copy user ID stay in •••.
+    const iconBtn = (act, icon, label, extra = '') => `<button class="btn tonal pf-ib" data-pop="${act}" aria-label="${esc(label)}" title="${esc(label)}"${extra}>${ico(icon)}</button>`;
     const acts = preview || d.you ? '' : `<div class="pf-acts">
-        ${!m.agent || m.owner === meId() ? `<button class="btn tonal" data-pop="dm">${ico('i-chat')}Message</button>` : ''}
-        ${!m.agent && window.TribeCall ? `<button class="btn tonal" data-pop="call">${ico('i-phone')}Call</button>` : ''}
-        ${!m.agent ? `<button class="btn tonal" data-pop="friend" aria-pressed="${isFriend(m.id)}">${ico('i-users')}${isFriend(m.id) ? 'Friends' : 'Add friend'}</button>` : ''}
-        ${(m.agent || (d.agents || []).length) ? `<button class="btn tonal" data-pop="ask">${ico('i-sparkle')}Ask ${m.agent ? 'it' : 'their AI'}</button>` : ''}
+        ${!m.agent || m.owner === meId() ? `<button class="btn primary pf-main" data-pop="dm">${ico('i-chat')}Message</button>` : ''}
+        ${!m.agent && window.TribeCall ? iconBtn('call', 'i-phone', 'Call') : ''}
+        ${!m.agent ? iconBtn('friend', 'i-users', isFriend(m.id) ? 'Friends' : 'Add friend', ` aria-pressed="${isFriend(m.id)}"`) : ''}
+        ${(m.agent || (d.agents || []).length) ? iconBtn('ask', 'i-sparkle', `Ask ${m.agent ? 'it' : 'their AI'}`) : ''}
       </div>`;
     return `<div class="pf-banner" style="${bannerStyle(p)}"></div>
       <div class="pf-top"><span class="pf-avbox">${avatar(m, 'xl')}<i class="pf-dot" data-state="${esc(st)}" title="${esc(STATE[st] || '')}"></i></span>
@@ -408,8 +411,8 @@
       ${facts ? `<div class="pf-facts">${facts}</div>` : ''}
       ${preview ? '' : `${(d.inCommon || []).length && !d.you ? `<section class="pf-sec"><span class="eyebrow">Projects in common</span><div class="pf-chips">${d.inCommon.map(x => `<span class="pf-chip">${esc(x.name)}</span>`).join('')}</div></section>` : ''}
       ${(d.agents || []).length ? `<section class="pf-sec"><span class="eyebrow">${d.you ? 'Your agents' : 'Their agents'}</span><div class="pf-agents">${d.agents.map(a => { const am = memberOf(a.id) || a; return `<button class="pf-agent" data-pop-agent="${esc(a.id)}">${avatar({ ...am, role: 'agent' }, 'sm')}<span>${esc(a.name)}</span><i class="pf-dot sm" data-state="${esc(stateOf(am))}"></i></button>`; }).join('')}</div></section>` : ''}
-      ${d.you ? `<div class="pf-acts"><button class="btn primary" data-pop="edit">Edit profile</button><button class="btn tonal" data-pop="activity">Activity</button>${window.TribeOfficeLooks ? `<button class="btn tonal" data-pop="character">Your character</button>` : ''}</div>`
-        : `${window.TribePeople ? '<button class="linkish pf-full" data-pop="activity">View activity</button>' : ''}${window.TribeAbilities && !m.agent ? '<button class="linkish pf-full" data-pop="work">Abilities, gigs and finished work</button>' : ''}<section class="pf-sec pf-note"><label class="eyebrow" for="pf-note-in">Note <span class="pf-only">only you see this</span></label><textarea id="pf-note-in" class="pf-note-in" maxlength="256" rows="2" placeholder="Click to add a note">${esc(d.note || '')}</textarea></section>`}`}`;
+      ${d.you ? `<div class="pf-acts"><button class="btn primary pf-main" data-pop="edit">Edit profile</button></div><div class="pf-links2"><button class="linkish pf-full" data-pop="activity">My activity</button>${window.TribeOfficeLooks ? `<button class="linkish pf-full" data-pop="character">Your character</button>` : ''}</div>`
+        : `<div class="pf-links2">${window.TribePeople ? '<button class="linkish pf-full" data-pop="activity">View activity</button>' : ''}${window.TribeAbilities && !m.agent ? '<button class="linkish pf-full" data-pop="work">Abilities and work</button>' : ''}</div><section class="pf-sec pf-note"><label class="eyebrow" for="pf-note-in">Note <span class="pf-only">only you see this</span></label><textarea id="pf-note-in" class="pf-note-in" maxlength="256" rows="2" placeholder="Click to add a note">${esc(d.note || '')}</textarea></section>`}`}`;
   }
   let friendSet = null;
   const isFriend = id => !!(friendSet && friendSet.has(id)) || !!(window.TribeFriends && window.TribeFriends.list && window.TribeFriends.list().includes(id));
@@ -717,12 +720,12 @@
           <div class="pf-tabp">${picker}</div>${tints}
           <div class="pf-ed-row"><span class="pf-lt">Banner</span><div class="pf-row-sw" role="group" aria-label="Banner"><button type="button" class="pf-sw none ${!d.banner ? 'on' : ''}" data-bn="" aria-label="No banner" aria-pressed="${!d.banner}" title="None"></button>${Object.keys(PALETTE).map(k => sw(k, d.banner && d.banner.color === k, 'data-bn')).join('')}<button type="button" class="btn sm" data-ed="banner">${d.banner && d.banner.image ? 'Change picture' : 'Picture'}</button></div></div></section>
         <section class="pf-ed-sec" data-sec="name"><h3 class="pf-ed-t">Name</h3>
-          <label class="pf-lbl"><span class="pf-lt">Display name</span><input class="input" id="pf-name" maxlength="32" value="${esc(d.name)}" autocomplete="off"></label>
+          <label class="pf-lbl"><span class="pf-lt">Shown as</span><input class="input" id="pf-name" maxlength="32" value="${esc(d.name)}" autocomplete="off"></label>
           <div class="pf-two">${project() ? `<label class="pf-lbl"><span class="pf-lt">Nickname in this project <em>Optional</em></span><input class="input" id="pf-nick" maxlength="32" value="${esc(d.nick)}" autocomplete="off" placeholder="${esc(d.name)}"></label>` : ''}
           <label class="pf-lbl"><span class="pf-lt">Pronouns <em>Optional</em></span><input class="input" id="pf-pron" maxlength="40" value="${esc(d.pronouns)}" autocomplete="off" placeholder="they/them"></label></div>
           <div class="pf-lbl"><span class="pf-lt">Name color</span><div class="pf-row-sw" role="group" aria-label="Name color"><button type="button" class="pf-sw-def ${!d.nameColor ? 'on' : ''}" data-nc="" aria-pressed="${!d.nameColor}">Default</button>${Object.keys(PALETTE).map(k => sw(k, d.nameColor === k, 'data-nc')).join('')}</div><small class="pf-ct" id="pf-nc-ct">${ncLine(d.nameColor)}</small></div></section>
         <section class="pf-ed-sec" data-sec="about"><h3 class="pf-ed-t">About</h3>
-          <label class="pf-lbl"><span class="pf-lt">About me <small class="pf-count" id="pf-bio-n">${d.bio.length}/300</small></span><textarea class="input pf-bio-in" id="pf-bio" maxlength="300" rows="3" placeholder="A line or two about you.">${esc(d.bio)}</textarea><small class="pf-hint2">Supports **bold**, *italic* and links.</small></label>
+          <label class="pf-lbl"><span class="pf-lt">A line or two <small class="pf-count" id="pf-bio-n">${d.bio.length}/300</small></span><textarea class="input pf-bio-in" id="pf-bio" maxlength="300" rows="3" placeholder="What you like to make, what you’re good at">${esc(d.bio)}</textarea><small class="pf-hint2">**bold**, *italic* and links work.</small></label>
           <details class="pf-more" data-sec="links" ${ed.open.links !== undefined ? opt('links') : (d.links.some(Boolean) || d.tz ? 'open' : '')}><summary><span>Links and local time</span></summary><div class="pf-more-b">
             ${d.links.map((u, i) => `<input class="input pf-link-in" data-link="${i}" maxlength="300" inputmode="url" placeholder="https://" value="${esc(u)}" aria-label="Link ${i + 1}">`).join('')}
             <label class="pf-check"><input type="checkbox" id="pf-tz" ${d.tz ? 'checked' : ''}> Show my local time${d.tz ? ` <small class="faint">(${esc(d.tz)})</small>` : ''}</label></div></details></section>

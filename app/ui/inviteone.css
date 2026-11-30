@@ -158,3 +158,8 @@
 
 /* p10: the friendly "can't" line stands on its own, not a box inside a box */
 .tl-box:has(> .io-cant) { border: 0; padding: 0; background: none; }
+
+/* simplicity pass (people): Done stays in view while the sheet scrolls; on a computer the QR already sits beside the
+   tribe link, so its "QR" toggle is only for phones. */
+.modal-card.io > .modal-foot { position: sticky; bottom: -1px; z-index: 2; background: inherit; padding-bottom: 2px; }
+@media (min-width: 821px) { .modal-card.io #tl-qrb { display: none; } }

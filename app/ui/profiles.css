@@ -288,3 +288,19 @@ a.pf-feat:hover { border-color: #3A4350; }
 .pf-pack.on { border-color: var(--text); }
 .pf-packs { margin: 0 0 10px; }
 @media (max-width: 820px) { .pf-mk { grid-template-columns: minmax(0, 1fr); } .pf-mk-row { grid-template-columns: minmax(0, 1fr); gap: 4px; } }
+
+/* simplicity pass (people): one primary action per card (Message, or Edit profile on your own), the rest as equal
+   36px icon buttons in the same row; other modules' offers (Ask Maya to change something, Invite) sit under it as quiet
+   full-width rows; Activity and the like are plain links. */
+.pf-acts { align-items: center; }
+.pf-acts .btn { height: 36px; min-height: 36px; }
+.pf-acts .pf-main { flex: 1 1 auto; justify-content: center; gap: 6px; }
+.pf-acts .pf-ib { flex: 0 0 36px; width: 36px; padding: 0; justify-content: center; }
+.pf-acts .pf-ib svg.i { width: 17px; height: 17px; }
+.pf-acts [data-rq-offer], .pf-acts [data-fi-offer] { order: 5; flex: 1 1 100%; justify-content: flex-start; gap: 8px; background: transparent; border-color: var(--edge); color: var(--muted); }
+.pf-acts [data-rq-offer]:hover, .pf-acts [data-fi-offer]:hover { color: var(--text); background: var(--surface-2); }
+.pf-links2 { display: flex; flex-wrap: wrap; gap: 4px 16px; padding: 12px 16px 0; }
+.pf-links2:empty { display: none; }
+.pf-links2 .pf-full { margin: 0; min-height: 32px; display: inline-flex; align-items: center; }
+@media (max-width: 820px) { .pf-links2 .pf-full { min-height: 36px; } }
+.pf-agent > span:first-child { flex: 0 0 auto; }   /* the avatar keeps its size (the name span takes the rest) */

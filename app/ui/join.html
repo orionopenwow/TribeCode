@@ -46,6 +46,8 @@
   .me .avatar { width: 38px; height: 38px; font-size: 13px; }
   /* feat/betajoin: tap your circle for a picture; the colours sit beside it. Both optional. */
   .me { align-items: flex-start; flex-wrap: wrap; }
+  .field label { text-transform: none; letter-spacing: 0; font-size: 13.5px; font-weight: 600; color: var(--text); }
+  .alt { min-height: 36px; display: flex; align-items: center; justify-content: center; }
   .me .me-pick { position: relative; flex: none; width: 52px; height: 52px; padding: 0; border: 0; border-radius: 50%; font: 700 16px/1 var(--font); cursor: pointer; background-size: cover; background-position: center; }
   .me .me-pick.has-pic { color: transparent !important; }
   .me .me-cam { position: absolute; right: -3px; bottom: -3px; width: 22px; height: 22px; display: grid; place-items: center; border-radius: 50%; background: var(--surface-2); border: 1px solid var(--edge); color: var(--text); }
@@ -80,7 +82,7 @@
 </head>
 <body class="dark">
 <div class="jw"><div class="jc" id="card">
-  <div class="jtop"><img class="icon" src="/assets/icon.svg" alt=""><img class="brand-wm" src="/assets/wordmark.svg" alt="TribeCode"><span class="tag">Invite</span></div>
+  <div class="jtop"><img class="icon" src="/assets/icon.svg" alt=""><img class="brand-wm" src="/assets/wordmark.svg" alt="TribeCode"></div>
   <div class="jbody" id="jbody">
     <div class="eyebrow" id="eyebrow"><span class="dot"></span>Checking the link</div>
     <h1 id="title">One moment…</h1>
@@ -90,7 +92,7 @@
       <div id="oa-box" hidden></div><div class="oa-or hidden" id="oa-or">or pick a name</div><!-- Sign in with Discord/GitHub/Google (oauth.js) -->
       <div class="field"><label for="name">Your name</label><input class="input" id="name" maxlength="32" placeholder="e.g. Riley" autocomplete="nickname" autocapitalize="words" enterkeyhint="go" required></div>
       <div class="me"><button type="button" class="avatar me-pick" id="me-av" aria-label="Add a picture (optional)">?<span class="me-cam" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-2h6l2 2h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></span></button>
-        <div class="me-t"><div><b id="me-name">You</b><small>Tap your circle for a picture, or pick a color</small></div><div class="swatches" id="swatches" role="radiogroup" aria-label="Your color"></div></div></div>
+        <div class="me-t"><div><b id="me-name">You</b><small>Tap the circle for a picture</small></div><div class="swatches" id="swatches" role="radiogroup" aria-label="Your color"></div></div></div>
       <p class="next" id="next" hidden></p>
       <button class="btn primary big" id="go" type="submit">Join the tribe</button>
     </form>
@@ -98,7 +100,7 @@
     <button class="btn primary big hidden" id="again" type="button">Try again now</button>
     <a class="alt hidden" id="open-app">Have the desktop app? Open it there</a>
     <a class="alt hidden" id="oa-signin" href="/signin.html">Already in this tribe? Sign in</a>
-    <a class="alt" id="have-code" href="/?skipIntro=1#code">Signed in on another device? Have a code?</a><!-- feat/devicelink -->
+    <a class="alt" id="have-code" href="/?skipIntro=1#code">Have a sign-in code?</a><!-- feat/devicelink -->
   </div>
   <div class="fine" id="fine"></div>
 </div></div>
@@ -163,7 +165,9 @@
       document.title = `Join ${d.tribe} · TribeCode`;
       $('#eyebrow').innerHTML = `<span class="dot"></span>${d.role === 'spectator' ? "You're invited to watch" : "You're invited"}`;
       $('#title').textContent = `Join ${d.tribe}`;
-      $('#lead').innerHTML = d.project ? `${esc(d.invitedBy)} invited you to <b>${esc(d.project.emoji)} ${esc(d.project.name)}</b> in ${esc(d.tribe)}. No email, no password: pick a name and you're in.` : `${esc(d.invitedBy)} invited you to build with the tribe. No email, no password: pick a name and you're in.`;
+      // simplicity pass: name the project once (not "My Tribe in My Tribe"), then the one thing to do
+      const where = d.project ? `<b>${esc(d.project.emoji)} ${esc(d.project.name)}</b>${d.project.name !== d.tribe ? ` in ${esc(d.tribe)}` : ''}` : 'build with the tribe';
+      $('#lead').innerHTML = `${esc(d.invitedBy)} invited you to ${where}. Pick a name and you're in. No email or password.`;
       // feat/flowcreate: one line on what happens next, when the link check says whose computer runs it
       const host = d.host || {};
       if (host.place === 'server' || host.name) { const kd = d.kind ? `, ${d.kind},` : ''; $('#next').textContent = host.place === 'server' ? `You'll join ${d.tribe}${kd} on its always-on server, and keep a copy on this device.` : `You'll join ${d.tribe}${kd} on ${host.name}'s computer, and keep a copy on this device.`; $('#next').hidden = false; }
@@ -171,7 +175,7 @@
       $('#faces').innerHTML = d.members.map(m => `<div class="avatar" title="${esc(m.name)}" style="background:${esc(m.color)};color:${ink(m.color)}">${esc(initials(m.name))}</div>`).join('')
         + (d.members.length ? `<span class="more">${d.members.length === 1 ? esc(d.members[0].name) + ' is' : d.members.length + ' people are'} here</span>` : '');
       const hrs = Math.max(1, Math.round((Date.parse(d.expires) - Date.now()) / 3600000));
-      $('#fine').innerHTML = `<span>Invite ${esc(code)}</span><span>expires in ${hrs > 48 ? Math.round(hrs / 24) + ' days' : hrs + ' h'}</span><span>${esc(d.role)}</span>`;
+      $('#fine').innerHTML = `<span>This link works for ${hrs > 48 ? Math.round(hrs / 24) + ' days' : hrs + ' h'}</span>`;   // the code and role are not for the friend to read
       $('#form').classList.remove('hidden'); swatches(); oauthButtons();
       if (!mobile) { const oa = $('#open-app'); oa.href = `tribecode://join?server=${encodeURIComponent(location.origin)}&code=${encodeURIComponent(code)}`; oa.classList.remove('hidden'); }
       $('#name').value = st.name || ''; me();

@@ -19,7 +19,7 @@
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const toast = (m, k) => (window.TribeApp && window.TribeApp.toast ? window.TribeApp.toast(m, k) : null);
   const swap = fn => (window.TribeMotion && window.TribeMotion.swap ? window.TribeMotion.swap(fn) : fn());
-  const WHO = [['friend', 'A friend', 'Send a link. They pick a name and they’re in'], ['guest', 'A guest for a day', 'A pass that works once and stops after a day'], ['agent', 'An AI helper', 'Claude, Cursor, Codex and more join your project']];
+  const WHO = [['friend', 'A friend', 'They pick a name and they’re in'], ['guest', 'A guest for a day', 'Works once, stops after a day'], ['agent', 'An AI helper', 'Claude, Cursor, Codex and more']];
   // three large choices, each with a stroke icon from icons.js (people, a clock for the day pass, the agent plug)
   const ICON = { friend: 'people', guest: 'clock', agent: 'agent' }, TONE = { friend: 'k-ember', guest: 'k-indigo', agent: 'k-teal' };
   const glyph = k => (window.TribeIcons ? window.TribeIcons.svg(ICON[k], 26) : '');
@@ -155,7 +155,7 @@
   function friendPane(p) {
     const pre = st.preset ? 'ii' : 'inv', scope = canScope();
     p.innerHTML = `<section class="tl-box io-known" id="io-known" hidden></section><!-- p13: people you know (friendinvite.js) -->
-      <section class="tl-box" id="tl-box"><span class="eyebrow">Your tribe link</span><p class="faint tl-sub">One link for your whole tribe. Anyone with it picks a name and they're in, on a phone or a computer. No AI needed.</p>
+      <section class="tl-box" id="tl-box"><span class="eyebrow">Your tribe link</span><p class="faint tl-sub">Anyone with this link picks a name and they're in.</p>
         <div class="linkbox"><code id="tl-link">…</code><button class="btn io-qrb" id="tl-qrb" title="Show a QR code to scan with a phone" aria-label="Show QR code" aria-expanded="${wide()}">QR</button><button class="btn primary io-copy" id="tl-copy" disabled>Copy</button></div>
         <div class="qr tl-qr${wide() ? '' : ' hidden'}" id="tl-qr"></div><details class="io-manage" id="tl-manage" hidden><summary>Rename, renew or turn off</summary><div class="tl-row" id="tl-row"></div></details></section>
       <section class="tl-box io-made" id="io-made" hidden><span class="eyebrow" id="io-made-eyebrow"></span><p class="faint tl-sub" id="io-made-title"></p>
@@ -164,13 +164,13 @@
         <div class="io-qr${pre === 'ii' && !wide() ? ' hidden' : ''}" id="${pre}-qr"></div><p class="faint io-net" id="inv-net"></p>
         ${navigator.share ? '<div class="io-acts"><button type="button" class="btn" id="io-share">Share…</button></div>' : ''}</section>
       <div class="io-switches">
-        <details class="tl-more io-once" id="io-once-box"${st.once ? ' open' : ''}><summary class="toggle io-sw" role="switch" id="io-once" aria-checked="${!!st.once}"><span class="io-swt"><b>A one-time link instead</b><small>It runs out. Pick how long it lasts and how many people can use it.</small></span><span class="switch"></span></summary>
+        <details class="tl-more io-once" id="io-once-box"${st.once ? ' open' : ''}><summary class="toggle io-sw" role="switch" id="io-once" aria-checked="${!!st.once}"><span class="io-swt"><b>A one-time link instead</b><small>Pick how long it lasts and how many can use it.</small></span><span class="switch"></span></summary>
           <div class="opts"><select id="inv-uses" title="How many people can use it" aria-label="How many people can use it"><option value="1">Just 1 person</option><option value="5">Up to 5 people</option><option value="20">Up to 20 people</option></select>
             <select id="inv-hours" title="Link expires after" aria-label="Link expires after"><option value="24">Lasts 24 hours</option><option value="168">Lasts 7 days</option><option value="1">Lasts 1 hour</option></select>
             <select id="inv-role" title="Builders can edit; spectators can only watch" aria-label="What they can do"><option value="builder">They can build</option><option value="spectator">They can only watch</option></select></div></details>
         ${scope ? sw('io-project', st.proj, 'Just this project', `They only see ${projName(st.pid)}, not the rest of the tribe.`, scoped()) : ''}
       </div>
-      <details class="io-manage io-ways" id="io-ways" hidden><summary>Friends somewhere else? More ways to share</summary><div id="io-ways-body"></div></details>`;
+      <details class="io-manage io-ways" id="io-ways" hidden><summary>More ways to share</summary><div id="io-ways-body"></div></details>`;
     const box = $('#io-once-box');
     box.addEventListener('toggle', () => { st.once = box.open; $('#io-once').setAttribute('aria-checked', String(box.open)); if (st.preset && box.open) st.preset = ''; sync(); });
     const pj = $('#io-project'); if (pj) pj.onclick = () => { st.proj = !st.proj; pj.setAttribute('aria-checked', String(st.proj)); if (st.preset && !st.proj) st.preset = ''; sync(); };

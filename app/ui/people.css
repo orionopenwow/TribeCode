@@ -145,3 +145,12 @@
 
 @media (max-width: 1180px) and (min-width: 821px) { .pp { width: 320px; } }
 @media (prefers-reduced-motion: reduce) { .pp, .pp.sheet { animation: none; } .pp-bar i, .msg.pp-flash { transition: none; } }
+
+/* simplicity pass (people): moderation and removal sit in one quiet fold under the person's actions */
+.pp-manage { margin: 12px 0 0; border-top: 1px solid var(--stroke, var(--edge)); padding-top: 8px; }
+.pp-manage > summary { list-style: none; display: inline-flex; align-items: center; gap: 8px; min-height: 36px; cursor: pointer; color: var(--muted); font-size: 13px; }
+.pp-manage > summary::-webkit-details-marker { display: none; }
+.pp-manage > summary:hover { color: var(--text); }
+.pp-manage > summary svg.i { width: 15px; height: 15px; }
+.pp-manage .mod-acts { border-top: 0; padding-top: 4px; margin-top: 4px; }
+.pp-manage .bk-pp { margin-top: 8px; }

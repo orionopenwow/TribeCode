@@ -159,7 +159,7 @@
         <label class="ap-r"><input type="radio" name="ap-only" value="any" ${dr.only ? '' : 'checked'}> ${esc(T('Any channel it is asked in'))}</label>
         <label class="ap-r"><input type="radio" name="ap-only" value="only" ${dr.only ? 'checked' : ''}> ${esc(T('Only these channels'))}</label>
         <div class="ap-chl ${dr.only ? '' : 'hidden'}">${ch.map(c => `<label class="ap-ck"><input type="checkbox" data-ch="${esc(c.id)}" ${dr.channels.includes(c.id) ? 'checked' : ''}> #${esc(c.name)}</label>`).join('')}</div></fieldset>
-      <div class="ap-acts"><button type="submit" class="btn primary" id="ap-save">${esc(T('Save'))}</button>${d.mine && window.TribeYoke ? `<button type="button" class="btn" data-ap="yoke" id="ap-yoke">${esc(T('You and {name}', { name: d.name }))}</button>` : ''}<button type="button" class="btn ghost" data-ap="close">${esc(T('Cancel'))}</button></div></form>`;
+      <div class="ap-acts"><button type="submit" class="btn primary" id="ap-save">${esc(T('Save'))}</button><button type="button" class="btn ghost" data-ap="close">${esc(T('Cancel'))}</button>${d.mine && window.TribeYoke ? `<button type="button" class="linkish ap-yoke" data-ap="yoke" id="ap-yoke">${esc(T('You and {name}', { name: d.name }))}</button>` : ''}</div></form>`;   // simplicity pass: Save is the one button; the private thread is a link
     st.el.querySelector('#ap-form').addEventListener('submit', ev => { ev.preventDefault(); save(); });
   }
   function contrastLine(hex) {

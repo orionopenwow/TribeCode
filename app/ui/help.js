@@ -31,16 +31,16 @@
     trouble: ['i-hand', 'Troubleshooting', "When something doesn't connect", () => guide('09-troubleshooting')],
     keys: ['i-grid', 'Keyboard shortcuts', 'Ctrl K, Ctrl Shift B and the rest', () => shortcuts(), 'Ctrl /'],
     bug: ['i-bug', 'Report a bug', 'With the recent logs attached', () => window.TribeBugs && window.TribeBugs.capture(), 'Ctrl Shift B'],
-    feedback: ['i-flag', 'Send feedback', 'Tell the tribe’s owner what happened', () => window.TribeBeta && window.TribeBeta.feedback()],   // feat/betakit
+    feedback: ['i-chat', 'Send feedback', 'Tell the tribe’s owner what happened', () => window.TribeBeta && window.TribeBeta.feedback()],   // feat/betakit
     review: ['i-spark', 'Rate TribeCode', 'A quick review, good or bad', () => window.TribeFeedback && window.TribeFeedback.open()],
     update: ['i-refresh', 'Check for updates', '', () => { if (window.TribeUpdater && window.TribeUpdater.check) { window.TribeUpdater.check(true); window.TribeApp && window.TribeApp.toast('Checking for updates…'); } }],
     site: ['i-net', 'TribeCode website', 'tribecode.org', website],
-    new: ['i-flag', "What's new", 'The changelog for every version', () => ext(`${REPO}/blob/main/CHANGELOG.md`)],
+    new: ['i-list', "What's new", 'The changelog for every version', () => ext(`${REPO}/blob/main/CHANGELOG.md`)],
     docs: ['i-folder', 'Docs on GitHub', 'Design system, hosting, phones, the vision', () => ext(`${REPO}/tree/main/docs`)],
     gh: ['i-git', 'TribeCode on GitHub', 'Code, releases, issues · MIT', () => ext(REPO)],
     // the two new entries
-    next: ['i-flag', 'What should I do next?', 'One step for where this project is', () => window.TribeNextStep && window.TribeNextStep.open()],
-    learn: ['i-doc', 'Learn', 'Quick guides, paths, skills and tours, in one place', () => window.TribeGuide && (window.TribeGuide.home ? window.TribeGuide.home() : window.TribeGuide.open())],
+    next: ['i-map', 'What should I do next?', 'One step for where this project is', () => window.TribeNextStep && window.TribeNextStep.open()],
+    learn: ['i-doc', 'Learn', 'Paths, skills and tours, in one place', () => window.TribeGuide && (window.TribeGuide.home ? window.TribeGuide.home() : window.TribeGuide.open())],
     screen: ['i-eye', 'Tour this screen', 'A few slides about where you are', () => window.TribeIntro && window.TribeIntro.tour()],   // p13b: screenintro.js
     quick: ['i-zap', 'Quick guides', 'How do I…? One screen each', () => window.TribeQuick && window.TribeQuick.open()],   // feat/learn
     wrong: ['i-hand', "Something's wrong", 'Fix a problem, report a bug, check for updates', null],

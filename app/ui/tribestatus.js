@@ -164,17 +164,20 @@
   // ---------- the panel: what it means and the one or two things to do ----------
   // p15: it lives at the top of "Where your tribe lives" (tribeladder.js), the one place the status line, the dot on the
   // tribe's circle, Settings and Ctrl K open. open(anchor) opens that sheet; the small popover is only the fallback.
-  function panel(d) {
+  // simplicity pass: inside "Where your tribe lives" the steps under this card already offer Invite a friend and How
+  // we're connected, so the card keeps only Try again; the explainers are one row of quiet links.
+  function panel(d, o = {}) {
     d = d || now();
-    const mine = d.key === 'here', acts = [];
+    const mine = d.key === 'here', acts = [], links = [];
     if (d.tone === 'off' || d.tone === 'warn') acts.push(['retry', T('Try again now'), true]);
-    if (d.tone === 'live') acts.push(['invite', T('Invite a friend'), !mine]);
-    if (d.key !== 'demo' && d.key !== 'device' && d.key !== 'none') acts.push(['net', T("How we're connected"), false]);   // p13: the one picture (netmap.js)
-    if (mine && root.TribeHostPill && root.TribeHostPill.open) acts.push(['host', T('Who can reach you'), false]);
+    if (d.tone === 'live' && !o.inLadder) acts.push(['invite', T('Invite a friend'), !mine]);
+    if (d.key !== 'demo' && d.key !== 'device' && d.key !== 'none' && !o.inLadder) acts.push(['net', T("How we're connected"), false]);   // p13: the one picture (netmap.js)
+    if (mine && root.TribeHostPill && root.TribeHostPill.open) links.push(['host', T('Who can reach you')]);
+    if (d.key !== 'demo' && d.key !== 'none' && root.TribeHow) links.push(['how', T('How your tribe works')]);
     return `<div class="ts-panel" data-ring="${esc(d.ring || '')}"><header><span class="ts-dot" data-tone="${d.tone}" data-ring="${esc(d.ring || '')}" aria-hidden="true"></span><div><span class="eyebrow">${esc(T('Right now'))}</span><b id="ts-label">${esc(d.label)}</b></div></header>
       <p class="ts-sub">${esc(d.sub)}</p>
-      ${d.tone !== 'quiet' ? `<p class="ts-note">${esc(T('Messages, tasks and edits never need a mode switch: made offline, they wait and send by themselves.'))}</p>` : ''}
-      ${acts.length ? `<div class="ts-acts">${acts.map(([k, t, p]) => `<button type="button" class="btn${p ? ' primary' : ''}" data-ts="${k}">${esc(t)}</button>`).join('')}</div>` : ''}${d.key !== 'demo' && d.key !== 'none' && root.TribeHow ? `<p class="ts-how"><button type="button" class="linkish" data-ts="how">${esc(T('How your tribe works'))}</button></p>` : ''}${copySection(d)}</div>`;
+      ${d.tone !== 'quiet' && d.tone !== 'live' ? `<p class="ts-note">${esc(T('Messages, tasks and edits made offline wait and send by themselves.'))}</p>` : ''}
+      ${acts.length ? `<div class="ts-acts">${acts.map(([k, t, p]) => `<button type="button" class="btn${p ? ' primary' : ''}" data-ts="${k}">${esc(t)}</button>`).join('')}</div>` : ''}${links.length ? `<p class="ts-how">${links.map(([k, t]) => `<button type="button" class="linkish" data-ts="${k}">${esc(t)}</button>`).join('<span aria-hidden="true" style="margin:0 6px;color:var(--faint)">·</span>')}</p>` : ''}${copySection(d)}</div>`;
   }
   function wire(el, after) {
     el.querySelectorAll('[data-ts]').forEach(b => b.onclick = () => { if (after) after(); act(b.dataset.ts); });

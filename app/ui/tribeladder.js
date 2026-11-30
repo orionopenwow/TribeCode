@@ -130,7 +130,7 @@
     const root = sh.el.querySelector('#tlv'); if (!root) return;
     const d = D(); sh.sig = sig(d);
     const cur = current(d), shared = cur !== 'a', hasTok = connected();
-    const panel = ST() && ST().panel ? ST().panel(d) : `<p>${esc(d.label)}</p>`;
+    const panel = ST() && ST().panel ? ST().panel(d, { inLadder: true }) : `<p>${esc(d.label)}</p>`;
     // a: on this computer
     const TC = window.TribeCopy;
     const a = step('a', 1, phone() && solo() ? 'On this phone' : 'On this computer', 'Always on. Chat with Flint, tasks, docs, designs and your office all work here, offline too.',

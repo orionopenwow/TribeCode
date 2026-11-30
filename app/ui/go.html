@@ -24,7 +24,9 @@
   .top { display: flex; align-items: center; gap: 10px; margin-bottom: 22px; }
   .top img.icon { width: 36px; height: 36px; border-radius: 9px; }
   .top img.wm { height: 18px; }
-  .k { font: 12px/1.4 ui-monospace, "JetBrains Mono", Consolas, monospace; text-transform: uppercase; letter-spacing: .08em; color: var(--accent-ink); }
+  .k { font: 600 11.5px/1.4 Inter, system-ui, -apple-system, "Segoe UI", sans-serif; text-transform: uppercase; letter-spacing: .08em; color: var(--accent-ink); }
+  .alt { display: flex; align-items: center; justify-content: center; min-height: 40px; margin-top: 8px; font-size: 14px; color: var(--muted); text-decoration: underline; text-underline-offset: 3px; }
+  .alt:hover { color: var(--text); }
   h1 { margin: 6px 0 6px; color: var(--text); font-size: 24px; line-height: 1.2; letter-spacing: -.01em; }
   p { margin: 0 0 12px; }
   .row { display: flex; gap: 10px; align-items: center; margin: 14px 0; }
@@ -121,7 +123,7 @@
         show(`<div class="k">Link unavailable</div><h1>${r.status === 410 ? 'This link has expired' : "This link doesn't work"}</h1><p>Ask your friend for a new one. In TribeCode it takes one tap: <b>Invite</b>.</p>`);
         return;
       }
-      if (r.status === 429) { show(`<div class="k">Invite</div><h1>Too many tries</h1><p>Wait a minute, then try again.</p><button class="btn" id="retry">Try again</button>`); $('#retry').onclick = () => check(); return; }
+      if (r.status === 429) { show(`<div class="k">Invite link</div><h1>Too many tries</h1><p>Wait a minute, then try again.</p><button class="btn" id="retry">Try again</button>`); $('#retry').onclick = () => check(); return; }
       if (!r.ok) return offline(`The tribe answered with an error (${r.status}).`);
       const iv = await r.json(); forget();
       const dots = (iv.members || []).slice(0, 5).map(m => `<span style="background:${esc(m.color || '#6C7CFF')}">${esc((m.name || '?')[0].toUpperCase())}</span>`).join('');
@@ -145,12 +147,12 @@
     if (server) { location.href = `${server}/?skipIntro=1#code`; return; }
     a.outerHTML = `<p class="faint" id="have-code-msg">Open your tribe's link on this device first, or scan the QR.</p>`;
   });
-  const _show = show; show = html => _show(html + '<a class="btn sec" id="have-code" href="#">Signed in on another device? Have a code?</a>');
+  const _show = show; show = html => _show(html + '<a class="alt" id="have-code" href="#">Have a sign-in code?</a>');   // a quiet link: it never competes with Continue
   addEventListener('hashchange', () => location.reload());
   if (!valid) {
     let pend = null; try { pend = JSON.parse(localStorage.getItem(PEND) || 'null'); } catch {}
     const again = pend && pend.server && pend.code ? `<a class="btn" href="#${(pend.servers && pend.servers.length ? pend.servers : [pend.server]).map(u => 's=' + encodeURIComponent(u)).join('&')}${pend.tribeId ? '&t=' + encodeURIComponent(pend.tribeId) : ''}&c=${encodeURIComponent(pend.code)}">Try the link you opened before</a>` : '';
-    show(`<div class="k">TribeCode</div><h1>This link is missing a piece</h1><p>Ask your friend to copy the invite link again.</p>
+    show(`<div class="k">Invite link</div><h1>This link is missing a piece</h1><p>Ask your friend to copy the invite link again.</p>
       ${again}<a class="btn sec" href="./">What is TribeCode?</a>`);
   } else check();
 })();

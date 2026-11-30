@@ -227,7 +227,7 @@ def main():
                 phone.click(f"#chat-list .msg.dx.g-first[data-by='{oid}'] > .avatar")   # one avatar per group, on its first line (list-style chat, v0.8.0)
                 phone.wait_for_selector("#pf-pop.sheet .pf-full"); phone.click("#pf-pop .pf-full")   # feat/profiles: the popout sheet first
                 phone.wait_for_selector("#person-panel.sheet:not(.hidden)")
-                wait_text(phone, "#person-panel", "Orion"); wait_text(phone, "#person-panel", "Host"); wait_text(phone, "#person-panel .pp-foot", "up ")
+                wait_text(phone, "#person-panel", "Orion"); wait_text(phone, "#person-panel", "Owner"); wait_text(phone, "#person-panel .pp-foot", "up ")
                 wait_text(phone, "#person-panel", "Start Pixel Quest")
                 sb = phone.eval_on_selector("#person-panel", "e => e.getBoundingClientRect().toJSON()")
                 assert sb["bottom"] >= 843 and sb["width"] >= 389 and sb["top"] > 100, sb

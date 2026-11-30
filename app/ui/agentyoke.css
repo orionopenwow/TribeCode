@@ -54,3 +54,13 @@
 .ic-anymcp p { margin: 0 0 8px; color: var(--muted); font-size: 13px; line-height: 1.5; }
 .ic-anymcp pre { font-family: var(--code); }
 .ic-intro .ic-introtext { margin: 0; padding: 10px 12px; line-height: 1.6; max-width: 65ch; font-size: 13px; color: var(--text); }
+
+/* simplicity pass (people): the composer is one row (message + a round send arrow); the one setting lives in ••• */
+.yk-send { width: 44px; min-width: 44px; padding: 0; justify-content: center; border-radius: 50%; }
+.yk-more { position: relative; }
+.yk-more > summary { list-style: none; display: grid; place-items: center; cursor: pointer; }
+.yk-more > summary::-webkit-details-marker { display: none; }
+.yk-pop { position: absolute; right: 0; top: calc(100% + 6px); z-index: 3; width: min(280px, 80vw); padding: 4px 8px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); }
+.yk-pop .yk-self, .yk-sheet.phone .yk-pop .yk-self { padding: 6px 4px; font-size: 13px; color: var(--text); }
+.yk-quick { border-top: 0; padding-top: 6px; }
+.yk-comp { border-top: 0; }

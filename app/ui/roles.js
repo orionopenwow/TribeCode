@@ -12,7 +12,7 @@
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const toast = t => window.TribeApp && window.TribeApp.toast(t);
   const RANK = { agent: 10, spectator: 20, builder: 40, mod: 60, admin: 80, host: 100 };
-  const LABEL = { host: 'Host', admin: 'Admin', mod: 'Mod', builder: 'Builder', spectator: 'Spectator' };
+  const LABEL = { host: 'Owner', admin: 'Admin', mod: 'Mod', builder: 'Builder', spectator: 'Spectator' };
   let st = { me: null, matrix: null, members: null, canReset: false };
   const members = () => C.state().members || [];
   const member = id => members().find(m => m.id === id);
@@ -31,9 +31,9 @@
   function badge(x, { quiet = false } = {}) {
     const m = typeof x === 'string' ? member(x) : x; if (!m) return '';
     const r = m.role;
-    if (r === 'host') return `<span class="role-pill rp-host" title="Host: runs the tribe on their computer">Host</span>`;
+    if (r === 'host') return `<span class="role-pill rp-host" title="Owner: the tribe runs on their computer">Owner</span>`;
     if (r === 'admin') return `<span class="role-pill rp-admin" title="Admin: manages the tribe">Admin</span>`;
-    if (r === 'mod') return `<span class="role-pill rp-mod" title="Mod: keeps the chat kind">${quiet ? '' : '<span class="rp-e" aria-hidden="true">🛡️</span>'}Mod</span>`;
+    if (r === 'mod') return `<span class="role-pill rp-mod" title="Mod: keeps the chat kind">Mod</span>`;
     return '';
   }
   const label = r => LABEL[r] || r;
@@ -83,7 +83,7 @@
       const who = by.role === 'agent' && by.owner ? member(by.owner) || by : by;
       out.push(`<div class="menu-label">Mute ${esc((who.name || '').split(' ')[0])}</div><div class="mod-mute-row">${[[10, '10m'], [60, '1h'], [1440, '24h']].map(([n, t]) => `<button role="menuitem" data-act="mod-mute" data-min="${n}" data-who="${esc(who.id)}">${t}</button>`).join('')}</div>`);
     }
-    return out.length ? `<div class="mod-sep" role="separator"><span>🛡️ Mod tools</span></div>${out.join('')}` : '';
+    return out.length ? `<div class="mod-sep" role="separator"><span>Mod tools</span></div>${out.join('')}` : '';
   }
   async function onMsgAct(btn, m, ch) {
     const act = btn.dataset.act;
@@ -113,7 +113,7 @@
     if (can('members.remove') && C.state().project) out.push(`<button class="${cls} mod-danger" data-mod="remove" data-who="${esc(m.id)}">Remove from project</button>`);
     if (!out.length) return '';
     const inner = `${muted ? `<span class="mod-note">Muted until ${esc(ago(mem.mutedUntil))}</span>` : ''}${out.join('')}`;
-    return wrap ? `<div class="mod-acts" aria-label="Mod tools"><span class="mod-eb">🛡️ Mod tools</span>${inner}</div>` : inner;
+    return wrap ? `<div class="mod-acts" aria-label="Mod tools"><span class="mod-eb">Mod tools</span>${inner}</div>` : inner;
   }
   // One delegated handler for every [data-mod] button, wherever it is drawn.
   let armed = null;
