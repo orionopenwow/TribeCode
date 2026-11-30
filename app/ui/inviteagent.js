@@ -176,8 +176,8 @@
     const list = [['hello', 'It said hello', true], ['job', 'Give it a first job', !!d.job], ['may', 'Choose what it may do', !!d.may], ['about', 'Write a line about it', !!d.about]];
     return `<section class="ic-welcome" id="ic-welcome" data-ic-welcome="${esc(c.id)}">
       <div class="ic-wh"><span class="ic-face" style="background:${esc(c.color || 'var(--live)')}" aria-hidden="true">${icon(c.agentKind, 18)}</span><div class="ic-wt"><b>${n}</b><small class="ic-about">${esc(c.about || '')}</small><small class="ic-doing"><i class="ic-bdot" aria-hidden="true"></i><span>${esc(c.doing || '')}</span></small></div></div>
-      ${eyebrow(4, 'Give it a first job')}
-      <p class="faint ic-small">About 30 seconds. The answer arrives in your private panel, where only you see it.</p>
+      <div class="ic-step"><span class="eyebrow">Give it a first job</span></div>
+      <p class="faint ic-small">About 30 seconds. Only you see the answer.</p>
       <div class="ic-jobs">${JOBS.map(([id, label]) => `<button type="button" class="btn ic-job" data-ic-job="${id}">${esc(label)}</button>`).join('')}</div>
       <div class="ic-step"><span class="eyebrow">Its first day</span></div>
       <ul class="ic-day">${list.map(([id, t, done]) => `<li class="${done ? 'done' : ''}" data-ic-day="${id}"><i aria-hidden="true">${done ? '✓' : ''}</i><span>${esc(t)}</span></li>`).join('')}</ul>
@@ -246,7 +246,7 @@
   function draw() {
     if (!alive() || !st) return;
     if (stage !== 'tool') {
-      root.innerHTML = `<div class="ic-q"><span class="eyebrow">Bring an AI helper</span>${stage === 'ask' ? '<h3 class="ic-qt">Which AI do you already use?</h3><p class="lead">Pick one. You get the shortest way to bring it in, and you choose what it may do.</p>' : ''}</div>
+      root.innerHTML = `<div class="ic-q">${stage === 'ask' ? '<h3 class="ic-qt">Which AI do you already use?</h3><p class="lead">Pick one. You get the shortest way to bring it in, and you choose what it may do.</p>' : ''}</div>
         ${stage === 'ask' ? `${pickerHtml(true)}<div class="ic-step"><span class="eyebrow">Not one of these?</span></div>${altsHtml()}<div id="ic-status" hidden></div><p class="faint ic-small ic-other">Qwen Code, Goose, Continue or another tool with a plain key of its own? <button type="button" class="linkish" id="ic-other">Connect another AI</button></p>` : `<div class="ic-altpane" id="ic-alt" data-ic-altpane="${esc(alt)}">${altHtml()}</div><button type="button" class="linkish ic-back" id="ic-back">Back to the question</button>`}`;
       return wire();
     }
@@ -256,7 +256,7 @@
     const cur = picks().find(x => x.id === pick) || { id: pick, kind: k, name: K.label };
     // The chosen tool is one row; Change goes back to the question. The cards stay in the page (hidden) under the same
     // data-ic-kind, so another module (or a test) can still pick one directly.
-    root.innerHTML = `<div class="ic-q"><span class="eyebrow">Bring an AI helper</span></div>${eyebrow(1, 'Your AI')}
+    root.innerHTML = `<div class="ic-q">${eyebrow(1, 'Your AI')}</div>
       <div class="ic-chosen" id="ic-chosen"><span class="ic-cur on" data-ic-kind="${esc(cur.id)}" data-ic-family="${esc(cur.kind)}">${icon(cur.kind, 16)}<b>${esc(cur.name)}</b></span><button type="button" class="linkish ic-change" id="ic-change">Change</button></div>
       <div class="ic-allkinds" hidden>${pickerHtml()}</div>
       <p class="lead">${has ? (list[0].via === 'connect' && list.length === 1 ? `<b>${esc(list[0].name)}</b> is already connected, so there is nothing new to make. Narrow it, pause it or remove it here.` : `<b>${esc(list[0].name)}</b> works next to you, with your access and never more. Narrow it, pause it or remove it any time.`)

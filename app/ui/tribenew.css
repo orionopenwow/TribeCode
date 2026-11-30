@@ -94,3 +94,10 @@
 .tn-row[data-off] small { color: var(--faint); }
 #tn-folder .lr-dirs { max-height: 168px; }
 #tn-folder .lr-found { margin-top: 8px; }
+
+/* simplicity pass (people): the title says "Name it and pick an icon", so the Name and Icon labels are for screen
+   readers only; the twelve icons sit in two short rows instead of two rows of big squares. */
+.tn-vh { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.tn-sheet #tn-name { margin-top: 2px; }
+.tn-sheet #tn-emo-l + .tn-emo { margin-top: 14px; }
+.tn-emo button { aspect-ratio: auto; height: 44px; min-height: 44px; font-size: 19px; }

@@ -22,25 +22,25 @@
 
   const ITEMS = () => [
     { group: 'Add' },
-    { k: 'attach', icon: 'i-clip', t: 'Photo or file', s: 'Photos and files go in the chat, notes go to Files' },
+    { k: 'attach', icon: 'i-clip', t: 'Photo or file', s: 'Into the chat' },
     { k: 'gif', icon: 'i-gif', t: 'GIF', s: 'Search, your GIFs, or paste a link', hide: !window.TribeChatRich || me().role === 'spectator' },   // feat/chat2
     { group: 'Decide together' },
-    { k: 'propose', icon: 'i-flag', t: 'Propose to the tribe', s: 'Everyone votes; approved ideas go to the Board', hide: me().role === 'spectator' },
+    { k: 'propose', icon: 'i-flag', t: 'Propose to the tribe', s: 'Everyone votes on it', hide: me().role === 'spectator' },
     { k: 'poll', icon: 'i-vote', t: 'Quick poll', s: 'Ask everyone to pick', hide: !window.TribeVotes || inDm() },
     { group: 'Get it done' },
     window.TribeSched && me().role !== 'spectator' ? window.TribeSched.plusItem() : { hide: true },   // p16: Send later (sched.js)
     { k: 'task', icon: 'i-check', t: 'Task', s: draft() ? `“${draft().slice(0, 40)}”` : 'Add it to the board' },
-    { k: 'askagent', icon: 'i-robot', t: 'Ask an agent', s: 'The next connected agent picks it up, no AI of your own needed', hide: inDm() || me().role === 'spectator' || !window.TribeAskAgent },   // feat/any-llm
-    myAgent() ? { k: 'claude', icon: 'i-sparkle', t: window.TribeYoke ? `Ask ${String(myAgent().name).replace(/^.+?['’]s\s+/, '')}` : 'Ask my AI', s: window.TribeYoke ? (draft() ? 'Sends your draft to your private thread; insert its answer' : 'Opens your private thread with it') : 'Opens your private chat with it' }
-      : { k: 'ai', icon: 'i-sparkle', t: 'Ask AI', s: draft() ? `“${draft().slice(0, 40)}”` : 'The tribe\'s AI answers here, no AI of your own needed', hide: inDm() || me().role === 'spectator' },
-    { k: 'clearer', icon: 'i-sparkle', t: 'Clearer version', s: 'The tribe\'s brain rewrites your draft. You pick', hide: !draft() || !window.TribeYoke || !window.TribeYoke.brainNow() },   // feat/agentyoke: only when the brain is on
-    { k: 'meet', icon: 'i-calendar', t: inDm() ? 'Schedule a call' : 'Schedule a meeting', s: inDm() ? 'Just you two, with a reminder and Join' : 'A time, who, an agenda; everyone can say if they\'re going', hide: !window.TribeMeetings || me().role === 'spectator' },   // p14
+    { k: 'askagent', icon: 'i-robot', t: 'Ask an agent', s: 'The next free agent picks it up', hide: inDm() || me().role === 'spectator' || !window.TribeAskAgent },   // feat/any-llm
+    myAgent() ? { k: 'claude', icon: 'i-sparkle', t: window.TribeYoke ? `Ask ${String(myAgent().name).replace(/^.+?['’]s\s+/, '')}` : 'Ask my AI', s: window.TribeYoke ? (draft() ? 'Your draft, privately' : 'Just you two') : 'Just you two' }
+      : { k: 'ai', icon: 'i-sparkle', t: 'Ask AI', s: draft() ? `“${draft().slice(0, 40)}”` : 'The tribe\'s AI answers here', hide: inDm() || me().role === 'spectator' },
+    { k: 'clearer', icon: 'i-sparkle', t: 'Clearer version', s: 'A rewrite of your draft', hide: !draft() || !window.TribeYoke || !window.TribeYoke.brainNow() },   // feat/agentyoke: only when the brain is on
+    { k: 'meet', icon: 'i-calendar', t: inDm() ? 'Schedule a call' : 'Schedule a meeting', s: inDm() ? 'Just you two, with a reminder' : 'A time, who and an agenda', hide: !window.TribeMeetings || me().role === 'spectator' },   // p14
     { k: 'remind', icon: 'i-sun', t: 'Reminder or event', s: 'Like “playtest friday 7pm”', hide: !window.TribePlan },
     { k: 'note', icon: 'i-doc', t: 'Note', s: 'Into the living notes' },
-    { k: 'newdoc', icon: 'i-doc', t: 'Doc, sheet or slides', s: 'Start one in Files. Export to Word, Excel, PowerPoint or Google', hide: !window.TribeDocs || me().role === 'spectator' },
-    { k: 'capture', icon: 'i-link', t: 'Read a link', s: draft() && /^https?:\/\//.test(draft()) ? 'Summarize the link you typed' : 'Short notes from an article or video', hide: !window.TribeCaptures || me().role === 'spectator' },   // feat/captures
-    { k: 'voicenote', icon: 'i-mic', t: 'Voice note to notes', s: 'Record, get a summary and action items', hide: !window.TribeCaptures || me().role === 'spectator' },   // feat/captures
-    { k: 'studios', icon: 'i-sparkle', t: 'Creative tools', s: 'ArtCraft, Blender, Krita and more, free to download', hide: !window.TribeStudios },   // v0.27 Studios
+    { k: 'newdoc', icon: 'i-doc', t: 'Doc, sheet or slides', s: 'Start one in Files', hide: !window.TribeDocs || me().role === 'spectator' },
+    { k: 'capture', icon: 'i-link', t: 'Read a link', s: draft() && /^https?:\/\//.test(draft()) ? 'Summarize the link you typed' : 'Notes from an article or video', hide: !window.TribeCaptures || me().role === 'spectator' },   // feat/captures
+    { k: 'voicenote', icon: 'i-mic', t: 'Voice note to notes', s: 'Summary and action items', hide: !window.TribeCaptures || me().role === 'spectator' },   // feat/captures
+    { k: 'studios', icon: 'i-sparkle', t: 'Creative tools', s: 'Blender, Krita and more', hide: !window.TribeStudios },   // v0.27 Studios
     { k: 'bug', icon: 'i-bug', t: 'Report a bug', s: 'With the recent logs attached', hide: !window.TribeBugs },
   ].filter(x => !x.hide);
 

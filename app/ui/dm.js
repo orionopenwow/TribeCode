@@ -50,7 +50,7 @@
     }
     const others = totalUnread(view) + generalUnread, ag = (member(withId) || {}).role === 'agent';
     // fix/p7: one row (back, name, private), so the header's status line sits under it instead of on top of it
-    h.innerHTML = `<span class="dm-row"><button class="dm-back" id="dm-back" title="Back to #general" aria-label="Back to #general">${BACK}#general${others ? `<span class="dm-badge">${others}</span>` : ''}</button>` +
+    h.innerHTML = `<span class="dm-row"><button class="dm-back" id="dm-back" title="Back to #general" aria-label="Back to #general">${BACK}<span class="dm-back-t">#general</span>${others ? `<span class="dm-badge">${others}</span>` : ''}</button>` +
       `<span class="dm-with">${ag ? '<svg class="i spark"><use href="#i-sparkle"/></svg>' : ''}${esc(nameOf(withId))}</span>${window.TribeE2E ? window.TribeE2E.headHtml(withId) : ''}</span>`;   // feat/p12-e2ee: the honest lock line
     h.querySelector('#dm-back').onclick = back;
     const pv = h.querySelector('#dm-priv'); if (pv) pv.onclick = () => window.TribeE2E.check(withId);

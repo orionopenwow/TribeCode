@@ -1,12 +1,13 @@
 // Top-right profile button: your avatar with a quiet connection dot, and a menu of the things that are
-// about you: your profile, status, your Claude and agents, inviting friends, notifications, settings,
-// updates. Replaces the old "connected" pill (the dot carries that now). When an update is downloaded the
+// about you: profile, status, your AI, inviting friends, notifications, settings. (Your AI tools live in Agents & office,
+// the website and Check for updates in the ? menu.) It replaces the old "connected" pill (the dot carries that now). When an update is downloaded the
 // avatar gets a small Teal update mark and the menu leads with "Update ready · vX — Restart" (updater.js flow).
 (() => {
   const C = window.TribeClient, $ = s => document.querySelector(s);
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const tb = $('.titlebar .tb-right'); if (!tb || !C) return;
-  const ico = id => `<svg class="i" aria-hidden="true"><use href="#${id}"/></svg>`;
+  // the sprite first; names it lacks (i-phone, i-help, i-smile) come from icons.js, so no row shows a stand-in icon
+  const ico = id => (!document.getElementById(id) && window.TribeIcons && window.TribeIcons.svg) ? window.TribeIcons.svg(id.replace(/^i-/, ''), 18, 'i') : `<svg class="i" aria-hidden="true"><use href="#${id}"/></svg>`;
 
   const btn = document.createElement('button');
   btn.id = 'pf-btn'; btn.className = 'pf-btn'; btn.title = 'You'; btn.setAttribute('aria-label', 'Your profile and settings');
@@ -47,7 +48,7 @@
   function draw() {
     const m = me(), s = status(), name = (m && m.name) || settingsName() || 'You';
     const acs = window.TribeAccounts && window.TribeAccounts.status();
-    const role = m ? (m.role === 'host' ? 'Host' : m.role === 'spectator' ? 'Spectator' : 'Builder') : acs || 'Just you for now';
+    const role = m ? (m.role === 'host' ? 'Owner' : m.role === 'spectator' ? 'Spectator' : 'Builder') : acs || 'Just you for now';
     const lm = local(), P = window.TribeProfiles;
     const capOn = !!(window.TribeCapture && window.TribeCapture.on());
     const upd = window.TribeUpdater && window.TribeUpdater.pending ? window.TribeUpdater.pending() : null;
@@ -57,20 +58,17 @@
       <div class="pf-status"><span class="pf-dot ${s.on ? 'on' : ''}"></span>${esc(s.text)}</div>
       ${upd && upd.ready ? `<button role="menuitem" class="pf-item pf-update" data-act="restart"><svg class="i" aria-hidden="true"><use href="#i-refresh"/></svg><span>Update ready · v${esc(upd.version)}</span><b class="pf-restart">Restart</b></button>` : ''}
       <div class="pf-sep"></div>
-      ${m && window.TribeProfiles ? item('editprofile', 'i-users', 'Edit profile') + item('status', 'i-smile', 'Set a status') : ''}
-      ${window.TribePersonalize ? item('personalize', 'i-sparkle', 'Personalize') : ''}
-      ${m ? item('profile', window.TribeProfiles ? 'i-net' : 'i-users', window.TribeProfiles ? 'My activity' : 'My profile and activity') : ''}
+      ${m && window.TribeProfiles ? item('editprofile', 'i-users', 'Edit profile') + item('status', 'i-pulse', 'Set a status') : ''}
+      ${m ? item('profile', window.TribeProfiles ? 'i-list' : 'i-users', window.TribeProfiles ? 'My activity' : 'My profile and activity') : ''}
+      ${window.TribePersonalize ? item('personalize', 'i-palette', 'Personalize') : ''}
       ${item('claude', 'i-sparkle', 'Connect your AI')}
-      ${window.TribeAgentsHub ? item('agents', 'i-robot', 'Your AI tools') : ''}
       ${item('invite', 'i-link', 'Invite friends')}
-      ${m && window.TribeDevLink ? item('signin-dev', 'i-net', 'Sign in on another device') : ''}
+      ${m && window.TribeDevLink ? item('signin-dev', 'i-phone', 'Sign in on another device') : ''}
       <div class="pf-sep"></div>
       ${window.TribeNotify ? item('notify', 'i-bell', 'Notifications') : ''}
       ${window.TribeCapture ? item('capture', 'i-mic', 'Capture to notes', `<span class="pf-sw ${capOn ? 'on' : ''}"><i></i></span>`) : ''}
       ${item('settings', 'i-gear', 'Settings')}
       ${window.TribeGuide ? item('guide', 'i-help', 'Guide') : ''}
-      ${window.TribeHelp && window.TribeHelp.website ? item('website', 'i-net', 'TribeCode website') : ''}
-      ${window.TribeUpdater ? item('update', 'i-refresh', 'Check for updates') : ''}
       ${m && m.role !== 'host' && m.role !== 'agent' && window.TribeMembers ? item('leave', 'i-logout', 'Leave tribe') : ''}
       ${window.TribeAccounts ? window.TribeAccounts.menuHtml() : ''}
       ${window.TribeUi && window.TribeUi.desktop() ? (window.TribeUi.onWorking() ? item('installed', 'i-home', 'Back to the installed version') : item('working', 'i-zap', 'Open the Working version (newest)')) : ''}`;

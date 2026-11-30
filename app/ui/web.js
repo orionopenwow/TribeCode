@@ -276,7 +276,7 @@
       if (!me || me.role !== 'host') return;
       const foot = body.querySelector('.modal-foot'); if (!foot) return;
       const box = document.createElement('div'); box.id = 'share-pub'; box.className = 'share-pub';
-      box.innerHTML = `<button class="toggle" role="switch" aria-checked="false" id="share-pub-t"><span><span class="share-pub-l">Share beyond my Wi-Fi</span><small>Gives your tribe a public https address, so friends anywhere can join and voice works on phones. Nothing is uploaded: it only opens a safe door to your tribe.</small></span><span class="switch"></span></button><div class="share-msg" id="share-pub-msg"></div>`;
+      box.innerHTML = `<button class="toggle" role="switch" aria-checked="false" id="share-pub-t"><span><span class="share-pub-l">Share beyond my Wi-Fi</span><small>A public https link, so friends anywhere can join. Nothing is uploaded.</small></span><span class="switch"></span></button><div class="share-msg" id="share-pub-msg"></div>`;
       foot.before(box);
       const t = $('#share-pub-t'), msg = $('#share-pub-msg');
       const show = st => {

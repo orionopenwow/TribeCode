@@ -265,7 +265,7 @@ function makeProfiles({ P, store, getMembers, pushPresence, now = () => Date.now
     const theirs = pidsOf(owner), yours = pidsOf(me);
     const inCommon = P.visibleTo(me).filter(p => theirs.has(p.id) && yours.has(p.id)).slice(0, 12).map(p => ({ id: p.id, name: p.name, color: p.color || null, image: !!p.image }));
     const badges = [];
-    const LABEL = { host: 'Host', admin: 'Admin', mod: 'Mod', spectator: 'Spectator', agent: 'Agent' };
+    const LABEL = { host: 'Owner', admin: 'Admin', mod: 'Mod', spectator: 'Spectator', agent: 'Agent' };
     if (LABEL[m.role]) badges.push({ id: m.role, label: LABEL[m.role] });
     const pid = P.current(), pr = pid && P.get(pid) && (P.get(pid).members || {})[m.id];
     if ((pr === 'admin' || pr === 'mod') && pr !== m.role) badges.push({ id: pr, label: `${LABEL[pr]} here` });

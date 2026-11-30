@@ -13,7 +13,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 
-const DEFAULT_NOTE = 'Your tribe\'s work lives on the computer that runs it, with a copy on this device. GitHub is optional. Your AI uses your own account. Something odd? Pick Send feedback in the ? menu. To leave, open your profile menu and pick Leave tribe.';
+const DEFAULT_NOTE = 'GitHub is optional, and your AI uses your own account. Something odd? Send feedback from the ? menu. To leave, open your profile menu and pick Leave tribe.';
 const NOTE_FILE = '.tribe/betanote.json';
 
 // Secrets never stay in a report: the same rules as the app's own log snapshot, plus any long token-like run.

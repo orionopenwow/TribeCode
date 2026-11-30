@@ -150,14 +150,14 @@
     const host = inTribe() && !solo() && PJ() && PJ().gallery;
     el.innerHTML = `${head(inTribe() ? 'New project' : 'Start a tribe', 'Name it and pick an icon')}
       <form id="tn-f1" autocomplete="off">
-        <label class="ph-lab" for="tn-name">Name</label>
+        <label class="ph-lab tn-vh" for="tn-name">Name</label><!-- the title already says "Name it": the label stays for screen readers -->
         <input class="input" id="tn-name" maxlength="48" placeholder="e.g. Lantern Crew" value="${esc(st.name)}">
         ${st.fresh && TT() ? TT().chips(st.type, { id: 'tn-type', disabled: !!st.created }) : ''}
         <label class="ph-lab" for="tn-vis">What are you making? <span class="tn-opt">optional</span></label>
         <textarea class="input tn-vis" id="tn-vis" rows="2" maxlength="600" placeholder="e.g. A website for my friend’s bakery" aria-describedby="tn-vis-h"${st.created ? ' disabled' : ''}>${esc(st.vision)}</textarea>
         <div class="tn-chips">${IDEAS.map(t => `<button type="button" class="tn-chip" data-tn-idea="${esc(t)}"${st.created ? ' disabled' : ''}>${esc(t)}</button>`).join('')}</div>
-        <p class="tn-hint" id="tn-vis-h">One sentence is enough. A first version is made from it, and you can change it any time.</p>
-        <span class="ph-lab" id="tn-emo-l">Icon</span>
+        <p class="tn-hint" id="tn-vis-h">One sentence is enough. You can change it later.</p>
+        <span class="ph-lab tn-vh" id="tn-emo-l">Icon</span>
         <div class="tn-emo" role="radiogroup" aria-labelledby="tn-emo-l">${EMOJI.map(e => `<button type="button" role="radio" data-tn-emo="${esc(e)}" aria-checked="${e === st.emoji}" aria-label="${esc(e)}">${esc(e)}</button>`).join('')}</div>
         ${custBox()}
         <p class="tn-err" id="tn-err" role="status" hidden></p>

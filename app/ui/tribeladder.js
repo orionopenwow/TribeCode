@@ -130,10 +130,10 @@
     const root = sh.el.querySelector('#tlv'); if (!root) return;
     const d = D(); sh.sig = sig(d);
     const cur = current(d), shared = cur !== 'a', hasTok = connected();
-    const panel = ST() && ST().panel ? ST().panel(d) : `<p>${esc(d.label)}</p>`;
+    const panel = ST() && ST().panel ? ST().panel(d, { inLadder: true }) : `<p>${esc(d.label)}</p>`;
     // a: on this computer
     const TC = window.TribeCopy;
-    const a = step('a', 1, phone() && solo() ? 'On this phone' : 'On this computer', 'Always on. Chat with Flint, tasks, docs, designs and your office all work here, offline too.',
+    const a = step('a', 1, phone() && solo() ? 'On this phone' : 'On this computer', 'Chat with Flint, tasks, docs, designs and your office all work here, offline too.',
       `<ul class="tlv-facts"><li>${ico('check', 14)}<span>${esc(T(solo() ? 'Saved in this browser on this device. It survives reloads.' : 'Saved on this computer. Nothing needs the internet.'))}</span></li></ul>
        ${hasTok && window.TribeDesktopFolder ? '<div class="tlv-desk" id="tlv-desk"></div>' : ''}
        ${TC ? `<div class="tlv-row"><button type="button" class="btn" data-tlv="save">${esc(T('Save as a .tribe file'))}</button><button type="button" class="btn" data-tlv="load">${esc(T('Open a saved tribe'))}</button>${TC.line && TC.line() ? `<small class="faint">${esc(TC.line())}</small>` : ''}</div>` : ''}`,

@@ -75,11 +75,12 @@
     const list = msgs.filter(x => !folded.has(x.id));
     const status = d.running ? `<span class="yk-on" aria-hidden="true"></span>${esc(name)} is here now` : `${esc(name)} reads this next time it's open`;
     st.el.innerHTML = `<header class="yk-h"><div class="yk-ht"><span class="eyebrow">Your AI</span><h2 class="yk-title">You and ${esc(name)}</h2><p class="yk-st" id="yk-status">${status}</p></div>
+        <details class="yk-more"><summary class="tb-icon yk-x" aria-label="Options for ${esc(name)}" title="Options">${svg('more', 18)}</summary>
+          <div class="yk-pop"><label class="yk-self"><input type="checkbox" id="yk-self"${d.selfEdit ? ' checked' : ''}><span>${esc(name)} may change its own picture, role and color</span></label></div></details>
         <button type="button" class="tb-icon yk-x" id="yk-close" aria-label="Close">${svg('x', 18)}</button></header>
       <ol class="yk-list" id="yk-list" aria-live="polite">${list.length ? list.map(x => msgHtml(x, name)).join('') : `<li class="yk-empty"><p>Only you and ${esc(name)} see this. Ask anything, or tap a quick ask.</p></li>`}</ol>
       <div class="yk-quick" role="group" aria-label="Quick asks">${QUICK.map(([k, t]) => `<button type="button" class="yk-chip" data-quick="${k}">${esc(t)}</button>`).join('')}</div>
-      <form class="yk-comp" id="yk-form" autocomplete="off"><textarea class="input" id="yk-input" rows="1" maxlength="6000" placeholder="Message ${esc(name)}" aria-label="Message ${esc(name)}"></textarea><button type="submit" class="btn primary yk-send" aria-label="Send">${svg('chev', 16)}<span>Send</span></button></form>
-      <label class="yk-self"><input type="checkbox" id="yk-self"${d.selfEdit ? ' checked' : ''}><span>${esc(name)} may change its own picture, role and colour</span></label>`;
+      <form class="yk-comp" id="yk-form" autocomplete="off"><textarea class="input" id="yk-input" rows="1" maxlength="6000" placeholder="Message ${esc(name)}" aria-label="Message ${esc(name)}"></textarea><button type="submit" class="btn primary yk-send" aria-label="Send" title="Send"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button></form>`;   // simplicity pass: one round send, like the chat composer; the self-edit switch sits in ••• above
     const l = st.el.querySelector('#yk-list'); l.scrollTop = l.scrollHeight;
     st.el.querySelector('#yk-close').onclick = close;
     st.el.querySelector('#yk-form').onsubmit = e => { e.preventDefault(); const i = st.el.querySelector('#yk-input'); const t = i.value.trim(); if (!t) return; i.value = ''; send(t); };

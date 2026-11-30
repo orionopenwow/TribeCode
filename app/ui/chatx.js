@@ -807,7 +807,7 @@
     h.innerHTML = `${av}<span class="cb-tt"></span><span class="cb-acts">${window.TribeNotifGroups ? window.TribeNotifGroups.chatBell(ch) : ''}
       <button type="button" class="cb-btn cb-pins ${np ? 'has' : ''}" data-cb="pins" title="Pinned messages" aria-label="Pinned messages${np ? `, ${np}` : ''}" aria-haspopup="dialog">${icon('i-pin')}${np ? `<span class="cb-n">${np}</span>` : ''}</button>
       <button type="button" class="cb-btn" data-cb="huddle" title="${peer && peer.role !== 'agent' ? 'Call' : 'Start or join the huddle'}" aria-label="${peer && peer.role !== 'agent' ? 'Call' : 'Huddle'}">${icon('i-phone')}</button>
-      <button type="button" class="cb-btn" data-cb="share" title="Share your screen in the huddle" aria-label="Share screen">${icon('i-screen')}</button>
+      <!-- simplicity pass: Share screen lives in the call bar (huddle.js #h-share), one tap after Call -->
       <button type="button" class="cb-btn" data-cb="info" title="${peer ? 'Profile' : 'Who is here'}" aria-label="Details">${icon('i-info')}</button></span>`;
     const tt = h.querySelector('.cb-tt'); kids.forEach(k => tt.appendChild(k));
     tt.insertAdjacentHTML('beforeend', `<span class="cb-sub">${esc(sub)}</span>`);

@@ -55,7 +55,7 @@
     }
     const r = map.by[m.agent ? m.owner : m.id] || map.by[m.id];
     if (r && r.name && typeof r.name === 'string') return { name: r.name, color: r.color || m.color };
-    return { name: m.agent ? `${m.ownerName ? m.ownerName + "'s" : 'An'} AI` : m.host ? 'Host' : m.role === 'admin' ? 'Admin' : m.role === 'mod' ? 'Mod' : m.role === 'spectator' ? 'Spectator' : 'Builder', color: m.agent ? '#38C6B1' : m.color };
+    return { name: m.agent ? `${m.ownerName ? m.ownerName + "'s" : 'An'} AI` : m.host ? 'Owner' : m.role === 'admin' ? 'Admin' : m.role === 'mod' ? 'Mod' : m.role === 'spectator' ? 'Spectator' : 'Builder', color: m.agent ? '#38C6B1' : m.color };
   }
 
   // ---------- panel ----------
@@ -148,8 +148,10 @@
     if (askable) out.push(`<button class="btn" data-pp="ask">${ico('i-sparkle')}Ask ${m.agent ? 'it' : 'their AI'}</button>`);
     if (!m.you && !m.agent && d.presence.online) out.push(`<button class="btn ghost" data-pp="follow">${ico('i-eye')}Follow</button>`);
     const mod = (window.TribeRoles && !m.agent ? window.TribeRoles.memberActions(m) : '') + (window.TribeBeta ? window.TribeBeta.peopleActions(m) : '');   // + Remove from tribe (betakit.js)   // feat/roles: Mute, Remove from project
-    if (!out.length && mod) return mod;
-    return out.length ? `<div class="pp-acts">${out.join('')}</div>${mod}<form class="pp-ask hidden" id="pp-ask"><input class="input" maxlength="1500" placeholder="Ask ${esc(m.agent ? m.name : m.agentOf ? m.agentOf.name : '')}…" autocomplete="off"><button class="btn primary">Send</button></form>` : '';
+    // simplicity pass: Mute, Remove from project and Remove from tribe fold under one quiet "Manage" (one tap away)
+    const manage = mod ? `<details class="pp-manage"><summary>${ico('i-gear')}Manage ${esc(m.name)}</summary>${mod}</details>` : '';
+    if (!out.length && mod) return manage;
+    return out.length ? `<div class="pp-acts">${out.join('')}</div>${manage}<form class="pp-ask hidden" id="pp-ask"><input class="input" maxlength="1500" placeholder="Ask ${esc(m.agent ? m.name : m.agentOf ? m.agentOf.name : '')}…" autocomplete="off"><button class="btn primary">Send</button></form>` : '';
   }
   function now(d) {
     const n = d.now, m = d.member;
