@@ -65,7 +65,7 @@
     // feat/stablelinks: every address we know failed and the last one was a quick internet link that changes on restart
     if (i.moved && host && where === 'friend') {
       const who = T("{name}'s computer moved to a new address", { name: host });
-      return { key: 'offline', label, sub: `${who}. ${T('Ask {name} for a new link or wait — it reconnects by itself when {name} opens TribeCode.', { name: host })}`, tone: 'off', who, moved: true, ring: 'off' };
+      return { key: 'offline', label, sub: `${who}. ${T('Ask {name} for a new link or wait. It reconnects by itself when {name} opens TribeCode.', { name: host })}`, tone: 'off', who, moved: true, ring: 'off' };
     }
     // a server that runs the tribe (free cloud, your own) is never "Camp's computer"
     const who = where === 'cloud' ? T('The free cloud server isn’t answering') : where === 'server' ? T('Your server isn’t answering')

@@ -48,7 +48,7 @@ eq(A.parseInvite('#s=https%3A%2F%2Fa.com&s=https%3A%2F%2Fb.com&s=https%3A%2F%2Fc
 // the words: moved only when we know (input.moved), otherwise off or asleep
 const off = { hasToken: true, status: 'offline', role: 'builder', hostName: 'Camp Wilkins' };
 eq(describe({ ...off, moved: true }).who, "Camp's computer moved to a new address");
-assert(/Ask Camp for a new link or wait — it reconnects by itself when Camp opens TribeCode\./.test(describe({ ...off, moved: true }).sub)); n++;
+assert(/Ask Camp for a new link or wait. It reconnects by itself when Camp opens TribeCode\./.test(describe({ ...off, moved: true }).sub)); n++;
 eq(describe(off).who, "Camp's computer is off or asleep");
 eq(describe({ ...off, moved: true, role: 'host', hostName: '' }).moved, undefined, 'the tribe’s own computer never says moved');
 console.log(`addrbook_test: OK (${n} checks)`);
