@@ -496,7 +496,7 @@
         const r = await fetch(`${inv.server}/api/join`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code: inv.code, name, color: st.color }) });
         const d = await r.json(); if (!r.ok) throw new Error(d.error);
         S.set({ name, server: { url: inv.server, token: d.token }, hosting: false });
-        try { localStorage.setItem('tribecode.afterJoin', '1'); if (d.invitedBy) localStorage.setItem('tribecode.invitedBy', d.invitedBy); if (d.project) localStorage.setItem('tribecode.project:' + inv.server, d.project); } catch {}   // p13: land on the dashboard with the welcome that names who invited you
+        try { localStorage.setItem('tribecode.afterJoin', '1'); localStorage.setItem('tribecode.tribehow.joined', JSON.stringify({ at: Date.now() })); if (d.invitedBy) localStorage.setItem('tribecode.invitedBy', d.invitedBy); if (d.project) localStorage.setItem('tribecode.project:' + inv.server, d.project); } catch {}   // p13: land on the dashboard with the welcome that names who invited you
         closeInvite(); C.connect(); refresh();
       } catch (e) { toast(e.message); $('#jn-go').disabled = false; }
     };

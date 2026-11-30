@@ -105,7 +105,7 @@
       const dots = (inv.members || []).slice(0, 5).map(m => `<span style="background:${esc(m.color || '#6C7CFF')}">${esc((m.name || '?')[0].toUpperCase())}</span>`).join('');
       show(`<div class="k">${esc(inv.invitedBy)} invited you</div><h1>Join ${inv.project ? `${esc(inv.project.emoji || '')} ${esc(inv.project.name)}` : esc(inv.tribe)}</h1>
         ${dots ? `<div class="members">${dots}</div>` : ''}
-        <div class="row"><span class="dot"></span><span>The tribe is on. Pick a name next.</span></div>
+        <div class="row"><span class="dot"></span><span>${inv.host && inv.host.place === 'server' ? `The tribe is on. You'll join ${esc(inv.tribe)} on its always-on server.` : inv.host && inv.host.name ? `The tribe is on. You'll join ${esc(inv.tribe)} on ${esc(inv.host.name)}'s computer.` : 'The tribe is on. Pick a name next.'}</span></div>
         ${nextSteps()}
         <a class="btn" id="go" href="${esc(target)}">Continue</a>`);
       // Phones skip the extra tap: the next page is where the name goes.

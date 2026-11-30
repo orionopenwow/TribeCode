@@ -80,7 +80,7 @@
         const kd = await k.json(); if (k.ok && kd.path) { location.replace(kd.path); return; }
       } catch {}
     }
-    if (d.mode === 'join') { try { localStorage.setItem('tribecode.afterJoin', '1'); } catch {} }
+    if (d.mode === 'join') { try { localStorage.setItem('tribecode.afterJoin', '1'); localStorage.setItem('tribecode.tribehow.joined', JSON.stringify({ at: Date.now() })); } catch {} }
     location.replace('/');
   }
 

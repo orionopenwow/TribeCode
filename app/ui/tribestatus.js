@@ -164,7 +164,7 @@
     return `<div class="ts-panel" data-ring="${esc(d.ring || '')}"><header><span class="ts-dot" data-tone="${d.tone}" data-ring="${esc(d.ring || '')}" aria-hidden="true"></span><div><span class="eyebrow">${esc(T('Right now'))}</span><b id="ts-label">${esc(d.label)}</b></div></header>
       <p class="ts-sub">${esc(d.sub)}</p>
       ${d.tone !== 'quiet' ? `<p class="ts-note">${esc(T('Messages, tasks and edits never need a mode switch: made offline, they wait and send by themselves.'))}</p>` : ''}
-      ${acts.length ? `<div class="ts-acts">${acts.map(([k, t, p]) => `<button type="button" class="btn${p ? ' primary' : ''}" data-ts="${k}">${esc(t)}</button>`).join('')}</div>` : ''}${copySection(d)}</div>`;
+      ${acts.length ? `<div class="ts-acts">${acts.map(([k, t, p]) => `<button type="button" class="btn${p ? ' primary' : ''}" data-ts="${k}">${esc(t)}</button>`).join('')}</div>` : ''}${d.key !== 'demo' && d.key !== 'none' && root.TribeHow ? `<p class="ts-how"><button type="button" class="linkish" data-ts="how">${esc(T('How your tribe works'))}</button></p>` : ''}${copySection(d)}</div>`;
   }
   function wire(el, after) {
     el.querySelectorAll('[data-ts]').forEach(b => b.onclick = () => { if (after) after(); act(b.dataset.ts); });
@@ -197,6 +197,7 @@
     if (k === 'invite') return root.TribeInvite ? root.TribeInvite.open() : root.TribeApp && root.TribeApp.openInvite && root.TribeApp.openInvite();
     if (k === 'online') return root.TribeShare && root.TribeShare.online ? root.TribeShare.online('friends') : null;
     if (k === 'net') return root.TribeNetMap && root.TribeNetMap.open();
+    if (k === 'how') return root.TribeHow && root.TribeHow.open();   // feat/flowcreate: the same three lines as when the tribe was made
     if (k === 'host') return root.TribeHostPill && root.TribeHostPill.open();
     if (k === 'server') return root.TribeOwnServer && root.TribeOwnServer.open ? root.TribeOwnServer.open() : root.TribeSettings && root.TribeSettings.open && root.TribeSettings.open('projects');
   }

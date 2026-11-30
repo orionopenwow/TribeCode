@@ -46,6 +46,8 @@
   .me b { display: block; font-size: 14.5px; }
   .me small { color: var(--faint); font-size: 12px; }
   .big { width: 100%; height: 54px; font-size: 16.5px; }
+  .next { margin: -4px 0 14px; color: var(--muted); font-size: 13.5px; line-height: 1.5; }
+  .next[hidden] { display: none; }
   .err { color: var(--ember-ink); font-size: 13.5px; margin-top: 12px; min-height: 0; }
   .err:empty { display: none; }
   .alt { display: block; text-align: center; margin-top: 14px; font-size: 13.5px; color: var(--muted); }
@@ -79,6 +81,7 @@
       <div class="field"><label for="name">Your name</label><input class="input" id="name" maxlength="32" placeholder="e.g. Riley" autocomplete="nickname" autocapitalize="words" enterkeyhint="go" required></div>
       <div class="field"><label>Your color</label><div class="swatches" id="swatches"></div></div>
       <div class="me"><div class="avatar" id="me-av">?</div><div><b id="me-name">Your name</b><small>This is how the tribe sees you</small></div></div>
+      <p class="next" id="next" hidden></p>
       <button class="btn primary big" id="go" type="submit">Join the tribe</button>
     </form>
     <div class="err" id="err"></div>
@@ -145,7 +148,11 @@
       document.title = `Join ${d.tribe} · TribeCode`;
       $('#eyebrow').innerHTML = `<span class="dot"></span>${d.role === 'spectator' ? "You're invited to watch" : "You're invited"}`;
       $('#title').textContent = `Join ${d.tribe}`;
-      $('#lead').innerHTML = d.project ? `${esc(d.invitedBy)} invited you to <b>${esc(d.project.emoji)} ${esc(d.project.name)}</b> in ${esc(d.tribe)}. No email, no password: pick a name and you're in.` : `${esc(d.invitedBy)} invited you to code with the tribe. No email, no password: pick a name and you're in.`;
+      $('#lead').innerHTML = d.project ? `${esc(d.invitedBy)} invited you to <b>${esc(d.project.emoji)} ${esc(d.project.name)}</b> in ${esc(d.tribe)}. No email, no password: pick a name and you're in.` : `${esc(d.invitedBy)} invited you to build with the tribe. No email, no password: pick a name and you're in.`;
+      // feat/flowcreate: one line on what happens next, when the link check says whose computer runs it
+      const host = d.host || {};
+      if (host.place === 'server' || host.name) { $('#next').textContent = host.place === 'server' ? `You'll join ${d.tribe} on its always-on server, and keep a copy on this device.` : `You'll join ${d.tribe} on ${host.name}'s computer, and keep a copy on this device.`; $('#next').hidden = false; }
+      info = { tribe: d.tribe, host: host.name || '', place: host.place || 'computer' };
       $('#faces').innerHTML = d.members.map(m => `<div class="avatar" title="${esc(m.name)}" style="background:${esc(m.color)};color:${ink(m.color)}">${esc(initials(m.name))}</div>`).join('')
         + (d.members.length ? `<span class="more">${d.members.length === 1 ? esc(d.members[0].name) + ' is' : d.members.length + ' people are'} here</span>` : '');
       const hrs = Math.max(1, Math.round((Date.parse(d.expires) - Date.now()) / 3600000));
@@ -167,7 +174,7 @@
       else forget();
     }
   }
-  let retryT = null;
+  let retryT = null, info = null;
   const PEND = 'tribecode.pendingJoin';
   function remember() { try { localStorage.setItem(PEND, JSON.stringify({ server: location.origin, code, at: Date.now() })); } catch {} }
   function forget() { try { const p = JSON.parse(localStorage.getItem(PEND) || 'null'); if (p && p.code === code) localStorage.removeItem(PEND); } catch {} }
@@ -205,6 +212,7 @@
       forget();
       if (d.project) { try { localStorage.setItem('tribecode.project:' + location.origin, d.project); } catch {} }
       try { localStorage.setItem('tribecode.intro.v1', 'seen'); } catch {}
+      try { localStorage.setItem('tribecode.tribehow.joined', JSON.stringify({ at: Date.now(), ...(info || {}) })); } catch {}   // feat/flowcreate: the first Dashboard says how this tribe works (tribehow.js)
       joined(name);
       // Phones: open the app at a private device link (/m/<key>/), so "Add to Home Screen" installs an
       // app that signs itself in. iOS Home Screen apps don't share storage with Safari.

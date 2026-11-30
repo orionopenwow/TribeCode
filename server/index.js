@@ -1109,6 +1109,7 @@ async function apiInProject(req, res, url) {
     const by = members.find(x => x.id === inv.by), proj = inv.project && P.get(inv.project);
     return send(res, 200, { tribe: tribe.name, invitedBy: by ? by.name : 'someone', role: inv.role, expires: inv.expires,
       project: proj ? { name: proj.name, emoji: proj.emoji } : null,
+      host: (() => { const h = members.find(x => x.role === 'host'); return { name: h ? String(h.name || '').split(' ')[0] : '', place: CLOUD ? 'server' : 'computer' }; })(),   // feat/flowcreate: "You'll join <tribe> on <name>'s computer"
       members: (proj ? members.filter(x => proj.members[x.id]) : members).slice(0, 6).map(x => ({ name: x.name, color: x.color })) });
   }
 
