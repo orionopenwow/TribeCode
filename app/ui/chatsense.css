@@ -1,0 +1,36 @@
+/* Chat sensing: one quiet row of suggestion chips under a message (app/ui/chatsense.js). Flat matte: 1px borders,
+   luminance steps, stroke icons, no glows. Tap targets 36px on phones. */
+.cs-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 6px; position: relative;
+  opacity: 0; transform: translateY(var(--rise, 4px)); transition: opacity var(--dur-base) var(--ease-out), transform var(--dur-base) var(--ease-out); }
+.cs-row.in { opacity: 1; transform: none; }
+.cs-row.out { opacity: 0; transition: opacity var(--dur-base) var(--ease-in); }
+.cs-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 30px; padding: 0 11px; border-radius: 999px;
+  border: 1px solid var(--border); background: var(--surface); color: var(--text); font: 500 12.5px/1 var(--font, inherit); cursor: pointer;
+  transition: background-color var(--dur-quick) var(--ease-out), border-color var(--dur-quick) var(--ease-out); }
+.cs-chip .cs-i { color: var(--brand); flex: none; }
+.cs-chip:hover { background: var(--surface-2); border-color: var(--brand); }
+.cs-chip:focus-visible, .cs-more:focus-visible, .cs-menu button:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+.cs-chip:disabled { opacity: .55; cursor: default; }
+.cs-more { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 999px; border: 1px solid transparent;
+  background: transparent; color: var(--muted, var(--body)); cursor: pointer; transition: background-color var(--dur-quick) var(--ease-out); }
+.cs-more:hover { background: var(--surface-2); border-color: var(--border); }
+.cs-lbl { font: 500 11px/1 var(--mono); text-transform: uppercase; letter-spacing: .06em; color: var(--faint, var(--body)); margin-right: 2px; }
+.cs-menu { position: absolute; z-index: 30; top: calc(100% + 4px); left: 0; min-width: 230px; display: flex; flex-direction: column; padding: 4px;
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-ctl, 8px); }
+.msg.mine .cs-menu { left: auto; right: 0; }
+.cs-menu button { text-align: left; min-height: 34px; padding: 0 10px; border: 0; border-radius: 6px; background: transparent; color: var(--text); font: 13px/1.2 var(--font, inherit); cursor: pointer; }
+.cs-menu button:hover { background: var(--surface-2); }
+.cs-done { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--muted, var(--body)); }
+.cs-done .cs-i { color: var(--live); }
+.cs-set { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; }
+.cs-set span { display: flex; flex-direction: column; gap: 3px; }
+.cs-set small, .cs-set-off small { color: var(--muted, var(--body)); }
+.cs-set-off { margin-top: 10px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+@media (max-width: 720px) {
+  .cs-row { gap: 6px; }
+  .cs-chip { min-height: 36px; padding: 0 12px; font-size: 13px; }
+  .cs-more { width: 36px; height: 36px; }
+  .cs-menu { min-width: 0; width: min(280px, 80vw); }
+  .cs-menu button { min-height: 40px; }
+}
+@media (prefers-reduced-motion: reduce) { .cs-row, .cs-row.out, .cs-chip, .cs-more { transition: none; transform: none; } }
