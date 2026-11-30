@@ -1,0 +1,56 @@
+/* You and your AI (app/ui/agentyoke.js): the private thread. Flat matte: tokens, 1px borders, luminance steps only. */
+.yk-scrim { position: fixed; inset: 0; background: var(--scrim); z-index: 80; }
+.yk-sheet { position: fixed; z-index: 81; top: 50%; left: 50%; transform: translate(-50%, -50%); width: min(560px, calc(100vw - 32px)); height: min(720px, calc(100vh - 64px));
+  display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg); color: var(--text); font-family: var(--font); }
+.yk-sheet.phone { inset: 0; top: 0; left: 0; transform: none; width: 100%; height: 100%; border-radius: 0; border: 0; }
+@media (prefers-reduced-motion: no-preference) { .yk-sheet { animation: yk-in var(--dur-base) var(--ease-out); } .yk-sheet.phone { animation: none; } }
+@keyframes yk-in { from { opacity: 0; } to { opacity: 1; } }
+.yk-load { padding: 24px; }
+.yk-h { display: flex; align-items: flex-start; gap: 12px; padding: 20px 20px 14px; border-bottom: 1px solid var(--border); }
+.yk-sheet.phone .yk-h { padding: 12px 16px 10px; }
+.yk-ht { flex: 1; min-width: 0; }
+.yk-title { margin: 4px 0 2px; font-size: 20px; font-weight: 650; line-height: 1.25; }
+.yk-st { margin: 0; color: var(--muted); font-size: 13px; display: flex; align-items: center; gap: 6px; }
+.yk-on { width: 8px; height: 8px; border-radius: 50%; background: var(--live); flex: none; }
+.yk-x { min-width: 36px; min-height: 36px; }
+.yk-list { list-style: none; margin: 0; padding: 16px 20px; flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
+.yk-sheet.phone .yk-list { padding: 12px 16px; gap: 8px; }
+.yk-empty p { color: var(--muted); max-width: 40ch; line-height: 1.6; margin: 24px auto; text-align: center; }
+.yk-msg { display: flex; flex-direction: column; max-width: 82%; }
+.yk-msg.me { align-self: flex-end; align-items: flex-end; }
+.yk-msg.ai { align-self: flex-start; }
+.yk-b { background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--r); padding: 8px 12px; }
+.yk-msg.me .yk-b { background: var(--surface-3); }
+.yk-msg.ai .yk-b { border-color: var(--live); }
+.yk-who { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 2px; }
+.yk-msg.ai .yk-who { color: var(--live-ink); }
+.yk-b p { margin: 0; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+.yk-ins { margin-top: 8px; }
+.yk-msg time, .yk-act time, .yk-note time { font-size: 11px; color: var(--faint); margin-top: 2px; }
+.yk-act, .yk-note { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); padding: 2px 0; }
+.yk-act span:nth-child(2), .yk-note span:nth-child(2) { flex: 1; min-width: 0; }
+.yk-act time, .yk-note time { margin: 0; }
+.yk-ai { display: inline-flex; color: var(--live); flex: none; }
+.yk-note { border: 1px solid var(--border); border-radius: var(--r); padding: 6px 10px; background: var(--surface-2); }
+.yk-note.undone { opacity: .7; }
+.yk-quick { display: flex; gap: 8px; padding: 10px 20px 0; flex-wrap: wrap; border-top: 1px solid var(--border); }
+.yk-sheet.phone .yk-quick { padding: 8px 16px 0; flex-wrap: nowrap; overflow-x: auto; }
+.yk-chip { min-height: 36px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); font: inherit; font-size: 13px; cursor: pointer; white-space: nowrap;
+  transition: background-color var(--dur-quick) var(--ease-out), border-color var(--dur-quick) var(--ease-out); }
+.yk-chip:hover { background: var(--surface-3); border-color: var(--edge-pop); }
+.yk-comp { display: flex; gap: 8px; padding: 10px 20px; align-items: flex-end; }
+.yk-sheet.phone .yk-comp { padding: 8px 16px; }
+.yk-sheet .yk-comp textarea { flex: 1; height: 44px; min-height: 44px; max-height: 160px; resize: none; }
+.yk-send { min-height: 44px; display: inline-flex; align-items: center; gap: 6px; }
+.yk-self { display: flex; align-items: center; gap: 8px; padding: 0 20px 14px; font-size: 12px; color: var(--muted); min-height: 36px; }
+.yk-sheet.phone .yk-self { padding: 0 16px 12px; }
+.yk-row .yk-ri { display: inline-flex; color: var(--live); }
+.yk-clearer { border: 1px solid var(--border); background: var(--surface-2); border-radius: var(--r); padding: 10px 12px; margin: 0 0 8px; }
+.yk-clearer p { margin: 4px 0 8px; line-height: 1.5; }
+.yk-cr { display: flex; gap: 8px; }
+.yk-cr .btn { min-height: 36px; }
+.ic-anymcp { border: 1px solid var(--border); border-radius: var(--r); padding: 12px 14px; margin-top: 12px; background: var(--surface-2); }
+.ic-anymcp h4 { margin: 4px 0 6px; font-size: 15px; }
+.ic-anymcp p { margin: 0 0 8px; color: var(--muted); font-size: 13px; line-height: 1.5; }
+.ic-anymcp pre { font-family: var(--code); }
+.ic-intro .ic-introtext { margin: 0; padding: 10px 12px; line-height: 1.6; max-width: 65ch; font-size: 13px; color: var(--text); }

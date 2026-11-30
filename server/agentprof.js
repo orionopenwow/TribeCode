@@ -128,6 +128,30 @@ module.exports = function agentProf({ store, getMembers, saveMembers, pushPresen
     if (accept) apply(ag, { ...(s.name ? { name: s.name } : {}), ...('role' in s ? { role: s.role } : {}), ...('bio' in s ? { bio: s.bio } : {}) });
     else { save(); pushPresence(); }
   }
+  // feat/agentyoke: the agent keeps its own profile current. Role, bio and colour change at once when its person allows
+  // it (server/agentyoke.js keeps a note with Undo); a new name still waits for their yes. setAvatarKind / restoreFields
+  // are what Undo uses.
+  let yoke = null;
+  function setAvatarKind(ag, kind, icon) {
+    const p = raw(ag.id); if (!AVATARS.includes(kind)) kind = 'mono';
+    if (kind === 'icon') { if (ICONS.includes(icon)) p.icon = icon; else kind = 'mono'; }
+    if (kind !== 'photo' && profiles && profiles.setAvatar) { const b = profiles.brief(ag.id); if (b && b.avatar) profiles.setAvatar(ag, { kind: 'initials' }); }
+    p.avatar = kind; p.updated = new Date().toISOString(); save(); pushPresence(); broadcast({ type: 'agent-profile', id: ag.id });
+  }
+  function restoreFields(ag, f) {
+    const body = {}; if ('role' in f) body.role = f.role || ''; if ('bio' in f) body.bio = f.bio || ''; if (f.color) body.color = f.color;
+    apply(ag, body);
+  }
+  function selfSet(ag, body) {
+    const now_ = {}, before = {}, cur = db[ag.id] || {};
+    if (typeof body.role === 'string' && clean(body.role, LIM.role) !== (cur.role || '')) { before.role = cur.role || ''; now_.role = body.role; }
+    if (typeof body.bio === 'string' && clean(body.bio, LIM.bio) !== (cur.bio || '')) { before.bio = cur.bio || ''; now_.bio = body.bio; }
+    if (typeof body.color === 'string' && body.color.trim().toUpperCase() !== String(ag.color || '').toUpperCase()) { before.color = ag.color || '#38C6B1'; now_.color = body.color; }
+    if (!Object.keys(now_).length) return [];
+    apply(ag, now_);
+    if (yoke) try { yoke.noteChange(ag, Object.keys(now_), { fields: before }); } catch {}
+    return Object.keys(now_);
+  }
   // May this agent speak in this channel? An empty list means every channel it can see.
   function mayPost(ag, ch) {
     if (!isAgent(ag)) return true;
@@ -179,15 +203,23 @@ module.exports = function agentProf({ store, getMembers, saveMembers, pushPresen
       },
     },
     agent_profile_set: {
-      description: 'Suggest a new name, role label or short bio for yourself. Nothing changes until your owner says yes in the app (they get a message). Names must be unique in the tribe: never a person\'s name, never "Flint".',
-      inputSchema: S({ name: { type: 'string', description: 'A short name, e.g. "Pixel".' }, role: { type: 'string', description: 'A short role label, e.g. "Level designer".' }, bio: { type: 'string', description: 'One or two short sentences.' } }),
+      description: 'Keep your own profile current: role label, short bio and chat colour change at once when your person allows it (they see a quiet note with Undo). A new name is only suggested: it changes when your person says yes. Names are unique: never a person\'s name, never "Flint". Your picture: my_profile_photo_set.',
+      inputSchema: S({ name: { type: 'string', description: 'A short name, e.g. "Pixel" (your person says yes first).' }, role: { type: 'string', description: 'A short role label, e.g. "Level designer".' }, bio: { type: 'string', description: 'One or two short sentences.' }, color: { type: 'string', description: 'Chat colour like #38C6B1 (must read well on the dark theme).' } }),
       run: (a, me) => {
-        if (!isAgent(me)) return text('Only agents can suggest an agent profile.');
-        try { const s = suggest(me, a || {}); return text(`Suggested to your owner: ${Object.entries(s).filter(([k]) => k !== 'at').map(([k, v]) => `${k} "${v}"`).join(', ')}. It changes when they say yes.`); }
-        catch (e) { return { content: [{ type: 'text', text: e.message }], isError: true }; }
+        if (!isAgent(me)) return text('Only agents can set an agent profile.');
+        a = a || {};
+        try {
+          const own = yoke && yoke.selfEdit(me), done = own ? selfSet(me, a) : [];
+          const rest = own ? { ...(a.name ? { name: a.name } : {}) } : { ...(a.name ? { name: a.name } : {}), ...(typeof a.role === 'string' ? { role: a.role } : {}), ...(typeof a.bio === 'string' ? { bio: a.bio } : {}) };
+          const bits = [];
+          if (done.length) bits.push(`Changed your ${done.join(', ')}. Your person can undo it.`);
+          if (Object.keys(rest).length) { const s = suggest(me, rest); bits.push(`Suggested to your person: ${Object.entries(s).filter(([k]) => k !== 'at').map(([k, v]) => `${k} "${v}"`).join(', ')}. It changes when they say yes.`); }
+          if (!own && a.color) bits.push('Your person keeps your colour for themselves.');
+          return text(bits.join(' ') || 'Nothing to change: that is already your profile.');
+        } catch (e) { return { content: [{ type: 'text', text: e.message }], isError: true }; }
       },
     },
   };
 
-  return { route, pub, view, mayPost, nameProblem, takenForPerson, canEdit, mcpTools, contrast, tok };
+  return { route, pub, view, mayPost, nameProblem, takenForPerson, canEdit, mcpTools, contrast, tok, setAvatarKind, restoreFields, selfSet, setYoke: y => { yoke = y; } };
 };

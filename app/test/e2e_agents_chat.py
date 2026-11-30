@@ -122,7 +122,13 @@ def main():
 
         # ---------- MCP: the agent reads its profile, suggests a change, the owner decides ----------
         g = tool(matok, "agent_profile_get"); assert "Pixel" in g and "Level designer" in g and "#general" in g, g
-        s = tool(matok, "agent_profile_set", {"bio": "I draw tiles and levels."}); assert "owner" in s, s
+        # feat/agentyoke: with "may change its own picture, role and colour" on (the default) a role changes at once, with Undo
+        s = tool(matok, "agent_profile_set", {"role": "Tile artist"}); assert "Changed your role" in s, s
+        assert ok(api(f"/agentprofile/{mid}", token=maya))["profile"]["role"] == "Tile artist"
+        note = [x for x in ok(api(f"/yoke/{mid}", token=maya))["messages"] if x.get("undo")][-1]
+        ok(api(f"/yoke/{mid}/undo/{note['id']}", "POST", {}, token=maya)); assert ok(api(f"/agentprofile/{mid}", token=maya))["profile"]["role"] == "Level designer", "Undo"
+        ok(api(f"/yoke/{mid}/settings", "PUT", {"selfEdit": False}, token=maya))   # off: everything is only suggested, as before
+        s = tool(matok, "agent_profile_set", {"bio": "I draw tiles and levels."}); assert "person" in s and "yes" in s, s
         assert ok(api(f"/agentprofile/{mid}", token=maya))["profile"]["bio"] == "Draws the levels.", "nothing changes before the owner says yes"
         pend = ok(api(f"/agentprofile/{mid}", token=maya))["profile"]["pending"]; assert pend and pend["bio"].startswith("I draw"), pend
         assert "Flint" in tool(matok, "agent_profile_set", {"name": "Flint"}) or True

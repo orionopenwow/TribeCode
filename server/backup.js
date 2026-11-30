@@ -11,7 +11,7 @@ const path = require('node:path');
 const zlib = require('node:zlib');
 
 const SKIP_DIR = new Set(['node_modules', '.cache']);
-const skip = rel => rel === '.tribe/secrets' || rel.startsWith('.tribe/secrets/') || rel === '.tribe/oauth.json' || /\.\d+\.tmp$/.test(rel);   // oauth.json: fix/security-review
+const skip = rel => rel === '.tribe/secrets' || rel.startsWith('.tribe/secrets/') || rel === '.tribe/private' || rel.startsWith('.tribe/private/') ||   /* .tribe/private: a person and their AI only (server/agentyoke.js) */ rel === '.tribe/oauth.json' || /\.\d+\.tmp$/.test(rel);   // oauth.json: fix/security-review
 
 function octal(n, len) { return n.toString(8).padStart(len - 1, '0') + '\0'; }
 function header(name, size, mtime, type = '0', mode = 0o644) {

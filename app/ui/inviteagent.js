@@ -211,6 +211,8 @@
       ${pick === 'code' ? '<details class="cc-what"><summary>What\'s a terminal?</summary><p>The window where you type commands. On Windows, open the Start menu, type <b>PowerShell</b> and press Enter. On a Mac, open <b>Terminal</b> (Applications › Utilities). Paste the line, press Enter, and Claude Code joins. No Claude Code yet? Install it first, then come back to this line.</p></details>' : ''}
       ${s.signin ? `<div class="ic-approve" id="ic-approve">${approveHtml()}</div>` : ''}
       <p class="ic-behaves ic-small"><span class="ic-bdot" aria-hidden="true"></span><span>${esc(s.behaves)}${s.docs ? ` Exact menus can change between versions: <a href="${esc(s.docs)}" target="_blank" rel="noopener">its MCP docs</a>.` : ''}</span></p>
+      ${s.anymcp ? `<section class="ic-anymcp" id="ic-anymcp"><span class="eyebrow">Any other MCP app</span><h4>Works with anything that speaks MCP</h4><p>Most apps take the address and header above. An app that only starts a program uses tribecode-mcp.js: a small file with no installs. The key goes in its settings, never in the command.</p><div class="ic-row"><button type="button" class="btn" id="ic-bridge-dl">Download tribecode-mcp.js</button></div></section>` : ''}
+      ${st.intro ? `<div class="cai-block ic-block ic-intro" id="ic-intro"><div class="cai-bl"><span class="eyebrow">Then paste this in your AI</span><button type="button" class="btn cai-copy" id="ic-intro-copy">Copy</button></div><p class="ic-introtext">${esc(st.intro)}</p></div>` : ''}
       ${s.bridge ? '<p class="faint ic-small ic-nomcp">An AI that can\'t use MCP at all (a chat page with no connectors)? <button type="button" class="linkish" id="ic-bridge">Use the copy-and-paste bridge</button></p>' : ''}`;
   }
   // An app that signs in: the TribeCode page it opens may be on an address this browser isn't signed in to (the host
@@ -315,6 +317,10 @@
     };
     const nk = body.querySelector('#ic-new'); if (nk) nk.onclick = () => { const k = kind(); showSetup[k] = true; delete made[k]; target[k] = (agentsOf(k)[0] || {}).id || ''; draw(); };
     const ot = body.querySelector('#ic-other'); if (ot) ot.onclick = () => { const A = window.TribeApp; close(); if (A && A.connectClaude) A.connectClaude({ tool: 'codex', fresh: true }); };
+    const bdl = body.querySelector('#ic-bridge-dl'); if (bdl) bdl.onclick = async () => {   // feat/agentyoke: the stdio bridge (plain code, no key in it)
+      try { const r = await fetch((C.base ? C.base() : '') + '/api/agents/tribecode-mcp.js'); if (!r.ok) throw new Error('Could not get the file.'); download({ file: 'tribecode-mcp.js', text: await r.text() }); } catch (e) { toast(e.message); }
+    };
+    const ic = body.querySelector('#ic-intro-copy'); if (ic) ic.onclick = async () => { try { await navigator.clipboard.writeText(st.intro); ic.textContent = 'Copied'; } catch { toast('Select the text and copy it.'); } };
     const br = body.querySelector('#ic-bridge'); if (br) br.onclick = () => { close(); if (window.TribeAIBridge && window.TribeAIBridge.open) window.TribeAIBridge.open({}); else toast('The copy-and-paste bridge is in Agents & office: Use any free AI.'); };
     body.querySelectorAll('[data-ic-of]').forEach(sec => wireAccess(sec, sec.dataset.icOf, draw));
     wireApprove();
