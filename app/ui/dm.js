@@ -75,6 +75,7 @@
       (gone.length ? `<button class="ch-arch-t" data-arch-toggle aria-expanded="${showArchived}">${showArchived ? 'Hide' : 'Show'} archived (${gone.length})</button>${showArchived ? gone.map(crow).join('') : ''}` : '') +
       (manage ? `<button role="menuitem" class="ch-new" data-ch-new><svg class="i"><use href="#i-plus"/></svg>New channel</button>` : '') +
       `<div class="menu-label">Direct messages</div>` +
+      (window.TribeYoke ? window.TribeYoke.rowsHtml() : '') +   // feat/agentyoke: "You and Pixel", the private thread with your AI
       (ag ? row(ag, '<svg class="i spark"><use href="#i-sparkle"/></svg>') : '') +
       (people.map(m => row(m, `<span class="mini-dot ${m.online ? 'on' : ''}"></span>`)).join('') || '<div class="menu-empty">Invite friends to message them.</div>');
     document.body.appendChild(menu);
@@ -83,6 +84,7 @@
     menu.style.top = Math.min(innerHeight - menu.offsetHeight - 8, r.bottom + 4) + 'px';
     menu.style.left = Math.max(8, Math.min(innerWidth - menu.offsetWidth - 8, r.left)) + 'px';
     menu.querySelectorAll('[data-dm]').forEach(b => b.onclick = () => open(b.dataset.dm));
+    if (window.TribeYoke) window.TribeYoke.wireRows(menu, closeMenu);
     menu.querySelectorAll('[data-ch]').forEach(b => b.onclick = () => openChannel(b.dataset.ch));
     menu.querySelectorAll('[data-chm]').forEach(b => b.onclick = e => { e.stopPropagation(); CH() && CH().menu(b.dataset.chm, b); });
     const nw = menu.querySelector('[data-ch-new]'); if (nw) nw.onclick = () => { closeMenu(); CH().create(); };

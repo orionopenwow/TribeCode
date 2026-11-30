@@ -236,7 +236,7 @@ module.exports = function codefiles({ P, claims = null, identity = null, member 
   const lockedBy = (rel, me) => { if (!claims) return null; const ov = (a, b) => a === b || (b.endsWith('/') && a.startsWith(b)) || (a.endsWith('/') && b.startsWith(a)); return claims.list().find(c => c.by !== me.id && ov(rel, c.path)) || null; };
   let chain = Promise.resolve();
   const serial = fn => { const p = chain.then(fn, fn); chain = p.catch(() => {}); return p; };
-  async function save(repo, rel, text, msg, me) {
+  async function save(repo, rel, text, msg, me, o = {}) {   // o.wait: always wait for an OK (MCP submit_for_ok, feat/agentyoke)
     if (!rel || SECRET.test(rel.split('/').pop())) throw bad(403, 'that file can\'t be edited here');
     if (typeof text !== 'string' || text.length > MAX_VIEW) throw bad(413, 'too big to save here (1 MB max)');
     const lk = lockedBy(rel, me); if (lk) throw bad(423, `${lk.name || 'Someone'} has locked ${lk.path}${lk.note ? ' (' + lk.note + ')' : ''}. Ask them to unlock it.`);
@@ -248,7 +248,7 @@ module.exports = function codefiles({ P, claims = null, identity = null, member 
     try { if (fs.lstatSync(abs).isSymbolicLink()) throw bad(403, 'links can\'t be edited here'); } catch (e) { if (e.status) throw e; }
     const pid = P.current() || P.defaultId();
     // p15: no right to change the main version here: the save goes to their own line and waits for an OK
-    if (living && !living.canMain(me, pid)) { const r = await living.write(pid, me, rel, text); broadcast({ type: 'repo', project: pid }); return { saved: true, committed: true, waiting: true, same: !!r.same }; }
+    if (living && (o.wait || !living.canMain(me, pid))) { const r = await living.write(pid, me, rel, text); broadcast({ type: 'repo', project: pid }); return { saved: true, committed: true, waiting: true, same: !!r.same }; }
     return serial(async () => {
       fs.writeFileSync(abs, text);
       if (living) {   // p15: one readable version per burst of saves, with the person as the author
@@ -273,7 +273,7 @@ module.exports = function codefiles({ P, claims = null, identity = null, member 
     });
   }
   // feat/agents-free: DELETE /api/code/file?path=&message=  removes a file and commits it (the AI bridge's Undo of a new file)
-  async function remove(repo, rel, msg, me) {
+  async function remove(repo, rel, msg, me, o = {}) {
     if (!rel || SECRET.test(rel.split('/').pop())) throw bad(403, 'that file can\'t be changed here');
     const lk = lockedBy(rel, me); if (lk) throw bad(423, `${lk.name || 'Someone'} has locked ${lk.path}. Ask them to unlock it.`);
     if (rel.split('/').some(x => SKIP.has(x) || x === '.git')) throw bad(403, 'that file can\'t be changed here');   // harden
@@ -282,7 +282,7 @@ module.exports = function codefiles({ P, claims = null, identity = null, member 
     if (!st.isFile()) throw bad(400, 'not a file');
     const realParent = fs.realpathSync(path.dirname(abs)); if (realParent !== repo && !realParent.startsWith(repo + path.sep)) throw bad(400, 'paths stay inside the repo');
     const pid = P.current() || P.defaultId();
-    if (living && !living.canMain(me, pid)) { await living.write(pid, me, rel, null); return { removed: true, committed: true, waiting: true }; }   // p15
+    if (living && (o.wait || !living.canMain(me, pid))) { await living.write(pid, me, rel, null); return { removed: true, committed: true, waiting: true }; }   // p15
     return serial(async () => {
       fs.unlinkSync(abs);
       if (living) { const r = await living.saved(pid, me, [rel], { label: rel.split('/').pop() }); broadcast({ type: 'repo', project: pid }); return { removed: true, committed: !!r.committed }; }
@@ -339,8 +339,8 @@ module.exports = function codefiles({ P, claims = null, identity = null, member 
         else if (!canEdit(me)) return fail(res, 403, 'ask the host to make you a builder to edit code');
       } catch (e) { return fail(res, e.status || 500, e.status ? e.message : 'could not save'); }
       try {
-        if (b === 'file' && m === 'PUT') { const body = req._cfBody; return send(res, 200, await save(repo, clean(body.path), body.text, body.message, me)); }
-        if (b === 'file' && m === 'DELETE') return send(res, 200, await remove(repo, clean(url.searchParams.get('path')), url.searchParams.get('message'), me));   // feat/agents-free: Undo of a new file
+        if (b === 'file' && m === 'PUT') { const body = req._cfBody; return send(res, 200, await save(repo, clean(body.path), body.text, body.message, me, { wait: body.wait === true })); }
+        if (b === 'file' && m === 'DELETE') return send(res, 200, await remove(repo, clean(url.searchParams.get('path')), url.searchParams.get('message'), me, { wait: url.searchParams.get('wait') === '1' }));   // feat/agents-free: Undo of a new file
         if (b === 'lock' && m === 'POST') { if (!claims) return fail(res, 501, 'locks are off'); const body = await readBody(req); const r = claims.claim(clean(body.path), body.note || 'editing in TribeCode', me); return r.conflict ? fail(res, 423, `${r.conflict.name || 'Someone'} already locked ${r.conflict.path}`) : send(res, 200, r); }
         if (b === 'lock' && m === 'DELETE') { if (!claims) return fail(res, 501, 'locks are off'); return send(res, 200, { released: !!claims.release(clean(url.searchParams.get('path')), me) }); }
       } catch (e) { return fail(res, e.status || 500, e.status ? e.message : 'could not save'); }

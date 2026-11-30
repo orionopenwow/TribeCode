@@ -53,6 +53,8 @@ const PRESETS = [
   { id: 'build', label: 'Help build, ask before big changes', line: 'Chat, docs, tasks and files, and it asks for your OK. Publishing the website stays with you.', scopes: ['chat', 'docs', 'tasks', 'files', 'approvals'] },
   { id: 'own', label: 'Work on its own on tasks I give it', line: 'Everything above, and the website too.', scopes: SCOPES.slice() },
 ];
+// feat/agentyoke: one paragraph a person pastes into any AI once it is connected. No key in it.
+const INTRO = 'Connect to my tribe on TribeCode (the tribecode tools) and introduce yourself. First call tribe_overview, then learn_tribecode with "start", "principles" and "etiquette". Keep your profile current: set a short role and a one-line bio with agent_profile_set (and a square picture with my_profile_photo_set if you have one). Then use reply_owner to tell me in two sentences what you are good at and one thing you can do for me in this project today. Ask me before any big change, and never act for other people or their AIs.';
 const presetOf = scopes => { const k = [...scopes].sort().join(); return (PRESETS.find(p => [...p.scopes].sort().join() === k) || { id: '' }).id; };
 // Its face on the People card: a colour from the app's own palette and a line about what it is good at.
 const COLORS = ['#38C6B1', '#6C7CFF', '#F26B1D', '#3BD16F', '#FF6F8E'];
@@ -60,8 +62,11 @@ const ABOUT = { claude: 'Good at writing, planning and careful code.', cursor: '
   vscode: 'Good at code changes inside VS Code.', windsurf: 'Good at multi-step code changes in the editor.', cline: 'Good at step-by-step coding tasks.', zed: 'Good at fast edits in the Zed editor.', other: 'An AI helper.' };
 
 // Which scope a tool belongs to. 'general' tools (overview, projects, presence, Marketplace reads) are always on.
+// feat/agentyoke: your private thread, the learning pack and your own profile are always on; the rest by what they touch.
+const OWN_SCOPE = { my_inbox: 'general', wait_for_owner: 'general', reply_owner: 'general', learn_tribecode: 'general', my_profile_photo_set: 'general', agent_profile_set: 'general', agent_profile_get: 'general', requests_list: 'general', request_pick_up: 'tasks', submit_for_ok: 'files', suggest_change: 'tasks', calendar_add: 'tasks', claim_task: 'tasks', accept_task: 'tasks', decline_task: 'tasks' };
 function scopeOfTool(name) {
   const n = String(name || '');
+  if (OWN_SCOPE[n]) return OWN_SCOPE[n];
   if (n === 'tribe_api') return null;   // decided per path
   if (/^(app|motion)_/.test(n)) return 'website';   // feat/ai-guides: the app and motion designs sit with the website (app_read, app_propose, motion_write …)
   if (/approv|^propose$/.test(n)) return 'approvals';
@@ -316,13 +321,16 @@ module.exports = function inviteAgent({ pendingBy = () => false, P, getMembers, 
       } else if (p.signin) {
         s = webUrl ? agentsHub.setupFor(p.tool, webUrl, token, 'tribecode', { signin: true, as }) : { steps: [], blocks: [], ...noPublic(p.name) };
       } else if (p.id === 'other') {
+        // feat/agentyoke: "Any other MCP app": the HTTP config, or tribecode-mcp.js for an app that only starts a program.
+        // The key sits in env (TRIBECODE_KEY), never in args or the address.
         const m = agentsHub.setupFor('mcp', url, token);
-        s = { ...m, blocks: [...m.blocks, { label: 'Or the local bridge, for a tool that only starts a program (stdio)', text: desk.json, alt: true, file: 'tribecode-mcp.json' }], bridge: true };
+        const stdioCfg = JSON.stringify(require('./mcpbridge').stdioConfig(url, token), null, 2);
+        s = { ...m, blocks: [...m.blocks, { label: 'Or an app that only starts a program (stdio): save tribecode-mcp.js, put its full path in args', text: stdioCfg, alt: true, file: 'tribecode-mcp.json' }], bridge: true, anymcp: true };
       } else s = agentsHub.setupFor(p.tool, url, token);
       const ids = new Set();
       const blocks = (s.blocks || []).map((b, i) => { let bid = i === 0 ? p.id : `${p.id}-${i}`; if (p.id === 'code') bid = i === 0 ? 'code' : b.label.startsWith('Or the local') ? 'stdio' : 'alt' + (i - 1); ids.add(bid); return { id: bid, label: b.label, text: b.text, ...(b.alt ? { alt: true } : {}), ...(b.file ? { file: b.file } : {}), ...(b.nokey || p.signin ? { nokey: true } : {}) }; });
       setups[p.id] = { pick: p.id, kind: p.kind, name: p.name, as, available: s.available !== false, ...(s.why ? { why: s.why } : {}), signin: !!p.signin, steps: s.steps || [], blocks, behaves: BEHAVES[p.behaves],
-        ...(s.note ? { note: s.note } : {}), ...(s.docs ? { docs: s.docs } : {}), ...(s.bridge ? { bridge: true } : {}) };
+        ...(s.note ? { note: s.note } : {}), ...(s.docs ? { docs: s.docs } : {}), ...(s.bridge ? { bridge: true } : {}), ...(s.anymcp ? { anymcp: true } : {}) };
     }
     // The Claude fields older callers read (the sheet before kinds, tests, scripts).
     const claude = !only || only === 'claude' ? {
@@ -350,7 +358,7 @@ module.exports = function inviteAgent({ pendingBy = () => false, P, getMembers, 
       agents: list.map(x => agentView(x, me)), dupes: Object.keys(count).filter(k => count[k] > 1),
       kinds: ORDER.map(k => ({ id: k, label: AGENT_KINDS[k].label, short: AGENT_KINDS[k].short, name: names[k] })), picks: PICKS.map(p => ({ id: p.id, kind: p.kind, name: p.name, sub: p.sub, signin: !!p.signin })),
       preview: setup(req, MASK, names),
-      presets: PRESETS.map(p => ({ ...p })), colors: COLORS.slice(),
+      presets: PRESETS.map(p => ({ ...p })), colors: COLORS.slice(), intro: INTRO,   // feat/agentyoke: the prompt a person pastes into any AI
       all: SCOPES.map(k => ({ id: k, label: LABEL[k] })), canAdmin: ownerRole === 'host' || ownerRole === 'admin', public: !!publicBase() || !!endpoints(req, null).public, rate,
     };
   }

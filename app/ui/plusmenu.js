@@ -31,8 +31,9 @@
     window.TribeSched && me().role !== 'spectator' ? window.TribeSched.plusItem() : { hide: true },   // p16: Send later (sched.js)
     { k: 'task', icon: 'i-check', t: 'Task', s: draft() ? `“${draft().slice(0, 40)}”` : 'Add it to the board' },
     { k: 'askagent', icon: 'i-robot', t: 'Ask an agent', s: 'The next connected agent picks it up, no AI of your own needed', hide: inDm() || me().role === 'spectator' || !window.TribeAskAgent },   // feat/any-llm
-    myAgent() ? { k: 'claude', icon: 'i-sparkle', t: 'Ask my AI', s: 'Opens your private chat with it' }
+    myAgent() ? { k: 'claude', icon: 'i-sparkle', t: window.TribeYoke ? `Ask ${String(myAgent().name).replace(/^.+?['’]s\s+/, '')}` : 'Ask my AI', s: window.TribeYoke ? (draft() ? 'Sends your draft to your private thread; insert its answer' : 'Opens your private thread with it') : 'Opens your private chat with it' }
       : { k: 'ai', icon: 'i-sparkle', t: 'Ask AI', s: draft() ? `“${draft().slice(0, 40)}”` : 'The tribe\'s AI answers here, no AI of your own needed', hide: inDm() || me().role === 'spectator' },
+    { k: 'clearer', icon: 'i-sparkle', t: 'Clearer version', s: 'The tribe\'s brain rewrites your draft. You pick', hide: !draft() || !window.TribeYoke || !window.TribeYoke.brainNow() },   // feat/agentyoke: only when the brain is on
     { k: 'meet', icon: 'i-calendar', t: inDm() ? 'Schedule a call' : 'Schedule a meeting', s: inDm() ? 'Just you two, with a reminder and Join' : 'A time, who, an agenda; everyone can say if they\'re going', hide: !window.TribeMeetings || me().role === 'spectator' },   // p14
     { k: 'remind', icon: 'i-sun', t: 'Reminder or event', s: 'Like “playtest friday 7pm”', hide: !window.TribePlan },
     { k: 'note', icon: 'i-doc', t: 'Note', s: 'Into the living notes' },
@@ -95,6 +96,8 @@
       const i = input(); if (i) { i.value = '@ai ' + text.replace(/^@ai\s*/i, ''); i.dispatchEvent(new Event('input', { bubbles: true })); i.focus(); }   // they press send; the question shows in chat
       return;
     }
+    if (k === 'clearer' && window.TribeYoke) return window.TribeYoke.clearer(text);   // feat/agentyoke
+    if (k === 'claude' && window.TribeYoke && myAgent()) return window.TribeYoke.askDraft(text);   // feat/agentyoke: "You and Pixel"
     if (k === 'claude') {
       const ag = myAgent();
       if (!ag) { const b = $('#cc-connect'); if (b) b.click(); return; }

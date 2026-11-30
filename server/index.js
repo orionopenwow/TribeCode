@@ -869,6 +869,13 @@ function mcpScope(me, wanted, fn) {
   if (!pid) throw new Error(wanted ? `No project "${wanted}" (list_projects shows yours)` : 'You are not in any project');
   return P.inProject(pid, fn);
 }
+// feat/agentyoke: your AI and you (server/agentyoke.js): the private thread, the learning pack, first-class tools.
+const agentYoke = require('./agentyoke')({ base: baseStore, P, getMembers: () => members, nameOf, sendTo, isRunning: mid => { const a = agentSeen.get(mid); return !!a && Date.now() - a.at < AGENT_IDLE; },
+  profiles, agentProf, llm, VERSION, changelog: path.join(__dirname, '..', 'CHANGELOG.md'), readVision: () => readVision(), port: PORT, toolNames: () => (mcp ? mcp.tools : []),
+  readContext: () => { try { const h = hubFor(P.current() || P.defaultId()), c = h && h.context && h.context.current ? h.context.current() : null; return typeof c === 'string' ? c : (c && c.md) || ''; } catch { return ''; } }, log: m => console.error('  ' + m) });
+agentProf.setYoke(agentYoke);
+const mergeRes = (a, b) => ({ list: () => [...a.list(), ...b.list()], read: (u, me) => { const x = a.read(u, me); return x != null ? x : b.read(u, me); } });
+const mergePrompts = (a, b) => ({ list: () => [...a.list(), ...b.list()], get: (n, g, me) => a.get(n, g, me) || b.get(n, g, me) });
 const mcp = makeMcp({
   extra: repoHub, scope: mcpScope,
   projects: me => P.visibleTo(me).map(p => ({ id: p.id, name: p.name, repo: !!p.repo, yours: p.id === agentProject(me) })),
@@ -885,8 +892,8 @@ const mcp = makeMcp({
       t.updated = new Date().toISOString(); t.updatedBy = me.id; return saveTask(t);
     },
   },
-  resources: () => aiGuides.resources, prompts: () => aiGuides.prompts,
-  docs, claims, extraTools: { ...aiGuides.mcpTools, ...agentTools, ...appCreator.mcpTools, ...motionStudio.mcpTools, ...visuals.mcpTools, ...mcpFlow.tools, ...makeWorkshopMcp(workshop, { current: () => P.current() }), ...require('./mcp-preview')(preview, P), ...whiteboard.mcpTools, ...showcase.mcpTools, ...siteDesign.mcpTools, ...suggestEngine.mcpTools, ...captures.mcpTools, ...(brainHub ? brainHub.mcpTools : {}), ...assetLib.mcpTools, ...company.mcpTools, ...taskFlow.mcpTools, ...ledger.mcpTools, ...seatpilot.mcpTools, ...talent.mcpTools /* v0.27 company */, ...market.mcpTools, ...academy.mcpTools, ...flintMem.mcpTools, ...agentProf.mcpTools, ...publishHub.mcpTools, ...jamHub.mcpTools, ...pinsHub.mcpTools, ...buildKit.mcpTools, ...canvasAI.mcpTools, ...inviteClaude.mcpTools() }, port: PORT, gate: { tool: (me, n, a) => office.refuse() || inviteClaude.gateTool(me, n, a), listable: (me, n) => inviteClaude.listable(me, n) }, coordTools: h => { const shipTools = ship.mcpTools(h); return { ...coord.mcpTools(h), ...agentnet.mcpTools(h), ...canvasAI.mcpTools, ...shipTools, ...syncHub.mcpTools(h, shipTools), ...checksHub.mcpTools(h) }; },   // sync wraps ship_status and adds ship_now; request_ship and the rest stay
+  resources: () => mergeRes(aiGuides.resources, agentYoke.resources), prompts: () => mergePrompts(aiGuides.prompts, agentYoke.prompts), yoke: agentYoke,
+  docs, claims, extraTools: { ...aiGuides.mcpTools, ...agentTools, ...appCreator.mcpTools, ...motionStudio.mcpTools, ...visuals.mcpTools, ...mcpFlow.tools, ...makeWorkshopMcp(workshop, { current: () => P.current() }), ...require('./mcp-preview')(preview, P), ...whiteboard.mcpTools, ...showcase.mcpTools, ...siteDesign.mcpTools, ...suggestEngine.mcpTools, ...captures.mcpTools, ...(brainHub ? brainHub.mcpTools : {}), ...assetLib.mcpTools, ...company.mcpTools, ...taskFlow.mcpTools, ...ledger.mcpTools, ...seatpilot.mcpTools, ...talent.mcpTools /* v0.27 company */, ...market.mcpTools, ...academy.mcpTools, ...flintMem.mcpTools, ...agentProf.mcpTools, ...publishHub.mcpTools, ...jamHub.mcpTools, ...pinsHub.mcpTools, ...buildKit.mcpTools, ...canvasAI.mcpTools, ...inviteClaude.mcpTools(), ...agentYoke.mcpTools }, port: PORT, gate: { tool: (me, n, a) => office.refuse() || inviteClaude.gateTool(me, n, a), listable: (me, n) => inviteClaude.listable(me, n) }, coordTools: h => { const shipTools = ship.mcpTools(h); return { ...coord.mcpTools(h), ...agentnet.mcpTools(h), ...canvasAI.mcpTools, ...shipTools, ...syncHub.mcpTools(h, shipTools), ...checksHub.mcpTools(h) }; },   // sync wraps ship_status and adds ship_now; request_ship and the rest stay
   chat: {
     post(me, text, channel) {   // feat/chat2: optional channel ("design", "#design"); #general by default
       const tx = str(text, 4000); if (!tx) return; const muted = perms.muteBlock(me); if (muted) throw new Error(muted);   /* feat/roles */
@@ -1195,6 +1202,10 @@ async function apiInProject(req, res, url) {
     if (h !== null) return;
   }
 
+  if (a === 'agents' && (b === 'bridge.js' || b === 'tribecode-mcp.js') && m === 'GET') {   // feat/agentyoke: tribecode-mcp.js, the stdio bridge for any MCP app (plain code, no secrets)
+    res.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8', 'Content-Disposition': 'attachment; filename="tribecode-mcp.js"', 'Cache-Control': 'no-cache', 'X-Content-Type-Options': 'nosniff', 'Access-Control-Allow-Origin': '*' });
+    return res.end(require('./mcpbridge').source());
+  }
   if (a === 'agents' && b === 'bridge.js') { const h = await agentsHub.route(req, res, ctx()); if (h !== null) return; }   // the stdio bridge (plain code, no secrets)
   if (a === 'approvals') { const h = await approvals.route(req, res, { m, b, c, me, url, readBody, send, fail }); if (h !== null) return; }
   if (a === 'projects' && c === 'website') { if ((await siteFlint.route(req, res, ctx())) !== null) return; const h = await showcase.route(req, res, ctx()); if (h !== null) return; }   // Website (signed preview links need no key)
@@ -1291,6 +1302,7 @@ async function apiInProject(req, res, url) {
   if (a === 'code') return codeFiles.route(req, res, ctx());   // feat/files-code
   if (a === 'moderation') return moderation.route(req, res, ctx());   // feat/appstore: report, block, filter
   if (a === 'places') return places.route(req, res, { me, send, fail, readBody, b, m });   // feat/presence: where everyone is
+  if (a === 'yoke') return agentYoke.route(req, res, ctx());   // feat/agentyoke: You and your AI (server/agentyoke.js)
   if (a === 'agentprofile') return agentProf.route(req, res, { ...ctx(), visible: mid => presenceFor(me).some(x => x.id === mid) });   // feat/p15-agents-chat
   if (a === 'profile') return profiles.route(req, res, ctx(), { visible: mid => presenceFor(me).some(x => x.id === mid) });   // feat/profiles
   if (a === 'channels') return chans.route(req, res, ctx());   // feat/chat2
