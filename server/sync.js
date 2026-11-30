@@ -43,7 +43,7 @@ const fail = (status, msg) => Object.assign(new Error(msg), { status });
 // Anything that looks like a credential is cut out of every message that leaves this module.
 const scrub = s => String(s || '').replace(/(gh[pousr]_|github_pat_)[A-Za-z0-9_]+/g, '[token]').replace(/\/\/[^/@\s]+@/g, '//').replace(/password=\S+/gi, 'password=[token]');
 
-module.exports = function sync({ serial = null, loose = null, P, W, base, getMembers, approvals, broadcast, postChat, nameOf, perms, pushAuth, brain = null, resetHub, checkShared = null, onShipped = null, display = p => p, tribeName = () => 'tribe', log = () => {} }) {
+module.exports = function sync({ serial = null, loose = null, P, W, base, getMembers, approvals, broadcast, postChat, nameOf, perms, pushAuth, brain = null, resetHub, checkShared = null, onShipped = null, onPulled = null, display = p => p, tribeName = () => 'tribe', log = () => {} }) {
   const file = pid => `.tribe/sync/${String(pid).replace(/[^\w-]/g, '_')}.json`;
   const load = pid => { const d = base.readJSON(file(pid), null) || {}; return { settings: { ...DEFAULTS(), ...(d.settings || {}) }, log: d.log || [], conflict: d.conflict || null, lastShip: d.lastShip || null, lastPull: d.lastPull || null, lastAuto: d.lastAuto || 0, pending: d.pending || null, remote: d.remote || null }; };
   const save = (pid, s) => { fs.mkdirSync(base.p('.tribe/sync'), { recursive: true }); s.log = (s.log || []).slice(0, 50); base.writeJSON(file(pid), s); };
@@ -221,7 +221,9 @@ module.exports = function sync({ serial = null, loose = null, P, W, base, getMem
     const s = load(pid);
     if (!s.settings.repo) throw fail(400, 'Connect a GitHub repo first.');
     if (s.settings.paused) throw fail(409, 'Sync is paused.');
-    return once(pid, async () => { const dir = repoDir(pid); await commitLocal(pid, dir, s, me, null); return pullIn(pid, me, how); });
+    const r = await once(pid, async () => { const dir = repoDir(pid); await commitLocal(pid, dir, s, me, null); return pullIn(pid, me, how); });
+    if (onPulled) setTimeout(() => { try { onPulled(pid, me); } catch {} }, 0);   // feat/requests: Get the latest also catches up on requests decided on GitHub
+    return r;
   }
   // p15: serial = the living repo's queue for this project (living.js), so a ship never runs in the middle of a save
   const once = async (pid, fn) => { if (busy.has(pid)) throw fail(409, 'A ship or pull is already running.'); busy.set(pid, 1); push(pid); try { return await (serial ? serial(pid, fn) : fn()); } finally { busy.delete(pid); push(pid); } };
@@ -348,6 +350,28 @@ module.exports = function sync({ serial = null, loose = null, P, W, base, getMem
     return { pushed: !r.code };
   }
 
+  // feat/requests: a request's line goes to GitHub as people/<name> when Backup on GitHub is on (never forced), and
+  // GitHub's API answers with the asker's own sign-in, else the owner's. The token never leaves this module.
+  const backupOn = pid => { const st = load(pid).settings; return !!(st.repo && st.kind === 'github' && st.mode === 'auto' && !st.paused); };
+  async function pushLine(pid, br, me) {
+    const st = load(pid).settings;
+    if (!backupOn(pid) || !/^people\/[a-z0-9-]{1,80}$/.test(String(br))) return { pushed: false, why: 'off' };
+    const dir = repoDir(pid); if (!dir || !W.isRepo(dir)) return { pushed: false, why: 'This project has no git history to send.' };
+    await healthy(st, dir); const a = auth(me);
+    const r = await git(dir, ['push', '--quiet', REMOTE, `refs/heads/${br}:refs/heads/${br}`], { pre: a.args, env: a.env });
+    if (!r.code) { const sha = await git(dir, ['rev-parse', `refs/heads/${br}`]); if (!sha.code) await git(dir, ['update-ref', `refs/remotes/${REMOTE}/${br}`, sha.out]); }   // it has left: never folded again
+    return r.code ? { pushed: false, why: /rejected|non-fast-forward|fetch first/i.test(r.err) ? 'GitHub already has an older copy of these changes' : r.err.split('\n')[0] } : { pushed: true };
+  }
+  async function githubApi(pid, me, method, p, body) {
+    const tok = (auth(me).env || {}).TRIBE_GIT_TOKEN; if (!tok) return { ok: false, status: 401, data: { message: 'nobody here is signed in to GitHub' } };
+    const api = String(process.env.TRIBE_GITHUB_API || 'https://api.github.com').replace(/\/+$/, '');
+    try {
+      const r = await fetch(`${api}${p}`, { method, headers: { Authorization: `Bearer ${tok}`, Accept: 'application/vnd.github+json', 'Content-Type': 'application/json', 'User-Agent': 'TribeCode' }, body: body ? JSON.stringify(body) : undefined, signal: AbortSignal.timeout(20_000) });
+      const data = await r.json().catch(() => ({}));
+      return { ok: r.ok, status: r.status, data: r.ok ? data : { message: scrub(data.message || String(r.status)) } };
+    } catch (e) { return { ok: false, status: 0, data: { message: scrub(e.message) } }; }
+  }
+
   // ---------- auto-ship ----------
   const SYS = { id: 'tribecode', name: 'TribeCode', role: 'system' };
   const ask = (pid, title, details, who) => P.inProject(pid, () => approvals.create({ kind: 'sync-ship', risk: 'low', title, details }, who));
@@ -464,5 +488,5 @@ module.exports = function sync({ serial = null, loose = null, P, W, base, getMem
     };
   }
 
-  return { route, status, changes, connect, disconnect, ship, pull, pushRef, undo, resolve, auto, onApproval, onTaskDone, onSave, onRelease, tick, mcpTools, load, scrub };
+  return { route, status, changes, connect, disconnect, ship, pull, pushRef, pushLine, githubApi, backupOn, undo, resolve, auto, onApproval, onTaskDone, onSave, onRelease, tick, mcpTools, load, scrub };
 };

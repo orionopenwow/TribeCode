@@ -291,6 +291,7 @@ ${canEdit ? `        <section class="pj-context pj-files-slim${filesOpen ? ' ope
       <div id="pj-crit-slot"></div><!-- feat/dash-preview: the main project's preview, then Needs attention (dashband.js) -->
       ${started ? `<nav class="pj-living pj-glance pj-glance-slim" id="pj-living" aria-label="At a glance">${tiles.map(t => `<button class="gl-tile gl-${t.k} ${t.hot ? 'hot' : ''} ${t.n ? '' : 'zero'}" data-go="${t.go}" style="--gc:${t.c}" title="${esc(t.act)}" aria-label="${t.label}: ${t.n} · ${esc(t.line)}. ${t.act}">${ico(t.icon, 14)}${t.n && t.k !== 'unread' ? `<b class="gl-num">${t.n}</b>` : ''}<span class="gl-line">${esc(t.k === 'company' ? `${t.label} · ${t.line}` : t.line)}</span>${t.hot ? '<i class="gl-dot" aria-hidden="true"></i>' : ''}</button>`).join('')}</nav>` : ''}<!-- p12: At a glance is one slim line of counts (the big tiles crowded the preview) -->
       ${hero ? '' : '<div id="pj-next-slot"></div>'}<!-- feat/help-next: one next step on the way to a published link (nextstep.js); the setup steps above come first -->
+      <div id="pj-req-slot"></div><!-- feat/requests: Requests and your Add to main / Ask to add (requests.js) -->
       <div id="pj-share-slot"></div><!-- feat/real-tribe: Sharing and backup, one plain card in place of the header pills (sharecard.js) -->
       <div id="pj-suggest-slot"></div><!-- the tribe's suggestions: the best two and the count (suggest.js) -->
       <div id="pj-reco-slot"></div><!-- v0.27: recommended next for this project (reco.js) -->

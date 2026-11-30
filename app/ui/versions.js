@@ -108,7 +108,7 @@
     if (!list.length) { box.innerHTML = ''; return; }
     const can = lv.can && lv.can.decide;
     box.innerHTML = `<span class="eyebrow">${can ? 'Changes waiting for your OK' : 'Waiting for an OK'}</span>
-      <ul class="vr-wl">${list.map(w => `<li><button type="button" class="vr-wrow" data-wait="${esc(w.key)}">${avatar(w.byName)}<span class="vr-t"><b>${esc(w.byName)}</b><small>${w.files} file${w.files === 1 ? '' : 's'} · <i class="add">+${w.add}</i> <i class="del">−${w.del}</i> · ${w.status === 'conflict' ? 'needs a person' : w.status === 'changes' ? 'asked for changes' : 'waiting for OK'}</small></span></button></li>`).join('')}</ul>`;
+      <ul class="vr-wl">${list.map(w => `<li><button type="button" class="vr-wrow" data-wait="${esc(w.key)}">${avatar(w.byName)}<span class="vr-t"><b>${esc(w.byName)}</b><small>${w.files} file${w.files === 1 ? '' : 's'} · <i class="add">+${w.add}</i> <i class="del">−${w.del}</i> · ${w.status === 'conflict' ? 'needs a person' : w.status === 'changes' ? 'asked for changes' : w.status === 'draft' ? 'not sent yet' : 'waiting for OK'}</small></span></button></li>`).join('')}</ul>`;
     box.querySelectorAll('[data-wait]').forEach(b => b.onclick = () => showWaiting(b.dataset.wait));
     if (list.some(w => w.mine)) {   // your own waiting changes can go to GitHub too, when you allow it (and Backup is on)
       box.insertAdjacentHTML('beforeend', `<label class="vr-share"><input type="checkbox" id="vr-share"${lv.shareMine ? ' checked' : ''}> <span>Also back up my waiting changes on GitHub</span></label>`);

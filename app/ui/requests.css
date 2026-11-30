@@ -1,0 +1,62 @@
+/* Requests (feat/requests): the Add to main / Ask to add bar and the Requests list. Flat matte, tokens only. */
+.rq-bar { display: grid; gap: 8px; padding: 12px 14px; border: 1px solid var(--edge); border-radius: var(--r-sm); background: var(--surface-2); }
+.rq-bar.rq-quiet { padding: 10px 14px; }
+.rq-row1 { display: flex; align-items: baseline; gap: 8px; }
+.rq-sum { display: grid; gap: 2px; color: var(--text); font-size: 14px; line-height: 1.4; }
+.rq-sum small { color: var(--muted); font-size: 12px; }
+.rq-bar .add, .rq-item .add { color: var(--live-ink); font-style: normal; font-variant-numeric: tabular-nums; }
+.rq-bar .del, .rq-item .del { color: var(--alert); font-style: normal; font-variant-numeric: tabular-nums; }
+.rq-send { display: flex; gap: 8px; align-items: center; }
+.rq-send .rq-msg { flex: 1; min-width: 0; min-height: 36px; }
+.rq-go { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; white-space: nowrap; }
+.rq-n { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; border: 1px solid currentColor; font-size: 11px; font-weight: 600; line-height: 1; font-variant-numeric: tabular-nums; }
+.rq-why { margin: 0; color: var(--faint); font-size: 12px; }
+.rq-status { display: flex; align-items: center; gap: 8px; margin: 0; color: var(--muted); font-size: 13px; }
+.rq-status > span { flex: 1; min-width: 0; }
+.rq-status .linkish { min-height: 36px; }
+.rq-changes { color: var(--text); }
+.rq-gh { margin: 0; color: var(--faint); font-size: 12px; }
+
+/* the list (inbox section and dashboard card) */
+.rq-card { display: grid; gap: 12px; }
+.rq-card h3 { margin: 0; }
+.rq-list, .rq-inbox { display: grid; gap: 8px; }
+.rq-inbox { padding: 12px 12px 4px; }
+.rq-inbox > .eyebrow { margin-bottom: 2px; }
+.rq-item { display: grid; grid-template-columns: auto 1fr; gap: 10px; padding: 12px; border: 1px solid var(--edge); border-radius: var(--r-sm); background: var(--surface); }
+.rq-av { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; font-weight: 600; font-size: 13px; background: var(--surface-2); color: var(--text); }
+.rq-main { display: grid; gap: 6px; min-width: 0; }
+.rq-t { font-size: 14px; line-height: 1.35; color: var(--text); }
+.rq-filesrow { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.rq-files { color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+.rq-open { font-size: 13px; min-height: 36px; }
+.rq-msgline { margin: 0; color: var(--text); font-size: 13px; line-height: 1.5; }
+.rq-note { min-height: 36px; width: 100%; }
+.rq-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.rq-acts .btn, .rq-acts .linkish { min-height: 36px; }
+.rq-sp { flex: 1; }
+.rq-state { color: var(--muted); font-size: 12px; }
+.rq-askchg, .rq-ghl { justify-self: start; font-size: 12px; min-height: 28px; }
+.rq-mine { border-top: 1px solid var(--edge); padding-top: 12px; }
+
+/* Files › Code: the bar sits under the head */
+.cf-rq { margin: 0 0 12px; }
+.cf-rq[hidden] { display: none; }
+
+/* Ask someone to change this */
+.rq-ask { display: grid; gap: 12px; }
+.rq-people { display: flex; flex-wrap: wrap; gap: 8px; }
+.rq-person { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 4px 12px 4px 4px; border: 1px solid var(--edge); border-radius: 999px; background: var(--surface); color: var(--text); cursor: pointer; transition: border-color var(--dur-quick) var(--ease-out); }
+.rq-person .rq-av, .rq-person .pf-av { width: 30px; height: 30px; }
+.rq-person[aria-checked="true"] { border-color: var(--accent); background: var(--surface-2); }
+.rq-ask-l { display: grid; gap: 6px; }
+.rq-ask-ai { margin: 0; font-size: 13px; }
+
+@media (max-width: 820px) {
+  .rq-send { flex-direction: column; align-items: stretch; }
+  .rq-go { justify-content: center; }
+  .rq-acts .btn { flex: 1 1 auto; }
+  .rq-acts .rq-sp { display: none; }
+  .rq-inbox { padding: 10px 8px 2px; }
+}
+@media (prefers-reduced-motion: reduce) { .rq-person { transition: none; } }

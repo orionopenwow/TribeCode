@@ -187,7 +187,9 @@
     pane.innerHTML = `<div class="cf-code" id="cf-code">
       <div class="cf-head"><div><span class="eyebrow">Code</span><h2 id="cf-title">${esc(p.name || 'Code')}</h2></div>
         <button class="btn" id="cf-mine" type="button" hidden>My folder</button><button class="btn cf-branch" id="cf-branch" aria-haspopup="menu" disabled>${svg(I.git, 16)}<span id="cf-branch-name">…</span>${svg(I.down, 14)}</button></div>
+      <div class="cf-rq" id="cf-rq" hidden></div><!-- feat/requests: Add to main / Ask to add (requests.js) -->
       <div id="cf-body"><p class="cf-empty">Reading the code…</p></div></div>`;
+    if (window.TribeRequests && live()) window.TribeRequests.bar($('#cf-rq'), pid());
     loadInfo().then(i => {
       if (seg !== 'code' || !$('#cf-code')) return;
       if (!i.hasRepo) {
@@ -404,7 +406,8 @@
       const b = $('#cf-ed-save'); if (!b || b.disabled) return; b.disabled = true; b.textContent = 'Saving…';
       try {
         const r = await window.TribeClient.api('/code/file', { method: 'PUT', body: { path: f.path, text: f.draft, message: ($('#cf-ed-msg') || {}).value || '' } });
-        f.text = f.draft; f.editing = false; f.size = new Blob([f.text]).size; toast(r.waiting ? 'Saved. Your change waits for an OK from a lead before it joins the main version.' : r.committed ? 'Saved as a new version.' : 'Saved.');   // p15: the living repo
+        f.text = f.draft; f.editing = false; f.size = new Blob([f.text]).size; toast(r.waiting ? 'Saved. Press Ask to add when your changes are ready.' : r.committed ? 'Saved as a new version.' : 'Saved.');   // p15: the living repo; feat/requests: the bar sends them
+        if (window.TribeRequests) window.TribeRequests.refresh();
         get('log', { path: f.path }).then(l => { if (file === f) { f.commits = l.commits || []; drawView(); } }).catch(() => {});
         drawView();
       } catch (e) { b.disabled = false; b.innerHTML = 'Save <small>Ctrl S</small>'; toast(e.message || 'Could not save'); }
@@ -442,6 +445,7 @@
         ${live() && window.TribeVersions ? '<button class="btn" id="cf-hist" title="Every saved version of this file, who made it, and restore">History</button>' : ''}
         ${gh ? `<a class="btn" id="cf-gh" href="${esc(gh)}" target="_blank" rel="noopener noreferrer">${svg(I.out, 15)}Open on GitHub</a>` : ''}
         ${f.md && f.text ? `<button class="btn" id="cf-src">${f.source ? 'Show it rendered' : 'Show the source'}</button>` : ''}
+        ${live() && window.TribeRequests && (C.state().members || []).some(m => m.role !== 'agent' && m.role !== 'spectator' && m.id !== meNow().id) && !inMine(f.path) ? '<button class="btn" id="cf-askchg">Ask someone to change this</button>' : ''}
         ${canAsk() ? `<button class="btn" id="cf-ask">${svg(I.robot, 15)}Ask an agent about this file</button>` : ''}
         ${f.text != null && !f.hidden && !f.binary && window.TribeAIBridge ? `<button class="btn" id="cf-freeai" title="Copy this file for ChatGPT, Gemini or another free AI, then paste its answer back">${svg(I.copy, 15)}Ask a free AI</button>` : ''}
         ${inMine(f.path) && !f.editing && live() ? '<button class="btn" id="cf-new">New file here</button><button class="btn" id="cf-send">Send to the main copy</button>' : ''}
@@ -460,6 +464,7 @@
     $('#cf-close').onclick = closeFile;
     $('#cf-copy').onclick = () => copy(f.path);
     const hb = $('#cf-hist'); if (hb) hb.onclick = () => window.TribeVersions.open(pid(), { path: f.path });   // p15: one file's history
+    const ac = $('#cf-askchg'); if (ac) ac.onclick = () => window.TribeRequests.askChange({ pid: pid(), path: f.path });   // feat/requests
     const sb = $('#cf-src'); if (sb) sb.onclick = () => { file.source = !file.source; drawView(); };
     const nb = $('#cf-new'); if (nb) nb.onclick = newInMine;
     const sd = $('#cf-send'); if (sd) sd.onclick = () => sendMine(f.path, sd);

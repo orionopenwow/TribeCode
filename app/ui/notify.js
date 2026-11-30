@@ -107,7 +107,7 @@
           <button class="btn nf-deny" data-decide="deny" data-ap="${esc(a.id)}">Deny</button><button class="btn primary nf-approve" data-decide="approve" data-ap="${esc(a.id)}">Approve</button></div>`;
     }
     const undoBtn = a.change && a.status === 'approved' ? `<button class="btn nf-undo" data-nf-undo="${esc(a.change.id)}" data-proj="${esc(a.change.project || '')}">Undo</button>` : '';
-    return `${details}${qs}<div class="nf-actions">${risk}${undoBtn}<span class="nf-state ${esc(a.status)}">${a.status === 'closed' ? 'Closed' : a.status === 'approved' ? 'Approved' : 'Denied'}${a.decidedByName ? ' by ' + esc(a.decidedByName) : ''}${a.note ? ` · “${esc(a.note)}”` : ''}</span></div>`;
+    return `${details}${qs}<div class="nf-actions">${a.kind === 'living-merge' ? '' : risk}${undoBtn}<span class="nf-state ${esc(a.status)}">${a.status === 'closed' ? 'Closed' : a.status === 'approved' ? 'Approved' : 'Denied'}${a.decidedByName ? ' by ' + esc(a.decidedByName) : ''}${a.note ? ` · “${esc(a.note)}”` : ''}</span></div>`;
   }
   // feat/tasks-company: a task offered to you answers right here (Accept, or Decline with a reason)
   function offerBlock(i) {
@@ -145,12 +145,15 @@
   function render() { renderList(); setTimeout(fillChanges, 0); }
   function renderList() {
     if (meta.history) return renderHistory();
-    let list = items.filter(i => !snoozed(i) && (filter === 'all' || (filter === 'needs' ? needsYou(i) : ['mention', 'dm'].includes(i.type))));
+    // feat/requests: pending "asks to add" cards sit together at the top as Requests (requests.js), not again below
+    const rqHtml = filter !== 'mentions' && window.TribeRequests ? window.TribeRequests.inboxHtml([...approvals.values()]) : '';
+    const inRq = i => !!rqHtml && i.type === 'approval' && (a => !!a && a.kind === 'living-merge' && a.status === 'pending' && !!a.req)(approvals.get(i.approval));
+    let list = items.filter(i => !snoozed(i) && !inRq(i) && (filter === 'all' || (filter === 'needs' ? needsYou(i) : ['mention', 'dm'].includes(i.type))));
     const lowPending = pendingForMe().filter(a => a.risk === 'low');
     $('#nf-sub').textContent = countUnread() ? `${countUnread()} new` : '';
     const groups = grouped(list);
     const bulk = filter !== 'mentions' && lowPending.length > 1 ? `<div class="nf-bulk"><span>${lowPending.length} low-risk requests waiting</span><button class="btn" id="nf-bulk">Approve all low-risk</button></div>` : '';
-    $('#nf-list').innerHTML = awayCard() + bulk + (list.length ? groups.map(g => {
+    $('#nf-list').innerHTML = awayCard() + rqHtml + bulk + (list.length || rqHtml ? groups.map(g => {
       if (g.items.length === 1) return itemHtml(g.items[0]);
       const key = g.items[0].id, open = openGroups.has(key), un = g.items.filter(isUnread).length;
       return `<div class="nf-group ${open ? 'open' : ''}"><button class="nf-group-head ${un ? 'unread' : ''}" data-group="${esc(key)}"><div class="nf-ico t-${esc(g.type)}">${ico(g.type)}</div>
