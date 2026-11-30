@@ -199,8 +199,8 @@ def desktop(p, tmp):
         ctx = b.new_context(viewport={"width": 1440, "height": 900}); ctx.add_init_script(STUB); ctx.route("http://tauri.localhost/**", serve)
         pg = ctx.new_page(); watch(pg, "desktop")
         pg.on("console", lambda m: "Content Security Policy" in m.text and "about:srcdoc" not in (m.location or {}).get("url", "") and "blob:" not in m.text and errors.append("csp: " + m.text[:200]))
-        pg.goto("http://tauri.localhost/"); until(pg, "!!document.querySelector('#hub-idea')", 40, "the desktop app's fresh Home")
-        assert pg.evaluate("TribeHost.isDesktop")
+        pg.goto("http://tauri.localhost/?screenintro=0"); until(pg, "!!document.querySelector('#hub-idea')", 40, "the desktop app's fresh Home")
+        assert pg.evaluate("TribeHost.isDesktop")   # ?screenintro=0: the stub hides webdriver, so Home's intro would race the first click
 
         # 1. the sentence makes the first version without starting anything on this computer
         pg.fill("#hub-idea", "An app that tracks our habits"); pg.click("#hub-idea-go")

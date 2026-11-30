@@ -154,7 +154,7 @@
     let tok = '';
     if (!h.members) {
       say('Making your tribe on this computer…');
-      const r = await realFetch(location.origin + '/api/bootstrap', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: st.name && st.name !== 'Me' ? st.name : 'Host', color: st.color }) });
+      const r = await realFetch(location.origin + '/api/bootstrap', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: st.name && st.name !== 'Me' ? st.name : 'Host', color: st.color, tribe: ((OFF().exportSolo && OFF().exportSolo()) || { tribe: {} }).tribe.name || undefined }) });   // feat/flowcreate: the tribe keeps the name it was given
       const d = await r.json().catch(() => ({})); if (!r.ok || !d.token) throw new Error(d.error || `The server said ${r.status}.`);
       tok = d.token;
     } else {

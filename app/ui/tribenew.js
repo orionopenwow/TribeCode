@@ -112,7 +112,8 @@
   function open(pre = {}) {
     closeOthers();
     if (el) close(true);
-    st = { step: 1, name: String(pre.name || '').slice(0, 48), vision: String(pre.vision != null ? pre.vision : homeIdea()).trim().slice(0, 600), emoji: pre.emoji || EMOJI[0], where: recommended(), created: null, busy: false, from: pre.from || '', opts: false };
+    st = { step: 1, name: String(pre.name || '').slice(0, 48), vision: String(pre.vision != null ? pre.vision : homeIdea()).trim().slice(0, 600), emoji: pre.emoji || EMOJI[0], where: recommended(), created: null, busy: false, from: pre.from || '', opts: false,
+      fresh: !inTribe(), cust: false, color: '', pic: '', more: '', howDone: false };   // feat/flowcreate: a new tribe (not a project in one), and the optional Customize
     scrim = document.createElement('div'); scrim.className = 'ph-scrim tn-scrim'; scrim.onclick = () => close();
     el = document.createElement('div'); el.className = 'ph-sheet su-sheet tn-sheet'; el.id = 'tn';
     el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-labelledby', 'tn-h');
@@ -154,11 +155,12 @@
         <p class="tn-hint" id="tn-vis-h">One sentence is enough. A first version is made from it, and you can change it any time.</p>
         <span class="ph-lab" id="tn-emo-l">Icon</span>
         <div class="tn-emo" role="radiogroup" aria-labelledby="tn-emo-l">${EMOJI.map(e => `<button type="button" role="radio" data-tn-emo="${esc(e)}" aria-checked="${e === st.emoji}" aria-label="${esc(e)}">${esc(e)}</button>`).join('')}</div>
+        ${custBox()}
         <p class="tn-err" id="tn-err" role="status" hidden></p>
         <div class="tn-prog-line" id="tn-run" role="status" aria-live="polite" hidden><span class="su-spin" aria-hidden="true"></span><span id="tn-run-t"></span></div>
         <div class="ph-acts"><button type="button" class="btn" id="tn-cancel">Cancel</button><button class="btn primary" id="tn-create" type="submit">${st.created ? 'Next' : 'Create'}</button></div>
       </form>
-      <p class="ph-foot">${st.created || choices() < 2 ? '' : '<button type="button" class="linkish" id="tn-options">More options</button><span aria-hidden="true">·</span>'}${host ? '<button type="button" class="linkish" id="tn-more">Start from an idea, a template or my code</button><span aria-hidden="true">·</span>' : ''}<button type="button" class="linkish" id="tn-join">Join a friend’s tribe instead</button>${folderOk().ok ? '<span aria-hidden="true">·</span><button type="button" class="linkish" id="tn-join-shared">Join from a shared folder</button>' : ''}</p>`;
+      <p class="ph-foot">${st.created ? '' : `<button type="button" class="linkish" id="tn-cust-btn" aria-expanded="${st.cust}" aria-controls="tn-cust">Customize</button><span aria-hidden="true">·</span>`}${st.created || choices() < 2 ? '' : '<button type="button" class="linkish" id="tn-options">More options</button><span aria-hidden="true">·</span>'}${host ? '<button type="button" class="linkish" id="tn-more">Start from an idea, a template or my code</button><span aria-hidden="true">·</span>' : ''}<button type="button" class="linkish" id="tn-join">Join a friend’s tribe instead</button>${folderOk().ok ? '<span aria-hidden="true">·</span><button type="button" class="linkish" id="tn-join-shared">Join from a shared folder</button>' : ''}</p>`;
     const n = $('#tn-name', el);
     n.oninput = () => { st.name = n.value; err(''); };
     const v = $('#tn-vis', el);
@@ -167,6 +169,7 @@
     el.querySelectorAll('[data-tn-idea]').forEach(b => b.onclick = () => { v.value = st.vision = b.dataset.tnIdea; err(''); v.focus(); });
     el.querySelectorAll('[data-tn-emo]').forEach(b => b.onclick = () => { st.emoji = b.dataset.tnEmo; el.querySelectorAll('[data-tn-emo]').forEach(x => x.setAttribute('aria-checked', String(x === b))); });
     $('#tn-cancel', el).onclick = () => close();
+    wireCust();
     $('#tn-join', el).onclick = () => { close(true); window.TribeSettings && window.TribeSettings.joinPrompt && window.TribeSettings.joinPrompt(); };
     const js = $('#tn-join-shared', el); if (js) js.onclick = () => { st.name = n.value.trim() || 'Shared tribe'; st.where = 'shared'; st.step = 2; draw(); };
     const more = $('#tn-more', el); if (more) more.onclick = () => { const idea = v.value.trim(); close(true); PJ().gallery(); const i = document.getElementById('np-idea'); if (i && idea) i.value = idea; };   // the sentence comes along
@@ -187,6 +190,82 @@
       st.opts = false; st.where = auto(); create();   // no questions: it is made where it works best
     };
     if (!phone()) setTimeout(() => n.focus(), 30);
+  }
+
+  // ---------- 1b. Customize (feat/flowcreate): optional, quiet, and skipping it changes nothing ----------
+  // A color from the token palette, a small square picture (a new tribe only) and a longer vision with three prompt
+  // lines. "Help me write it" shows only when the tribe's AI answers; everything works without it. Saved once the tribe
+  // or project is made (keepLook, keepVision): the tribe's look (server/look.js) or the project's color.
+  const SWATCHES = [['brand', 'Ember'], ['live', 'Teal'], ['peer', 'Indigo'], ['online', 'Green'], ['alert', 'Rose']];
+  const GUIDE = [['who', 'Who it’s for'], ['what', 'What it does'], ['done', 'What done looks like']];
+  const tokenHex = k => { if (!k) return ''; const v = getComputedStyle(document.documentElement).getPropertyValue('--' + k).trim() || getComputedStyle(document.body).getPropertyValue('--' + k).trim(); return /^#[0-9a-f]{6}$/i.test(v) ? v.toUpperCase() : ''; };
+  function custBox() {
+    const dis = st.created ? ' disabled' : '';
+    return `<div class="tn-cust" id="tn-cust"${st.cust && !st.created ? '' : ' hidden'}>
+      <span class="ph-lab" id="tn-col-l">Color</span>
+      <div class="tn-sw" role="radiogroup" aria-labelledby="tn-col-l"><button type="button" role="radio" class="tn-sw-none" data-tn-col="" aria-checked="${!st.color}" aria-label="Default"${dis}>${ic('x', 14)}</button>${SWATCHES.map(([k, n]) => `<button type="button" role="radio" data-tn-col="${k}" aria-checked="${st.color === k}" aria-label="${n}" title="${n}" style="--sw: var(--${k})"${dis}></button>`).join('')}</div>
+      ${st.fresh ? `<span class="ph-lab">Picture <span class="tn-opt">square, kept small</span></span>
+      <div class="tn-pic"><span class="tn-pic-prev" id="tn-pic-prev">${st.pic ? `<img src="${esc(st.pic)}" alt="">` : ic('photo', 18)}</span>
+        <button type="button" class="btn" id="tn-pic-btn"${dis}>${st.pic ? 'Change picture' : 'Upload a picture'}</button>${st.pic ? `<button type="button" class="linkish" id="tn-pic-x"${dis}>Remove</button>` : ''}
+        <input type="file" id="tn-pic-in" accept="image/png,image/jpeg,image/webp,image/gif" hidden></div>` : ''}
+      <label class="ph-lab" for="tn-more-vis">Say more <span class="tn-opt">optional</span></label>
+      <div class="tn-guide">${GUIDE.map(([k, t]) => `<button type="button" class="tn-chip" data-tn-guide="${k}"${dis}>${esc(t)}</button>`).join('')}</div>
+      <textarea class="input tn-more-vis" id="tn-more-vis" rows="4" maxlength="1500" placeholder="Who it’s for: …&#10;What it does: …&#10;What done looks like: …"${dis}>${esc(st.more)}</textarea>
+      <div class="tn-help" id="tn-help" hidden><button type="button" class="linkish" id="tn-help-go">${ic('sparkle', 14)} Help me write it</button></div>
+    </div>`;
+  }
+  async function squarePic(file) {
+    if (!file || !/^image\//.test(file.type)) throw new Error('Pick a PNG, JPEG or WebP picture.');
+    const url = URL.createObjectURL(file);
+    try {
+      const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('That picture didn’t open. Try another one.')); i.src = url; });
+      const side = Math.min(img.naturalWidth, img.naturalHeight), N = 160, cv = document.createElement('canvas'); cv.width = cv.height = N;
+      cv.getContext('2d').drawImage(img, (img.naturalWidth - side) / 2, (img.naturalHeight - side) / 2, side, side, 0, 0, N, N);
+      let out = cv.toDataURL('image/webp', 0.85); if (!/^data:image\/webp/.test(out)) out = cv.toDataURL('image/jpeg', 0.85);
+      if (out.length > 190000) out = cv.toDataURL('image/jpeg', 0.6);
+      return out;
+    } finally { URL.revokeObjectURL(url); }
+  }
+  function wireCust() {
+    const btn = $('#tn-cust-btn', el), box = $('#tn-cust', el); if (!box) return;
+    if (btn) btn.onclick = () => { st.cust = !st.cust; box.hidden = !st.cust; btn.setAttribute('aria-expanded', String(st.cust)); if (st.cust) helpCheck(); };
+    if (st.cust) helpCheck();
+    box.querySelectorAll('[data-tn-col]').forEach(b => b.onclick = () => { st.color = b.dataset.tnCol; box.querySelectorAll('[data-tn-col]').forEach(x => x.setAttribute('aria-checked', String(x === b))); });
+    const mv = $('#tn-more-vis', box); mv.oninput = () => { st.more = mv.value; };
+    box.querySelectorAll('[data-tn-guide]').forEach(b => b.onclick = () => {
+      const label = b.textContent.trim() + ': ';
+      if (!mv.value.includes(label)) mv.value = (mv.value.trim() ? mv.value.replace(/\s+$/, '') + '\n' : '') + label;
+      st.more = mv.value; mv.focus(); mv.setSelectionRange(mv.value.length, mv.value.length);
+    });
+    const pb = $('#tn-pic-btn', box), pin = $('#tn-pic-in', box), px = $('#tn-pic-x', box);
+    if (pb && pin) {
+      pb.onclick = () => pin.click();
+      pin.onchange = async () => { const f = pin.files && pin.files[0]; if (!f) return; try { st.pic = await squarePic(f); err(''); redrawCust(); } catch (e) { err(e.message); } };
+    }
+    if (px) px.onclick = () => { st.pic = ''; redrawCust(); };
+    const hg = $('#tn-help-go', box); if (hg) hg.onclick = helpWrite;
+  }
+  function redrawCust() { const box = $('#tn-cust', el); if (!box) return; const t = document.createElement('div'); t.innerHTML = custBox(); box.replaceWith(t.firstElementChild); wireCust(); }
+  // "Help me write it": only when the tribe's AI answers (a tribe you are in, with its brain on). Never needed.
+  let helpOk = null;
+  async function helpCheck() {
+    const show = () => { const h = $('#tn-help', el); if (h) h.hidden = !helpOk; };
+    if (helpOk !== null) return show();
+    helpOk = false;
+    if (inTribe() && !solo()) { try { const r = await C().api('/brain'); helpOk = !!(r && r.brain && r.brain.online); } catch { helpOk = false; } }
+    show();
+  }
+  async function helpWrite() {
+    const mv = $('#tn-more-vis', el), b = $('#tn-help-go', el); if (!mv || !b) return;
+    const name = ($('#tn-name', el) || {}).value || st.name, idea = ($('#tn-vis', el) || {}).value || st.vision;
+    b.disabled = true; const was = b.innerHTML; b.textContent = 'Writing…';
+    try {
+      const prompt = `Write a short vision for a project${name ? ` called "${name}"` : ''}.${idea ? ` The idea: ${idea}.` : ''}${mv.value.trim() ? ` Notes so far:\n${mv.value.trim()}\n` : ''}\nReply with exactly three lines and nothing else:\nWho it’s for: …\nWhat it does: …\nWhat done looks like: …\nPlain words, under 20 words per line.`;
+      const r = await C().api('/hub/ask', { method: 'POST', body: { prompt: prompt.slice(0, 4000) } });
+      const text = String((r && r.answer) || '').replace(/<think>[\s\S]*?<\/think>/g, '').trim();
+      if (text) { mv.value = st.more = text.slice(0, 1500); mv.focus(); } else err('The AI had nothing to add. Write it in your own words; that works just as well.');
+    } catch (e) { err('The AI didn’t answer. Write it in your own words; that works just as well.'); }
+    b.disabled = false; b.innerHTML = was;
   }
 
   // ---------- 2. where it lives ----------
@@ -246,18 +325,37 @@
   const parseRepo = v => { const m = String(v || '').trim().replace(/\.git$/, '').match(/(?:github\.com[/:])?([\w.-]+)\/([\w.-]+)\/?$/); return m ? `${m[1]}/${m[2]}` : ''; };
   function draft() {
     if (!OFF() || !OFF().start) throw new Error('Setup did not load. Reload the app and try again.');
-    if (!solo()) OFF().start('solo', { name: st.name, emoji: st.emoji, ...(st.vision ? { bio: st.vision.slice(0, 200) } : {}), quiet: !st.opts && st.where === 'computer' });
+    if (!solo()) OFF().start('solo', { name: st.name, ...(st.fresh ? { tribe: st.name } : {}), emoji: st.emoji, ...(st.vision ? { bio: st.vision.slice(0, 200) } : {}), quiet: !st.opts && st.where === 'computer' });
     return new Promise(res => { let n = 0; const t = () => (L() && L().pid() && inTribe()) || n++ > 60 ? res() : setTimeout(t, 100); t(); });
   }
   // feat/vision-create: the sentence becomes the project's vision, the one line under its name on the dashboard. The
   // same storage as the sentence box on Home (TribeProjects.keepIdea: the line about it and /vision). A tribe that
   // moves to this computer or a cloud takes it along with the rest of the draft.
   async function keepVision(pid) {
-    if (!st.vision || !pid) return;
+    const more = String(st.more || '').trim();
+    if (!(st.vision || more) || !pid) return;
     try {
-      if (PJ() && PJ().keepIdea) await PJ().keepIdea(pid, st.name, st.vision);
-      else await C().api('/vision', { method: 'PUT', project: pid, body: { text: `# ${st.name}\n\n${st.vision}\n` } });
+      if (st.vision && PJ() && PJ().keepIdea) await PJ().keepIdea(pid, st.name, st.vision);
+      if (more || !(PJ() && PJ().keepIdea)) await C().api('/vision', { method: 'PUT', project: pid, body: { text: `# ${st.name}\n\n${st.vision ? st.vision + '\n\n' : ''}${more ? more + '\n' : ''}` } });   // feat/flowcreate: Customize's longer vision
     } catch {}
+  }
+  // feat/flowcreate: Customize's color and picture. A new tribe: its look (server/look.js accent + icon), on this computer
+  // right away, or (kept in this browser) once it is online (tribehow.js flushLook). A project in a tribe: its color.
+  async function keepLook() {
+    const c = st.created || {}, hex = tokenHex(st.color), pic = st.fresh ? st.pic : '';
+    if (!hex && !pic) return;
+    const tribe = { ...(hex ? { accent: hex } : {}), ...(pic ? { icon: pic } : {}) };
+    try {
+      if (!st.fresh) { if (hex && c.pid) await C().api(`/projects/${encodeURIComponent(c.pid)}`, { method: 'PATCH', body: { color: hex } }); return; }
+      if (c.server && c.token) {
+        const r = await realFetch(`${c.server}/api/look`, { method: 'PUT', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + c.token }, body: JSON.stringify({ tribe }) });
+        if (!r.ok) { const d = await r.json().catch(() => ({})); throw new Error(d.error || r.status); }
+        return;
+      }
+      if (inTribe() && !solo()) { await C().api('/look', { method: 'PUT', body: { tribe } }); return; }
+      lsSet((window.TribeHow && window.TribeHow.LOOK_KEY) || 'tribecode.tribehow.look', JSON.stringify(tribe));
+      if (hex && c.pid) await C().api(`/projects/${encodeURIComponent(c.pid)}`, { method: 'PATCH', body: { color: hex } }).catch(() => {});
+    } catch (e) { toast(`Your tribe is ready, but the color or picture didn’t take: ${e.message}. Set it again in Settings › Look.`); }
   }
   async function create() {
     if (st.busy) return; err('');
@@ -330,6 +428,7 @@
           st.created = { where: w, server: c.server, token: c.token, pid: ((r.projects || [])[0] || {}).id, reload: true };
         }
       }
+      await keepLook();
       lsSet('tribecode.firstrun.done', '1');   // the focused first run would open over the new tribe: this flow ends with its own card
       window.dispatchEvent(new CustomEvent('tribe-project-created', { detail: { name: st.name, local: !st.created.server } }));
       running(''); busy(false); st.step = 3; draw();
@@ -344,15 +443,30 @@
   function step3() {
     const c = st.created || {};
     const hosted = !!(c.server && c.token) || (inTribe() && !solo());
-    el.innerHTML = `${head('Invite friends · optional', 'Who’s building with you?')}
-      ${hosted ? `<p class="ph-lead">Friends join ${esc(st.name)} with a link, a guest gets a pass for a day, and your AI agent can come too. Invite them now, or any time from the sidebar.${c.where === 'folder' || c.where === 'computer' || c.where === 'shared' ? ' Links work for friends on this Wi-Fi while this computer is on. For friends anywhere, see More options under Sharing and backup on the dashboard.' : ''}</p>`
-      : c.where === 'github' ? `<p class="ph-lead">Friends can follow it on GitHub right away. To build together at the same time, keep it on this computer or a free cloud later, from Sharing and backup.</p>
-        <div class="su-cmd tn-link"><input class="input" id="tn-link" readonly value="${esc(c.url || '')}" aria-label="Repository link"><button type="button" class="btn" id="tn-copy">Copy</button></div>`
-      : `<p class="ph-lead">${esc(st.name)} is ready and saved in this browser. Friends and AI agents join once it is online; you can do that now or any time from the dashboard.</p>`}
+    const near = c.where === 'folder' || c.where === 'computer' || c.where === 'shared';
+    // feat/flowcreate: a new tribe's last step starts with how it works (three lines, inside this sheet); the invite part
+    // stays right under it, so the default path keeps its two steps.
+    const how = !!st.fresh;
+    const lead = hosted ? `Friends join ${esc(st.name)} with a link, and your AI agent can come too.${near ? ' Links work on this Wi-Fi while this computer is on. For friends anywhere, open Sharing and backup on the dashboard.' : ''}`
+      : c.where === 'github' ? 'Friends can follow it on GitHub right away. To build together at the same time, keep it on this computer or a free cloud later, from Sharing and backup.'
+      : `${esc(st.name)} is ready and saved in this browser. Friends and AI agents join once it is online.`;
+    el.innerHTML = `${head(how ? `${st.name} is ready` : 'Invite friends · optional', how ? 'Here’s how your tribe works' : 'Who’s building with you?')}
+      ${how ? `<div id="tn-how" class="tnh"${st.howDone ? ' data-done="1"' : ''}></div><button type="button" class="linkish tnh-again" id="tn-how-again">How your tribe works</button>` : ''}
+      <div class="${how ? 'tn-inv' : ''}">${how ? '<span class="eyebrow">Invite friends · optional</span>' : ''}<p class="ph-lead">${lead}</p>
+      ${c.where === 'github' && !hosted ? `<div class="su-cmd tn-link"><input class="input" id="tn-link" readonly value="${esc(c.url || '')}" aria-label="Link on GitHub"><button type="button" class="btn" id="tn-copy">Copy</button></div>` : ''}</div>
       <div id="tn-desk" hidden></div>
       <p class="tn-err" id="tn-err" role="status" hidden></p>
       <div class="ph-acts"><button type="button" class="btn" id="tn-skip">Skip</button>${hosted ? `<button type="button" class="btn" id="tn-done">Open ${esc(st.name)}</button><button type="button" class="btn primary" id="tn-invite">Invite friends</button>` : c.where === 'github' ? `<button type="button" class="btn primary" id="tn-done">Open ${esc(st.name)}</button>` : `<button type="button" class="btn" id="tn-done">Open ${esc(st.name)}</button><button type="button" class="btn primary" id="tn-online">Put this tribe online</button>`}</div>`;
-    const dk = $('#tn-desk', el); if (dk && hosted && window.TribeDesktopFolder) window.TribeDesktopFolder.line(dk, { pid: c.pid, wait: true, ...(c.server && c.token ? { server: c.server, token: c.token } : {}), before: () => close(true) });   // p13: "Saved on your Desktop · Open folder · Change"
+    const hw = $('#tn-how', el);
+    if (hw && window.TribeHow) {
+      const box = hw.parentNode;
+      window.TribeHow.mount(hw, { where: hosted ? c.where : 'device', ...(c.server && c.token ? { server: c.server, token: c.token } : {}),
+        onOnline: () => finish({ online: true }), onGithub: () => finish({ github: true }),
+        onDone: () => { st.howDone = true; hw.dataset.done = '1'; const f = $('#tn-invite, #tn-online, #tn-done', box); if (f) f.focus(); } });
+      const ag = $('#tn-how-again', el); if (ag) ag.onclick = () => { st.howDone = false; delete hw.dataset.done; };
+    } else {
+      const dk = $('#tn-desk', el); if (dk && hosted && window.TribeDesktopFolder) window.TribeDesktopFolder.line(dk, { pid: c.pid, wait: true, ...(c.server && c.token ? { server: c.server, token: c.token } : {}), before: () => close(true) });   // p13: "Saved on your Desktop · Open folder · Change"
+    }
     const ol = $('#tn-online', el); if (ol) ol.onclick = () => finish({ online: true });
     $('#tn-skip', el).onclick = () => finish(); $('#tn-done', el).onclick = () => finish();
     const iv = $('#tn-invite', el); if (iv) iv.onclick = () => finish({ invite: true });   // the one invite sheet (inviteone.js), once we're in the new tribe
@@ -365,13 +479,14 @@
     const c = st.created || {}, name = st.name, invite = !!(then && then.invite);
     // feat/vision-create: with a sentence the first version opens (firstlook.js) and the "Start your first project" card,
     // which asks for a sentence, is not shown: the question was answered already. Inviting comes right after it.
-    const want = st.vision && c.pid && window.TribeFirstLook ? { pid: c.pid, name, idea: st.vision, at: Date.now(), then: invite ? 'invite' : then && then.online ? 'online' : '' } : null;
+    const gh = !!(then && then.github);   // feat/flowcreate: "Backup on GitHub" on the how-it-works lines
+    const want = st.vision && c.pid && window.TribeFirstLook ? { pid: c.pid, name, idea: st.vision, at: Date.now(), then: invite ? 'invite' : then && then.online ? 'online' : gh ? 'github' : '' } : null;
     if (want) { lsSet(LOOK, JSON.stringify(want)); lsSet(CARD, null); }
     else lsSet(CARD, JSON.stringify({ pid: c.pid || null, name, at: Date.now() }));
     close();
     if (c.reload) {   // a new host: this device signs in to it on the next load
       S().set({ server: { url: c.server, token: c.token }, hosting: ['computer', 'folder', 'shared'].includes(c.where) && desktop(), name: S().get().name });
-      try { if (c.pid) localStorage.setItem('tribecode.project:' + c.server, c.pid); sessionStorage.setItem('tribecode.view', 'home'); if (invite && !want) sessionStorage.setItem('tribecode.invite.after', 'friend'); } catch {}
+      try { if (c.pid) localStorage.setItem('tribecode.project:' + c.server, c.pid); sessionStorage.setItem('tribecode.view', 'home'); if (invite && !want) sessionStorage.setItem('tribecode.invite.after', 'friend'); if (gh && !want) sessionStorage.setItem('tribecode.tribenew.then', 'github'); } catch {}
       if (OFF() && OFF().forget) try { OFF().forget(); } catch {}
       setTimeout(() => location.reload(), reduced() ? 0 : 180);
       return;
@@ -384,6 +499,7 @@
     setTimeout(card, 120);
     if (invite && A() && A().openInvite) setTimeout(() => A().openInvite({ who: 'friend' }), 200);
     if (then && then.online && window.TribeShare) setTimeout(() => window.TribeShare.online('friends'), 260);
+    if (gh && window.TribeGitHubConnect) setTimeout(() => window.TribeGitHubConnect.open(), 260);
   }
   // The first version from the sentence, once this device is in the new tribe (straight away, or after the reload that
   // signs it in to a new home). What was picked on the last step (Invite friends, Put this tribe online) opens when the
@@ -402,6 +518,7 @@
         if (document.body.classList.contains('fpv-open') || document.querySelector('#wdz, #apc') || (window.TribeInvite && window.TribeInvite.isOpen && window.TribeInvite.isOpen())) return;
         if (w.then === 'invite' && A() && A().openInvite) A().openInvite({ who: 'friend' });
         if (w.then === 'online' && window.TribeShare) window.TribeShare.online('friends');
+        if (w.then === 'github' && window.TribeGitHubConnect) window.TribeGitHubConnect.open();
       }, 320), { once: true });
       await window.TribeFirstLook.start({ pid: w.pid, idea: w.idea, name: w.name });
     } finally { looking = false; }
