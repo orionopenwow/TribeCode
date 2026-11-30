@@ -542,7 +542,7 @@ const resetHub = pid => hubs.delete(pid);   // after the project's repo changes 
 for (const p of P.all()) if (p.repo || p.id === P.defaultId()) hubFor(p.id);
 const repoHub = {   // MCP tools run against the calling agent's project hub
   tools: h => Object.fromEntries(Object.entries(hubFor(P.defaultId()).mcp.tools(h)).map(([k, t]) => [k, { ...t, run: (a, me) => hubFor(P.current()).mcp.tools(h)[k].run(a, me) }])),
-  instructions: me => hubFor(P.current()).mcp.instructions(me) + (mcpFlow ? mcpFlow.instructions : ''),
+  instructions: me => hubFor(P.current()).mcp.instructions(me) + (mcpFlow ? mcpFlow.instructions : '') + groupStyle.aiNote(P.current()),   // feat/tribetype: a class asks AI helpers for hints
 };
 let mcpFlow = null;
 let aiGuides = null;   // feat/ai-guides (server/aiguides.js), made once the creator tools exist
@@ -628,7 +628,7 @@ syncHub = require('./sync')({ serial: (pid, fn) => (livingHub ? livingHub.serial
 folderHome = require('./folderhome')({ P, W, baseStore, isLocal, broadcast, perms, resetHub, postChat, nameOf, str, appRoot: path.join(__dirname, '..'), onSave: (pid, files) => { syncHub.onSave(pid); versionsHub.onSave(pid, files); }, log: m => console.error('  ' + m) });
 versionsHub = require('./versions')({ P, W, perms, broadcast, nameOf, syncLog: pid => syncHub.load(pid).log, plainDir: pid => baseStore.p('projects', String(pid).replace(/[^\w-]/g, '')), canRestore: (me, pid) => !livingHub || livingHub.canMain(me, pid), log: m => console.error('  ' + m) });
 // p15: the living repo: each save a version with its author, and who can change the main version (server/living.js, docs/LIVING-REPO.md)
-livingHub = require('./living')({ P, W, base: baseStore, perms, approvals, broadcast, postChat, bus, getMembers: () => members, versions: versionsHub, sync: () => syncHub, requests: () => requestsHub, log: m => console.error('  ' + m) });
+livingHub = require('./living')({ P, W, base: baseStore, perms, approvals, broadcast, postChat, bus, getMembers: () => members, versions: versionsHub, sync: () => syncHub, requests: () => requestsHub, log: m => console.error('  ' + m), defaultRule: pid => groupStyle.mainRule(pid) });
 // feat/requests: Ask to add mirrored as GitHub pull requests, and "Ask Maya to change this" (server/requests.js)
 requestsHub = require('./requests')({ P, living: livingHub, sync: () => syncHub, getMembers: () => members, createTask: o => createTask(o), saveTask: t => saveTask(t), taskFlow, bus, postChat, str, log: m => console.error('  ' + m) });
 approvals.onDecided(a => livingHub.onDecided(a));   // feat/folder-sync: Versions (server/versions.js)
@@ -741,7 +741,9 @@ function tribeLinkView() {
   const l = linkFor(t.code);
   const pub = share.publicUrl(), lan = lanUrls().find(u => u.kind === 'lan') || lanUrls()[0];
   const host = (pub || (lan || {}).url || `http://localhost:${PORT}`).replace(/\/+$/, '');
-  return { slug: t.slug, on: t.on !== false, short: `${host}/t/${t.slug}`, link: l.link, kind: l.kind, code: t.on !== false ? t.code : null };
+  // feat/tribetype: lasting = the link survives a restart (a permanent internet address, not a quick tunnel or this Wi-Fi)
+  const lasting = !!pub && !tribeAddresses().some(x => x.url === host && x.changes);
+  return { slug: t.slug, on: t.on !== false, short: `${host}/t/${t.slug}`, link: l.link, kind: l.kind, lasting, code: t.on !== false ? t.code : null };
 }
 flow = makeFlow({ P, W, base: baseStore, id, str, slug, broadcast, postChat, bus, getMembers: () => members, nameOf, docs, brain, coord, createTask: o => createTask(o), loadTasks: () => loadTasks(), saveTask: t => saveTask(t),
   rooms, hubFor, resetHub, share, makeInvite, linkFor, isLocal, perms, approvals });   // fix/security-2: perms + approvals for Connect GitHub
@@ -1165,7 +1167,8 @@ async function apiInProject(req, res, url) {
     const by = members.find(x => x.id === inv.by), proj = inv.project && P.get(inv.project);
     return send(res, 200, { tribe: tribe.name, tribeId: tribe.id, invitedBy: by ? by.name : 'someone', role: inv.role, expires: inv.expires,
       project: proj ? { name: proj.name, emoji: proj.emoji } : null,
-      host: (() => { const h = members.find(x => x.role === 'host'); return { name: h ? String(h.name || '').split(' ')[0] : '', place: CLOUD ? 'server' : 'computer' }; })(),   // feat/flowcreate: "You'll join <tribe> on <name>'s computer"
+      host: (() => { const h = members.find(x => x.role === 'host'); return { name: h ? String(h.name || '').split(' ')[0] : '', place: CLOUD ? 'server' : 'computer' }; })(),
+      kind: groupStyle.typeInfo().word || '',   // feat/tribetype: "a game studio" on the join page (empty for friends)
       members: (proj ? members.filter(x => proj.members[x.id]) : members).slice(0, 6).map(x => ({ name: x.name, color: x.color })) });
   }
 

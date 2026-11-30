@@ -1,5 +1,5 @@
 // How this group decides (feat/group-styles, server/groupstyle.js). One sheet, reachable from Company, People and
-// Settings: the style (one lead, a council, open, our own roles), the group's own words, roles the group made, and a
+// Settings: what kind of group it is (feat/tribetype: the same five chips as the create sheet, tribetype.js), the style (one lead, a council, open, our own roles), the group's own words, roles the group made, and a
 // plain "Who can do what here" list drawn from the live table. When the server refuses something it says who CAN do
 // it; a small bar then offers "Ask them" (a request in the chat that the right people answer with one tap).
 // Public: window.TribeGroupStyle = { open(), load(), view(), words(), leadName(), ask(cap, note) }.
@@ -53,6 +53,13 @@
     return `<section class="gs-sec" aria-labelledby="gs-h-style"><span class="eyebrow">How we decide</span><h4 id="gs-h-style">Who has the final say?</h4>
       <div class="gs-opts" role="radiogroup" aria-labelledby="gs-h-style">${opts}</div>${more}</section>`;
   }
+  // feat/tribetype: what kind of group, the one place to change it after the create sheet. Picking one sets the style,
+  // words, starting roles, who can change the main version and what AI helpers do, all at once (POST /groupstyle/type).
+  function typeHtml() {
+    const TT = window.TribeType; if (!TT || !V.types) return '';
+    return `<section class="gs-sec" aria-labelledby="gs-h-type"><span class="eyebrow">What kind of group</span><h4 id="gs-h-type">${esc(T('What is this group?'))}</h4>
+      ${TT.chips(V.type, { id: 'gs-type', label: false, disabled: !V.can.decide })}</section>`;
+  }
   function wordsHtml() {
     const f = (k, label) => `<label class="gs-f"><span class="gs-fl">${label}</span><input class="input" data-word="${k}" maxlength="24" list="gs-dl-${k}" value="${esc(D.words[k])}" placeholder="${esc(DEF[k])}">
       <datalist id="gs-dl-${k}">${(V.wordChoices[k] || []).map(w => `<option value="${esc(w)}"></option>`).join('')}</datalist></label>`;
@@ -100,7 +107,7 @@
   function draw() {
     if (!sheet) return;
     const top = sheet.body.scrollTop;
-    sheet.body.innerHTML = `<div class="gs" id="gs">${styleHtml()}${rolesHtml()}${wordsHtml()}${whoHtml()}</div>`;
+    sheet.body.innerHTML = `<div class="gs" id="gs">${typeHtml()}${styleHtml()}${rolesHtml()}${wordsHtml()}${whoHtml()}</div>`;
     sheet.foot.innerHTML = footHtml(); sheet.foot.hidden = false;
     sheet.body.scrollTop = top;
     wire();
@@ -109,6 +116,7 @@
   function wire() {
     const b = sheet.body, q = s => b.querySelector(s), all = s => b.querySelectorAll(s);
     all('[data-style]').forEach(x => x.onclick = () => { D.style = x.dataset.style; draw(); });
+    if (window.TribeType && V.can.decide) window.TribeType.wire(q('#gs-type'), async t => { try { V = await C.api('/groupstyle/type', { method: 'POST', body: { type: t } }); after(T('Saved.')); } catch (e) { toast(e.message); draw(); } });
     all('[data-cm]').forEach(x => x.onchange = () => { D.council.members = [...all('[data-cm]')].filter(i => i.checked).map(i => i.dataset.cm); foot(); });
     const sel = (id, fn) => { const el = q(id); if (el) el.onchange = () => { fn(el.value); foot(); }; };
     sel('#gs-need', v => { D.council.need = v; }); sel('#gs-hours', v => { D.council.hours = Number(v); }); sel('#gs-tie', v => { D.council.tie = v; });
@@ -190,5 +198,5 @@
     C.on('ws', m => { if (m && m.type === 'groupstyle') load().then(() => { if (sheet && !dirty()) { D = draft(); draw(); } }); });
   }
   load();
-  window.TribeGroupStyle = { open, load, view: () => V, words, leadName, ask };
+  window.TribeGroupStyle = { open, load, view: () => V, words, leadName, ask, type: () => (V && V.type) || 'friends' };
 })();

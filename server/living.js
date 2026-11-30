@@ -41,12 +41,14 @@ const fail = (status, msg) => Object.assign(new Error(msg), { status });
 const NEVER = ['**/.env', '**/.env.*', '**/*.pem', '**/*.key', '**/id_rsa*', '**/id_ed25519*', '**/.npmrc', '**/secrets/**'];
 const SECRET = /^(\.env(\..*)?|id_(rsa|dsa|ecdsa|ed25519)(\.pub)?|.*\.(pem|key|p12|pfx|keystore|jks|kdbx|asc|gpg)|credentials(\..*)?|secrets?(\..*)?|\.npmrc|\.netrc)$/i;
 
-module.exports = function living({ P, W, base, perms, approvals, broadcast, postChat = () => {}, bus = null, getMembers, versions, sync = () => null, requests = () => null, log = () => {} }) {
+module.exports = function living({ P, W, base, perms, approvals, broadcast, postChat = () => {}, bus = null, getMembers, versions, sync = () => null, requests = () => null, log = () => {}, defaultRule = () => 'everyone' }) {
   // feat/requests: the GitHub mirror (server/requests.js) hears about each request and each decision; never blocks one
   const hook = (fn, ...a) => { try { const r = requests(); if (r && r[fn]) Promise.resolve(r[fn](...a)).catch(e => log(`requests ${fn}: ${e.message}`)); } catch (e) { log(`requests ${fn}: ${e.message}`); } };
   const member = id => getMembers().find(m => m.id === id) || null;
   const file = pid => `.tribe/living/${String(pid).replace(/[^\w-]/g, '_')}.json`;
-  const load = pid => { const d = base.readJSON(file(pid), null) || {}; return { rule: RULES.includes(d.rule) ? d.rule : 'everyone', share: d.share || {}, waiting: d.waiting || {} }; };
+  const load = pid => { const d = base.readJSON(file(pid), null) || {};
+    let def = 'everyone'; try { def = RULES.includes(defaultRule(pid)) ? defaultRule(pid) : 'everyone'; } catch {}
+    return { rule: RULES.includes(d.rule) ? d.rule : def, share: d.share || {}, waiting: d.waiting || {} }; };
   const save = (pid, s) => { fs.mkdirSync(base.p('.tribe/living'), { recursive: true }); base.writeJSON(file(pid), s); };
   const tell = pid => { try { broadcast({ type: 'living', project: pid }); broadcast({ type: 'versions', project: pid }); } catch {} };
   const inP = (pid, fn) => (P.inProject ? P.inProject(pid, fn) : fn());

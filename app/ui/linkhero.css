@@ -1,0 +1,24 @@
+/* The invite link, front and center (linkhero.js): the create sheet's last step and the Dashboard's Sharing card.
+   Flat matte: 1px borders, luminance steps, tokens only. */
+.lh { display: grid; gap: 10px; margin: 0 0 16px; padding: 16px; border: 1px solid var(--border); border-radius: var(--r); background: var(--surface); }
+.lh-eye { display: block; }
+.lh-box { padding: 12px 14px; border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--canvas); }
+.lh-link { display: block; font-family: var(--code, var(--mono)); font-size: 18px; line-height: 1.35; color: var(--text); text-decoration: none; overflow-wrap: anywhere; }
+.lh-link:hover { color: var(--accent); }
+.lh-acts { display: flex; flex-wrap: wrap; gap: 8px; }
+.lh-btn { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; }
+.lh-qr { justify-self: start; padding: 10px; border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--white); }
+.lh-qr svg { display: block; width: 168px; height: 168px; }
+.lh-note { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.5; }
+.lh-note .linkish { min-height: 36px; font-size: 13px; }
+.lh-note[data-why="changes"], .lh-note[data-why="near"] { color: var(--text); }
+/* in the Sharing card: the same link, a little quieter */
+.lh-compact { margin: 12px 0 0; padding: 12px; background: var(--surface-2); }
+.lh-compact .lh-link { font-size: 15px; }
+.share-card .lh-compact { grid-column: 1 / -1; flex-basis: 100%; }
+@media (max-width: 820px) {
+  .lh { padding: 12px; }
+  .lh-link { font-size: 16px; }
+  .lh-btn { flex: 1 1 auto; justify-content: center; }
+}
+.share-card:has(> #sc-link:not([hidden])) { flex-wrap: wrap; }

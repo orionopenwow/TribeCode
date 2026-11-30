@@ -77,7 +77,8 @@ def main():
             plain(pg.inner_text("#tn"), "step 1 with Customize")
             pg.click("#tn-create")
             pg.wait_for_selector("#tn[data-step='3'] #tn-how .tnh-row[data-tnh='files'] .tnh-path", timeout=25000)
-            assert pg.inner_text("#tn-h") == "Here’s how your tribe works", pg.inner_text("#tn-h")
+            assert pg.inner_text("#tn-h") == "Invite friends with this link", pg.inner_text("#tn-h")   # feat/tribetype: the link first, how it works under it
+            assert pg.locator("#tn-hero .lh-link").count() == 1
             path = pg.inner_text("#tnh-path"); assert f"tribe{p1}" in path, path   # the real folder on this computer
             how = pg.inner_text("#tn-how")
             for want in ("Your files are in a folder on this computer", "Open folder", "Copy", "Friends get a copy of what they can see",

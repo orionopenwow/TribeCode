@@ -166,7 +166,7 @@
       $('#lead').innerHTML = d.project ? `${esc(d.invitedBy)} invited you to <b>${esc(d.project.emoji)} ${esc(d.project.name)}</b> in ${esc(d.tribe)}. No email, no password: pick a name and you're in.` : `${esc(d.invitedBy)} invited you to build with the tribe. No email, no password: pick a name and you're in.`;
       // feat/flowcreate: one line on what happens next, when the link check says whose computer runs it
       const host = d.host || {};
-      if (host.place === 'server' || host.name) { $('#next').textContent = host.place === 'server' ? `You'll join ${d.tribe} on its always-on server, and keep a copy on this device.` : `You'll join ${d.tribe} on ${host.name}'s computer, and keep a copy on this device.`; $('#next').hidden = false; }
+      if (host.place === 'server' || host.name) { const kd = d.kind ? `, ${d.kind},` : ''; $('#next').textContent = host.place === 'server' ? `You'll join ${d.tribe}${kd} on its always-on server, and keep a copy on this device.` : `You'll join ${d.tribe}${kd} on ${host.name}'s computer, and keep a copy on this device.`; $('#next').hidden = false; }
       info = { tribe: d.tribe, host: host.name || '', place: host.place || 'computer' };
       $('#faces').innerHTML = d.members.map(m => `<div class="avatar" title="${esc(m.name)}" style="background:${esc(m.color)};color:${ink(m.color)}">${esc(initials(m.name))}</div>`).join('')
         + (d.members.length ? `<span class="more">${d.members.length === 1 ? esc(d.members[0].name) + ' is' : d.members.length + ' people are'} here</span>` : '');

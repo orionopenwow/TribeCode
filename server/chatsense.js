@@ -35,8 +35,11 @@ module.exports = function chatSense({ P, base, getMembers, perms, dms, readChann
     try { g = groupStyle() && groupStyle().get(pid); } catch {}
     try { const co = company() && company().get(pid); c = !!(co && co.on !== false && Array.isArray(co.seats) && co.seats.length); } catch {}
     try { kind = sense() && sense().kindFor ? sense().kindFor(pid) : ''; } catch {}
-    const auto = CORE.groupOf({ style: g && g.style, words: g && g.words, company: c, kind });
-    return { group: CORE.GROUPS.includes(s.group) ? s.group : auto, auto, aiHintsOnly: s.aiHintsOnly == null ? (CORE.GROUPS.includes(s.group) ? s.group : auto) === 'class' : !!s.aiHintsOnly };
+    // feat/tribetype: the kind picked when the tribe was made (server/groupstyle.js type) wins over the guess
+    const picked = g && g.type && g.type !== 'friends' && CORE.GROUPS.includes(g.type) ? g.type : '';
+    const auto = picked || CORE.groupOf({ style: g && g.style, words: g && g.words, company: c, kind });
+    const grp = CORE.GROUPS.includes(s.group) ? s.group : auto;
+    return { group: grp, auto, aiHintsOnly: s.aiHintsOnly == null ? (g && g.ai === 'hints') || grp === 'class' : !!s.aiHintsOnly };
   }
   const prefsOf = mid => { const p = db.prefs[mid] || (db.prefs[mid] = {}); p.off = Array.isArray(p.off) ? p.off : []; p.ign = p.ign || {}; p.quiet = p.quiet || {}; return p; };
   const offFor = mid => { const p = prefsOf(mid), now = Date.now(); return [...new Set(p.off.concat(Object.keys(p.quiet).filter(k => Date.parse(p.quiet[k]) > now)))]; };

@@ -2,7 +2,8 @@
 // it is saved, in one sentence, with at most two buttons. It stands in for the header pills ("On this device",
 // "Hosting", "Folder · …"): everything they opened (folder, GitHub, backup settings, versions, who can reach this
 // computer) now sits behind "More options".
-//   TribeShare.card()            fills #pj-share-slot on the dashboard (projects.js leaves the slot)
+//   TribeShare.card()            fills #pj-share-slot on the dashboard (projects.js leaves the slot); with the tribe's
+//                                invite link under it for people who invite (linkhero.js, feat/tribetype)
 //   TribeShare.status()          { where: 'browser' | 'computer' | 'tribe', line, primary, tone } for the current tribe
 //   TribeShare.more(anchor)      the "More options" list, anchored to a button
 //   TribeShare.online(feature)   "Put this tribe online": a tribe that lives in this browser moves to this computer in
@@ -65,12 +66,14 @@
     slot.innerHTML = `<section class="card share-card" id="share-card" data-where="${s.where}" data-tone="${esc(s.tone)}" aria-labelledby="sc-h">
       <span class="sc-ic" aria-hidden="true">${ic(s.where === 'browser' ? 'eye' : s.where === 'computer' ? 'box' : 'users', 18)}</span>
       <div class="sc-t"><h3 id="sc-h">${esc(T('Sharing and backup'))}</h3><p id="sc-line">${esc(s.line)}</p></div>
-      <div class="sc-acts">${btn}<button type="button" class="btn" id="sc-more" aria-haspopup="dialog">${esc(T('More options'))}</button></div></section>`;
+      <div class="sc-acts">${btn}<button type="button" class="btn" id="sc-more" aria-haspopup="dialog">${esc(T('More options'))}</button></div>
+      ${s.primary === 'invite' && window.TribeLinkHero ? '<div id="sc-link" hidden></div>' : ''}</section>`;   // feat/tribetype: the invite link, the same as the create sheet's last step
     const on = (id, f) => { const b = $(id, slot); if (b) b.onclick = e => { e.stopPropagation(); f(b); }; };
     on('#sc-online', () => online('friends'));
     on('#sc-invite', () => (A() && A().openInvite ? A().openInvite({ who: 'friend' }) : null));
     on('#sc-fix', () => H() && H().ship && H().ship());
     on('#sc-more', b => more(b));
+    const lk = $('#sc-link', slot); if (lk) window.TribeLinkHero.mount(lk, { compact: true });
     return slot.firstElementChild;
   }
   // "More options": the lists the pills used to open (livingrepo.js for a tribe that is online, offline.js for one in

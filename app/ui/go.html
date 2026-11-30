@@ -127,7 +127,7 @@
       const dots = (iv.members || []).slice(0, 5).map(m => `<span style="background:${esc(m.color || '#6C7CFF')}">${esc((m.name || '?')[0].toUpperCase())}</span>`).join('');
       show(`<div class="k">${esc(iv.invitedBy)} invited you</div><h1>Join ${iv.project ? `${esc(iv.project.emoji || '')} ${esc(iv.project.name)}` : esc(iv.tribe)}</h1>
         ${dots ? `<div class="members">${dots}</div>` : ''}
-        <div class="row"><span class="dot"></span><span>${inv.host && inv.host.place === 'server' ? `The tribe is on. You'll join ${esc(inv.tribe)} on its always-on server.` : inv.host && inv.host.name ? `The tribe is on. You'll join ${esc(inv.tribe)} on ${esc(inv.host.name)}'s computer.` : 'The tribe is on. Pick a name next.'}</span></div>
+        <div class="row"><span class="dot"></span><span>${inv.host && inv.host.place === 'server' ? `The tribe is on. You'll join ${esc(inv.tribe)}${inv.kind ? `, ${esc(inv.kind)},` : ''} on its always-on server.` : inv.host && inv.host.name ? `The tribe is on. You'll join ${esc(inv.tribe)}${inv.kind ? `, ${esc(inv.kind)},` : ''} on ${esc(inv.host.name)}'s computer.` : 'The tribe is on. Pick a name next.'}</span></div>
         ${nextSteps()}
         <a class="btn" id="go" href="${esc(target)}">Continue</a>`);
       // Phones skip the extra tap: the next page is where the name goes.
