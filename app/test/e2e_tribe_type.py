@@ -113,8 +113,10 @@ def main():
             pg.evaluate("TribeApp.show('home')")
             pg.wait_for_selector("#share-card #sc-link .lh-link", timeout=20000)
             pg.wait_for_function("l => { const e = document.querySelector('#sc-link'); return e && e.dataset.link === l && e.querySelector('#lh-copy'); }", arg=link, timeout=10000)
-            pg.locator("#share-card").scroll_into_view_if_needed(); time.sleep(0.3)
-            pg.locator("#share-card").screenshot(path=str(SHOTS / "tt-3-dashboard-link.png"))
+            try:   # the card redraws when the dashboard does: a picture only, never a failure
+                pg.locator("#share-card").scroll_into_view_if_needed(timeout=5000); time.sleep(0.3)
+                pg.locator("#share-card").screenshot(path=str(SHOTS / "tt-3-dashboard-link.png"), timeout=5000)
+            except Exception as e: print("  (dashboard screenshot skipped:", str(e).splitlines()[0], ")")
             # Settings: the same chips at the top of How we decide
             pg.evaluate("TribeGroupStyle.open()"); pg.wait_for_selector("#gs-sheet #gs-type [data-tt='studio'][aria-checked='true']", timeout=10000)
             pg.keyboard.press("Escape")
