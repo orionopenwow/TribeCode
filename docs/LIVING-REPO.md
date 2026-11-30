@@ -38,10 +38,11 @@ Each project has one rule, set in the Backup on GitHub card. Leads pick it; ever
 When a change has to wait:
 
 - It is written to the person's own line, a git branch called `people/<name>`. An AI helper's line is called `people/<helper>-<owner>-ai`.
+- Nothing is asked yet: the person's saves wait as "not sent" until they press **Ask to add** (§5). An AI helper has no button, so its changes ask straight away.
 - The working files stay as the main version, so nobody else sees the change yet.
 - The person who made the change sees their own version when they open the file, and their next save builds on it.
-- One card per person, titled "OK to add these changes to Game?", goes through `approvals.js`. It lists who made the changes, the files in plain words and a small `+12 −3` summary. It shows up in the inbox, on the dashboard's Right now card and as a phone push.
-- More saves from the same person update the same card.
+- One card per person, titled "Maya asks to add 3 changes to Game", goes through `approvals.js`. It lists who made the changes, the files in plain words and a small `+12 −3` summary. It shows up in the inbox, on the dashboard's Right now card and as a phone push.
+- More saves from the same person, while the request is open, update the same card.
 
 What each choice on the card does:
 
@@ -50,7 +51,7 @@ What each choice on the card does:
   - Keep the main version;
   - Use their version;
   - Keep both: each side's lines are kept, the main version's first, with no conflict markers.
-- **Ask for changes.** The card closes with the lead's note, and the person gets a notification. Their line stays, and their next save asks again.
+- **Ask for changes.** The card closes with the lead's note, and the person gets a notification. Their line stays, and they press Ask to add again when it is ready.
 - **Discard.** The line is moved to `refs/tribe/discarded/<name>-<time>`. Nothing is deleted, and it can be brought back with git.
 
 Approving or denying from the inbox, a phone or a push notification does the same thing: Approve adds the changes, and Deny counts as Ask for changes.
@@ -93,17 +94,32 @@ What is never sent:
 
 The living repo and the sync share one queue per project, so a backup never runs in the middle of a save, an Approve or a clash being sorted out.
 
+## 5. Requests: Add to main, Ask to add
+
+Code: `server/living.js` (send), `server/requests.js` (the GitHub mirror and Ask to change), `app/ui/requests.js`. Research: `docs/REQUESTS-RESEARCH.md`. Test: `app/test/e2e_requests.py`.
+
+- **One button.** Files › Code and the project dashboard show one bar when you have changes that are not in the main version yet. It has a count, a one-line note prefilled in plain words ("Changed style.css and about.html") and one primary button:
+  - **Add to main** when the rule lets you straight in. Your own waiting line goes in, and for leads so do files an AI helper or another editor changed in the folder (TribeCode's own `TRIBE_CONTEXT.md` aside). Note: with Backup on GitHub set to automatic, a backup takes loose files with it as before.
+  - **Ask to add** otherwise. It sends the one card to the leads. Your bar then says "Your 3 changes are waiting for Camp".
+- **Requests.** One list: "Maya asks to add 3 changes to Game", with the avatar, the files, `+12 −3`, Open (the diff in History), and Approve / Ask for changes / Discard for leads. Everyone else sees the status. It sits at the top of the inbox and as a card on the project dashboard. The cards are the same `approvals.js` cards. `TribeRequests.mount(el, { project, bare })`, `list()` and `count()` let another view show the same list.
+- **Ask Maya to change this.** From a file, a request or a person's profile. It makes a task for Maya with the file or request linked, waiting for her Accept. If Maya set her AI helper to "Work on its own on tasks I give it", the task goes to that helper, and Maya still accepts it.
+- **GitHub.** With Backup on GitHub on (automatic), Ask to add also pushes `people/<name>` and opens a pull request with the same title, using the asker's own GitHub sign-in or else the owner's. Approve closes it with a note, Ask for changes comments, and Discard closes it. If it was merged or closed on GitHub, the next **Get the latest** catches up, as does opening Requests (checked every few minutes while they are on screen). If GitHub refuses, the request says so in one line and works on here.
+
 ## HTTP
 
 | Method and path | Who | What |
 | --- | --- | --- |
-| `GET /api/projects/:id/living` | members | `{ rule, shareMine, can: { edit, main, decide }, waiting: [...] }` |
+| `GET /api/projects/:id/living` | members | `{ rule, shareMine, can: { edit, main, decide }, waiting: [...], mine: { mode, unsent, files, suggestion, status, ... } }` |
 | `PUT /api/projects/:id/living` `{ rule?, shareMine? }` | `rule`: leads; `shareMine`: yourself | change the rule, or allow your own waiting line to be backed up |
 | `GET /api/projects/:id/living/waiting/:who` | members | files, `+`/`−` counts, versions and the diff against the main version |
 | `POST /api/projects/:id/living/waiting/:who/approve` | leads | add the changes to the main version |
 | `POST …/waiting/:who/changes` `{ note }` | leads | ask for changes |
 | `POST …/waiting/:who/discard` | leads | put the line aside |
 | `POST …/waiting/:who/resolve` `{ use: 'main' \| 'theirs' \| 'both' }` | leads | sort out a clash |
+| `POST /api/projects/:id/living/send` `{ message }` | members | Add to main, or Ask to add (by the rule) |
+| `POST /api/projects/:id/living/check` | members | catch up on requests merged or closed on GitHub |
+| `POST /api/requests/change` `{ project, to, path?, request?, note? }` | people | Ask someone to change this: a task for them |
+| `GET /api/requests/helpers` | members | who lets their AI helper take tasks on its own |
 | `GET /api/projects/:id/versions?path=` | members | one file's history |
 
 Each version in the list also carries `email`, `by` (the `Tribe-By` key) and `merge`.

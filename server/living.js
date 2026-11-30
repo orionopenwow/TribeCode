@@ -41,7 +41,9 @@ const fail = (status, msg) => Object.assign(new Error(msg), { status });
 const NEVER = ['**/.env', '**/.env.*', '**/*.pem', '**/*.key', '**/id_rsa*', '**/id_ed25519*', '**/.npmrc', '**/secrets/**'];
 const SECRET = /^(\.env(\..*)?|id_(rsa|dsa|ecdsa|ed25519)(\.pub)?|.*\.(pem|key|p12|pfx|keystore|jks|kdbx|asc|gpg)|credentials(\..*)?|secrets?(\..*)?|\.npmrc|\.netrc)$/i;
 
-module.exports = function living({ P, W, base, perms, approvals, broadcast, postChat = () => {}, bus = null, getMembers, versions, sync = () => null, log = () => {} }) {
+module.exports = function living({ P, W, base, perms, approvals, broadcast, postChat = () => {}, bus = null, getMembers, versions, sync = () => null, requests = () => null, log = () => {} }) {
+  // feat/requests: the GitHub mirror (server/requests.js) hears about each request and each decision; never blocks one
+  const hook = (fn, ...a) => { try { const r = requests(); if (r && r[fn]) Promise.resolve(r[fn](...a)).catch(e => log(`requests ${fn}: ${e.message}`)); } catch (e) { log(`requests ${fn}: ${e.message}`); } };
   const member = id => getMembers().find(m => m.id === id) || null;
   const file = pid => `.tribe/living/${String(pid).replace(/[^\w-]/g, '_')}.json`;
   const load = pid => { const d = base.readJSON(file(pid), null) || {}; return { rule: RULES.includes(d.rule) ? d.rule : 'everyone', share: d.share || {}, waiting: d.waiting || {} }; };
@@ -166,7 +168,11 @@ module.exports = function living({ P, W, base, perms, approvals, broadcast, post
         const c = await must(w, ['commit-tree', tree, '-p', parent, '-m', msgOf(wh, what, n)], { env: authorEnv(wh) });
         await must(w, ['update-ref', `refs/heads/${br}`, c]);
       } finally { try { fs.unlinkSync(idx); } catch {} }
-      await ask(pid, me, w, br);
+      // feat/requests: a person's saves stay "not sent" until they press Ask to add; a request already sent grows
+      // with each save (the same card). AI helpers have no button, so their changes ask straight away.
+      const r0 = load(pid).waiting[keyOf(me)], ap0 = r0 && r0.approval ? approvals.get(r0.approval) : null;
+      if ((me && me.role === 'agent') || (r0 && r0.status === 'waiting' && ap0 && ap0.status === 'pending')) await ask(pid, me, w, br);
+      else await draft(pid, me, w, br);
       shareLine(pid, me, br).catch(() => {});
       tell(pid);
       return { waiting: true, branch: br };
@@ -191,18 +197,32 @@ module.exports = function living({ P, W, base, perms, approvals, broadcast, post
     return { tip, base: mb, files, versions: n, add: files.reduce((s, f) => s + f.add, 0), del: files.reduce((s, f) => s + f.del, 0) };
   }
   const plainList = files => { const names = files.map(f => path.basename(f.path)); return names.length <= 3 ? names.join(', ') : `${names.slice(0, 3).join(', ')} and ${names.length - 3} more`; };
-  async function ask(pid, me, w, br) {
+  // feat/requests: "Maya asks to add 3 changes to Game", one card per person (approvals.js), with what the card shows
+  const titleOf = (wh, n, pid) => `${wh.short} asks to add ${n} change${n === 1 ? '' : 's'} to ${(P.get(pid) || {}).name || 'the project'}`;
+  const oneLine = v => String(v || '').replace(/\s+/g, ' ').trim().slice(0, 200);
+  async function ask(pid, me, w, br, o = {}) {
     const s = load(pid), k = keyOf(me), rec = s.waiting[k] || {};
-    const sum = await summary(w, br); if (!sum || !sum.files.length) return;
-    const wh = who(me);
-    const details = `${wh.name} changed ${sum.files.length} file${sum.files.length === 1 ? '' : 's'}: ${plainList(sum.files)} · +${sum.add} −${sum.del}`;
+    const sum = await summary(w, br); if (!sum || !sum.files.length) return null;
+    const wh = who(me), n = sum.files.length, message = o.message !== undefined ? oneLine(o.message) : rec.message || '';
+    const details = `${message ? message + ' · ' : ''}${wh.name} changed ${n} file${n === 1 ? '' : 's'}: ${plainList(sum.files)} · +${sum.add} −${sum.del}`;
+    const req = { key: k, files: sum.files.map(f => f.path), n, add: sum.add, del: sum.del, message, ...(rec.pr ? { pr: rec.pr } : {}), ...(rec.gh ? { gh: rec.gh } : {}) };
     const leads = getMembers().filter(m => isLead(m, pid) && (!me || m.id !== me.id) && (!P.canSee || P.canSee(m, pid))).map(m => m.id);
     let ap = rec.approval ? approvals.get(rec.approval) : null;
-    if (ap && ap.status === 'pending') { if (approvals.update) approvals.update(ap.id, { details }); }
+    const fresh = !(ap && ap.status === 'pending');
+    if (!fresh) { if (approvals.update) ap = approvals.update(ap.id, { details, title: titleOf(wh, n, pid), req }) || ap; }
     else {
-      ap = inP(pid, () => approvals.create({ kind: 'living-merge', risk: 'medium', title: `OK to add these changes to ${(P.get(pid) || {}).name || 'the project'}?`, details, ...(leads.length ? { to: leads } : {}) }, me || { id: 'tribecode', name: 'TribeCode', role: 'system' }));
+      ap = inP(pid, () => approvals.create({ kind: 'living-merge', risk: 'medium', title: titleOf(wh, n, pid), details, req, ...(leads.length ? { to: leads } : {}) }, me || { id: 'tribecode', name: 'TribeCode', role: 'system' }));
     }
-    s.waiting[k] = { key: k, branch: br, by: me ? me.id : '', byName: wh.name, agent: !!(me && me.role === 'agent'), approval: ap && ap.id, at: rec.at || new Date().toISOString(), last: new Date().toISOString(), status: 'waiting', files: sum.files.length, add: sum.add, del: sum.del, note: '', conflict: null };
+    s.waiting[k] = { ...rec, key: k, branch: br, by: me ? me.id : '', byName: wh.name, agent: !!(me && me.role === 'agent'), approval: ap && ap.id, at: rec.at || new Date().toISOString(), last: new Date().toISOString(), status: 'waiting', files: n, add: sum.add, del: sum.del, note: '', conflict: null, message };
+    save(pid, s);
+    hook('asked', pid, k, me, { fresh: fresh || o.message !== undefined });
+    return ap;
+  }
+  // saves that are not sent yet: the person's own line, nobody else sees a request
+  async function draft(pid, me, w, br) {
+    const s = load(pid), k = keyOf(me), rec = s.waiting[k] || {};
+    const sum = await summary(w, br); if (!sum) return;
+    s.waiting[k] = { ...rec, key: k, branch: br, by: me.id, byName: who(me).name, agent: false, approval: rec.approval || null, at: rec.at || new Date().toISOString(), last: new Date().toISOString(), status: 'draft', files: sum.files.length, add: sum.add, del: sum.del, conflict: null };
     save(pid, s);
   }
   // waiting lines go to GitHub too when the person allows it and Backup is on (never forced)
@@ -214,14 +234,14 @@ module.exports = function living({ P, W, base, perms, approvals, broadcast, post
 
   // ---------- decisions ----------
   const recByApproval = (pid, aid) => Object.values(load(pid).waiting).find(r => r.approval === aid) || null;
-  async function mergeLine(pid, k, me) {
+  async function mergeLine(pid, k, me, own) {
     const w = where(pid); if (!w) throw fail(400, 'no history');
     const s = load(pid), rec = s.waiting[k]; if (!rec) throw fail(404, 'Nothing is waiting from them.');
     const tip = await tipOf(w, rec.branch); if (!tip) { delete s.waiting[k]; save(pid, s); tell(pid); return { merged: false, note: 'Nothing left to add.' }; }
     // anything not yet a version is saved first, so adding their changes never touches loose files
     await savedNow(pid, null, []);
     const dw = who(me);
-    const r = await git(w, [...ident(dw), 'merge', '--no-edit', '-m', `Added ${rec.byName}’s changes (OK from ${dw.short})`, tip], { env: authorEnv(dw) });
+    const r = await git(w, [...ident(dw), 'merge', '--no-edit', '-m', own ? `${own}\n\nTribe-By: ${keyOf(me)}\n` : `Added ${rec.byName}’s changes (OK from ${dw.short})`, tip], { env: authorEnv(dw) });
     if (r.code) {
       const files = (await git(w, ['diff', '--name-only', '--diff-filter=U'])).out.split('\n').filter(Boolean);
       if (!files.length) log(`living merge ${pid}: ${(r.err || r.out).split('\n').slice(0, 3).join(' ')}`);
@@ -238,6 +258,7 @@ module.exports = function living({ P, W, base, perms, approvals, broadcast, post
     const ss = load(pid), rec = ss.waiting[k];
     if (rec) await git(w, ['update-ref', '-d', `refs/heads/${rec.branch}`]);
     delete ss.waiting[k]; save(pid, ss); tell(pid);
+    if (rec) hook('decided', pid, rec, 'added', me);
     if (rec && perms && perms.audit) try { perms.audit(me, 'version-approved', null, { project: pid, projectName: (P.get(pid) || {}).name, author: rec.byName || undefined }); } catch {}   // p16: the activity log
     // Backup on GitHub on: the main version goes there as soon as this step is done (sync.js runs in the same queue)
     const sy = sync();
@@ -265,6 +286,7 @@ module.exports = function living({ P, W, base, perms, approvals, broadcast, post
   }
   async function decideLine(pid, k, act, me, note) {
     const s = load(pid), rec = s.waiting[k]; if (!rec) throw fail(404, 'Nothing is waiting from them.');
+    if (rec.status === 'draft') throw fail(409, `${rec.byName} hasn’t asked to add these yet.`);
     const a = rec.approval ? approvals.get(rec.approval) : null;
     if (act === 'approve') {
       const r = await mergeLine(pid, k, me);
@@ -273,9 +295,11 @@ module.exports = function living({ P, W, base, perms, approvals, broadcast, post
     }
     if (act === 'changes') {
       mark(pid, k);
-      if (a && a.status === 'pending') { try { approvals.decide(a.id, 'deny', me, `Asked for changes${note ? ': ' + note : ''}`); } catch {} }
+      const told = !!(a && a.status === 'pending' && (member(rec.by) || {}).role !== 'agent');   // approvals.js tells a person; an AI helper's owner hears from here
+      if (a && a.status === 'pending') { try { approvals.decide(a.id, 'deny', me, note || 'Asked for changes'); } catch {} }
       const ss = load(pid); if (ss.waiting[k]) { ss.waiting[k].status = 'changes'; ss.waiting[k].note = String(note || '').slice(0, 500); ss.waiting[k].deciding = false; save(pid, ss); }
-      if (bus && rec.by && rec.by !== me.id) { const to = (member(rec.by) || {}).role === 'agent' ? member(rec.by).owner : rec.by; if (to) bus.notify({ type: 'approval-result', priority: 'high', to: [to], from: me.id, title: `${me.name} asked for changes`, body: note || 'Look at your waiting changes in History.', view: 'inbox', ref: a ? a.id : '' }); }
+      hook('decided', pid, rec, 'changes', me, note);
+      if (bus && !told && rec.by && rec.by !== me.id) { const to = (member(rec.by) || {}).role === 'agent' ? member(rec.by).owner : rec.by; if (to) bus.notify({ type: 'approval-result', priority: 'high', to: [to], from: me.id, title: `${me.name} asked for changes`, body: note || 'Look at your waiting changes in History.', view: 'inbox', ref: a ? a.id : '' }); }
       tell(pid); return { changes: true };
     }
     if (act === 'discard') {
@@ -284,6 +308,7 @@ module.exports = function living({ P, W, base, perms, approvals, broadcast, post
       const tip = await tipOf(w, rec.branch);
       if (tip) { await git(w, ['update-ref', `refs/tribe/discarded/${rec.key}-${Date.now().toString(36)}`, tip]); await git(w, ['update-ref', '-d', `refs/heads/${rec.branch}`]); }
       const ss = load(pid); delete ss.waiting[k]; save(pid, ss); tell(pid);
+      hook('decided', pid, rec, 'discard', me);
       return { discarded: true };
     }
     throw fail(400, 'approve, changes or discard');
@@ -297,7 +322,7 @@ module.exports = function living({ P, W, base, perms, approvals, broadcast, post
       if (rec.deciding) { const s = load(p.id); if (s.waiting[rec.key]) { s.waiting[rec.key].deciding = false; save(p.id, s); } return; }
       const me = member(a.decidedBy) || { id: a.decidedBy, name: 'A lead', role: 'host' };
       if (a.status === 'approved') serial(p.id, () => mergeLine(p.id, rec.key, me)).catch(e => log(`living ${p.id}: ${e.message}`));
-      else if (a.status === 'denied') { const s = load(p.id); if (s.waiting[rec.key]) { s.waiting[rec.key].status = 'changes'; s.waiting[rec.key].note = a.note || ''; save(p.id, s); tell(p.id); } }
+      else if (a.status === 'denied') { const s = load(p.id); if (s.waiting[rec.key]) { s.waiting[rec.key].status = 'changes'; s.waiting[rec.key].note = a.note || ''; save(p.id, s); tell(p.id); hook('decided', p.id, rec, 'changes', me, a.note || ''); } }
       return;
     }
   }
@@ -307,11 +332,15 @@ module.exports = function living({ P, W, base, perms, approvals, broadcast, post
     const s = load(pid), w = where(pid);
     const waiting = [];
     for (const r of Object.values(s.waiting)) {
+      const mine = !!(me && (r.by === me.id || (member(r.by) || {}).owner === me.id));
+      if (r.status === 'draft' && !mine) continue;   // feat/requests: not sent yet: nobody else sees it
       const sum = w ? await summary(w, r.branch).catch(() => null) : null;
-      if (!sum) continue;
-      waiting.push({ key: r.key, by: r.by, byName: r.byName, agent: r.agent, at: r.at, last: r.last, status: r.status, note: r.note, conflict: r.conflict, approval: r.approval, files: sum.files.length, add: sum.add, del: sum.del, mine: !!(me && (r.by === me.id || (member(r.by) || {}).owner === me.id)) });
+      if (!sum || !sum.files.length) continue;
+      const ap = r.approval ? approvals.get(r.approval) : null;
+      waiting.push({ key: r.key, by: r.by, byName: r.byName, agent: r.agent, at: r.at, last: r.last, status: r.status, note: r.note, conflict: r.conflict, approval: r.approval, files: sum.files.length, add: sum.add, del: sum.del, mine,
+        names: sum.files.slice(0, 12).map(f => f.path), message: r.message || '', pr: r.pr || null, gh: r.gh || '', waitingOn: ap && ap.status === 'pending' ? ap.toNames || [] : [] });
     }
-    return { rule: s.rule, shareMine: !!(me && s.share[me.id]), history: !!w, can: { edit: isLead(me, pid), main: canMain(me, pid), decide: isLead(me, pid) }, waiting };
+    return { rule: s.rule, shareMine: !!(me && s.share[me.id]), history: !!w, can: { edit: isLead(me, pid), main: canMain(me, pid), decide: isLead(me, pid) }, waiting, mine: await mineOf(pid, me).catch(e => { log(`living mine ${pid}: ${e.message}`); return null; }) };
   }
   async function lineView(pid, k, rel) {
     const w = where(pid), s = load(pid), rec = s.waiting[k]; if (!w || !rec) throw fail(404, 'Nothing is waiting from them.');
@@ -320,6 +349,73 @@ module.exports = function living({ P, W, base, perms, approvals, broadcast, post
     const log0 = (await git(w, ['log', '--format=%H%x1f%an%x1f%aI%x1f%s', sum.base ? `${sum.base}..${sum.tip}` : sum.tip])).out.split('\n').filter(Boolean).map(l => { const [sha, author, at, message] = l.split('\x1f'); return { sha, author, at, message }; });
     return { key: k, byName: rec.byName, status: rec.status, note: rec.note, conflict: rec.conflict, files: sum.files, add: sum.add, del: sum.del, versions: log0, diff: r.out.length > 300_000 ? r.out.slice(0, 300_000) + '\n… (cut: too long to show)' : r.out };
   }
+
+  // ---------- feat/requests: Add to main / Ask to add, the one "these are ready" moment ----------
+  const OWN = /^TRIBE_CONTEXT\.md$/;   // TribeCode keeps this one up to date by itself
+  const mayLoose = (me, pid) => human(me) && (isLead(me, pid) || me.role === 'host') && canMain(me, pid);
+  // files changed in the folder that are not a version yet (an AI helper or another editor wrote them)
+  async function looseFiles(w) {
+    if (w.kind === 'history' && !fs.existsSync(path.join(w.gd, 'HEAD'))) return [];
+    const st = await git(w, ['status', '--porcelain', '--untracked-files=all', ...exclude]); if (st.code) return [];
+    const files = st.out.split('\n').filter(Boolean).map(l => l.replace(/^[ MADRCUT?!]{1,2} /, '').replace(/^"|"$/g, '').split(' -> ').pop()).filter(f => f && !/^\.tribe(\/|$)/.test(f) && !OWN.test(f) && !SECRET.test(f.split('/').pop()));
+    const ns = await git(w, ['diff', '--numstat', 'HEAD', ...exclude]);
+    const nums = new Map(ns.code ? [] : ns.out.split('\n').filter(Boolean).map(l => { const [a, d, ...p] = l.split('\t'); return [p.join('\t'), { add: Number(a) || 0, del: Number(d) || 0 }]; }));
+    return files.slice(0, 300).map(f => { const n = nums.get(f); if (n) return { path: f, ...n }; let add = 0; try { const full = path.join(w.dir, ...f.split('/')); if (fs.statSync(full).size < 1 << 20) add = fs.readFileSync(full, 'utf8').split('\n').filter(Boolean).length; } catch {} return { path: f, add, del: 0 }; });
+  }
+  async function mineOf(pid, me) {
+    const w = where(pid); if (!w || !human(me)) return null;
+    const mode = canMain(me, pid) ? 'add' : 'ask', s = load(pid), k = keyOf(me), rec = s.waiting[k] || null;
+    const sum = rec ? await summary(w, rec.branch).catch(() => null) : null;
+    const sent = !!rec && ['waiting', 'conflict'].includes(rec.status);
+    const byPath = new Map();
+    if (sum && (mode === 'add' || !sent)) for (const f of sum.files) byPath.set(f.path, { ...f });
+    if (mode === 'add' && mayLoose(me, pid)) for (const f of await looseFiles(w)) { const o = byPath.get(f.path); byPath.set(f.path, o ? { path: f.path, add: o.add + f.add, del: o.del + f.del } : f); }
+    const files = [...byPath.values()];
+    const ap = rec && rec.approval ? approvals.get(rec.approval) : null;
+    const names = files.map(f => path.basename(f.path));
+    return { mode, unsent: files.length, files: files.slice(0, 20), add: files.reduce((a, f) => a + f.add, 0), del: files.reduce((a, f) => a + f.del, 0),
+      suggestion: names.length ? `Changed ${names.length <= 2 ? names.join(' and ') : `${names.slice(0, 2).join(', ')} and ${names.length - 2} more`}` : '',
+      status: rec && sum && sum.files.length ? rec.status : null, note: rec ? rec.note || '' : '', key: k, sentFiles: sent && sum ? sum.files.length : 0,
+      waitingOn: ap && ap.status === 'pending' ? ap.toNames || [] : [], pr: rec && rec.pr || null, gh: rec && rec.gh || '' };
+  }
+  async function sendNow(pid, me, message) {
+    if (!human(me)) throw fail(403, 'AI helpers ask by themselves.');
+    const w = where(pid); if (!w) throw fail(400, 'This project has no folder or code yet.');
+    await versions.ensure(w);
+    const msg = oneLine(message), k = keyOf(me);
+    if (canMain(me, pid)) {
+      let n = 0;
+      if (mayLoose(me, pid)) { const lf = await looseFiles(w); if (lf.length) { const r = await savedNow(pid, me, lf.map(f => f.path), { message: msg }); if (r.committed) n += r.files || 0; } }
+      const rec = load(pid).waiting[k];
+      if (rec) {
+        const sum = await summary(w, rec.branch); const ap = rec.approval ? approvals.get(rec.approval) : null;
+        const r = await mergeLine(pid, k, me, msg); if (r.conflict) return { conflict: r.conflict };
+        if (r.merged) { n += sum ? sum.files.length : 0; if (ap && ap.status === 'pending' && approvals.close) approvals.close(ap.id, 'Added to the main version'); }
+      }
+      if (!n) throw fail(409, 'Everything is already in the main version.');
+      tell(pid);
+      return { added: true, files: n };
+    }
+    const rec = load(pid).waiting[k]; if (!rec) throw fail(409, 'Nothing new to send yet. Save a change first.');
+    const ap = await ask(pid, me, w, rec.branch, { message: msg || rec.message || '' }); if (!ap) throw fail(409, 'Nothing new to send yet. Save a change first.');
+    tell(pid);
+    return { asked: true, approval: ap.id, waitingOn: ap.toNames || [] };
+  }
+  // feat/requests: what happened on GitHub (server/requests.js): merged there (and pulled in) or closed there
+  async function external(pid, k, what, note) {
+    const w = where(pid), s = load(pid), rec = s.waiting[k]; if (!w || !rec) return { done: false };
+    const tip = await tipOf(w, rec.branch);
+    if (what === 'merged') {
+      if (tip && (await git(w, ['merge-base', '--is-ancestor', tip, 'HEAD'])).code) return { done: false, note: 'not in the main version here yet' };
+      if (tip) await git(w, ['update-ref', '-d', `refs/heads/${rec.branch}`]);
+    } else if (tip) { await git(w, ['update-ref', `refs/tribe/discarded/${rec.key}-${Date.now().toString(36)}`, tip]); await git(w, ['update-ref', '-d', `refs/heads/${rec.branch}`]); }
+    const ss = load(pid); delete ss.waiting[k]; save(pid, ss);
+    if (rec.approval && approvals.close) approvals.close(rec.approval, note || (what === 'merged' ? 'Added on GitHub' : 'Closed on GitHub'));
+    if (bus && rec.by) { const to = (member(rec.by) || {}).role === 'agent' ? member(rec.by).owner : rec.by; if (to) bus.notify({ type: 'approval-result', priority: 'normal', to: [to], from: 'tribecode', title: what === 'merged' ? 'Your changes were added on GitHub' : 'Your request was closed on GitHub', body: (P.get(pid) || {}).name || '', view: 'inbox' }); }
+    tell(pid);
+    return { done: true };
+  }
+  function patchRec(pid, k, o) { const s = load(pid); if (!s.waiting[k]) return null; Object.assign(s.waiting[k], o); save(pid, s); const a = s.waiting[k].approval; if (a && approvals.update) approvals.update(a, { req: { pr: s.waiting[k].pr || null, gh: s.waiting[k].gh || '' } }); tell(pid); return s.waiting[k]; }
 
   async function route(req, res, { m, b, c, parts, me, readBody, send, fail: f }) {
     if (c !== 'living') return null;
@@ -335,6 +431,8 @@ module.exports = function living({ P, W, base, perms, approvals, broadcast, post
         save(b, s); tell(b);
         return send(res, 200, await state(b, me));
       }
+      if (sub === 'send' && m === 'POST') { const body = await readBody(req).catch(() => ({})); return send(res, 200, await serial(b, () => sendNow(b, me, body.message))); }
+      if (sub === 'check' && m === 'POST') { const r = requests(); return send(res, 200, r && r.check ? await r.check(b, me) : { checked: 0 }); }
       if (sub === 'waiting' && k && !act && m === 'GET') return send(res, 200, await lineView(b, k, (new URL(req.url, 'http://x')).searchParams.get('path')));
       if (sub === 'waiting' && k && m === 'POST') {
         if (!isLead(me, b)) return f(res, 403, 'A lead decides this.');
@@ -346,5 +444,5 @@ module.exports = function living({ P, W, base, perms, approvals, broadcast, post
     } catch (e) { return f(res, e.status || 500, e.message); }
   }
 
-  return { route, saved, savedNow, write, peek, serial, canMain, isLead, state, onDecided, load, keyOf };
+  return { route, saved, savedNow, write, peek, serial, canMain, isLead, state, onDecided, load, keyOf, sendNow, mineOf, external, patchRec, titleOf: (me, n, pid) => titleOf(who(me), n, pid) };
 };

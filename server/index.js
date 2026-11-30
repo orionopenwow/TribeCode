@@ -557,7 +557,7 @@ const pocket = makeNotify({ store, bus, getMembers: () => members, sendTo, postC
   chanCreated: ref => (chansOk() && chansOk().isCustom(ref) && (chans.byId(ref) || {}).created) || null, testClock: process.env.TRIBE_TEST === '1',
   muted: (to, from) => (!!profiles && !!from && profiles.isMuted(to, from)) || (!!moderation && moderation.isBlocked(to, from)),   // feat/profiles: do not disturb, muted people
   publicUrl: () => (args['public-url'] || process.env.TRIBE_PUBLIC_URL || share.publicUrl() || (lanUrls()[0] || {}).url || `http://localhost:${PORT}`).replace(/\/+$/, '') });
-let shipHub = null, syncHub = null, folderHome = null, versionsHub = null, livingHub = null;   // feat/ship-flow: a ship vote decided from a phone (one-tap approval) counts as that person's vote
+let shipHub = null, syncHub = null, folderHome = null, versionsHub = null, livingHub = null, requestsHub = null;   // feat/ship-flow: a ship vote decided from a phone (one-tap approval) counts as that person's vote
 let publishOnApproval = null;   // v0.27 publish: an approved "publish" request from an AI helper (server/publish.js)
 let companyHub = null;   // v0.27 company: decided approvals land in the company's decision log (server/company.js)
 const approvals = makeApprovals({ counting: a => perms.counting(a && a.project ? a.project : undefined), passMark: perms.passMark, store, id, str, bus, getMembers: () => members, postChat, broadcast: m => { broadcast(m); if (shipHub && m && m.type === 'approval') try { shipHub.onApproval(m.approval); } catch (e) { console.error('ship:', e.message); } if (syncHub && m && m.type === 'approval') try { syncHub.onApproval(m.approval); } catch (e) { console.error('sync:', e.message); } if (companyHub && m && m.type === 'approval') try { companyHub.onApproval(m.approval); } catch (e) { console.error('company:', e.message); } if (publishOnApproval && m && m.type === 'approval') try { publishOnApproval(m.approval); } catch (e) { console.error('publish:', e.message); } }, hub: pocket, project: () => P.current(), canSee: (m, pid) => !pid || P.canSee(m, pid),
@@ -623,12 +623,14 @@ const coord = makeCoord({ designBrief: (pid, kind, me) => (aiGuides ? aiGuides.b
 const ship = shipHub = require('./ship')({ styleOf: pid => perms.styleOf(pid), counting: pid => perms.counting(pid), passMark: perms.passMark, P, store, hubFor, approvals, getMembers: () => members, loadTasks: () => loadTasks(), createTask: o => createTask(o), postChat, broadcast, bus, str, nameOf,
   can: (m, cap) => m.role === 'host' || perms.can(m, cap, P.current()), pushAuth: () => githubAuth.pushAuth(), coord, claims, id, brain });
 // feat/folder-sync: a folder on this computer as the project's home (server/folderhome.js), GitHub as its synced copy (server/sync.js)
-syncHub = require('./sync')({ serial: (pid, fn) => (livingHub ? livingHub.serial(pid, fn) : fn()), loose: (pid, me) => (livingHub ? livingHub.savedNow(pid, null, []) : null), onShipped: (pid, me, entry) => checksHub && checksHub.onShipped(pid, me, entry), P, W, base: baseStore, getMembers: () => members, approvals, broadcast, postChat, nameOf, perms, pushAuth: () => githubAuth.pushAuth(), brain, resetHub,
+syncHub = require('./sync')({ serial: (pid, fn) => (livingHub ? livingHub.serial(pid, fn) : fn()), loose: (pid, me) => (livingHub ? livingHub.savedNow(pid, null, []) : null), onShipped: (pid, me, entry) => checksHub && checksHub.onShipped(pid, me, entry), onPulled: (pid, me) => requestsHub && requestsHub.onPulled(pid, me), P, W, base: baseStore, getMembers: () => members, approvals, broadcast, postChat, nameOf, perms, pushAuth: () => githubAuth.pushAuth(), brain, resetHub,
   checkShared: (p, pid) => folderHome.checkShared(p, pid), display: p => folderHome.display(p), tribeName: () => tribe.name, log: m => console.error('  ' + m) });
 folderHome = require('./folderhome')({ P, W, baseStore, isLocal, broadcast, perms, resetHub, postChat, nameOf, str, appRoot: path.join(__dirname, '..'), onSave: (pid, files) => { syncHub.onSave(pid); versionsHub.onSave(pid, files); }, log: m => console.error('  ' + m) });
 versionsHub = require('./versions')({ P, W, perms, broadcast, nameOf, syncLog: pid => syncHub.load(pid).log, plainDir: pid => baseStore.p('projects', String(pid).replace(/[^\w-]/g, '')), canRestore: (me, pid) => !livingHub || livingHub.canMain(me, pid), log: m => console.error('  ' + m) });
 // p15: the living repo: each save a version with its author, and who can change the main version (server/living.js, docs/LIVING-REPO.md)
-livingHub = require('./living')({ P, W, base: baseStore, perms, approvals, broadcast, postChat, bus, getMembers: () => members, versions: versionsHub, sync: () => syncHub, log: m => console.error('  ' + m) });
+livingHub = require('./living')({ P, W, base: baseStore, perms, approvals, broadcast, postChat, bus, getMembers: () => members, versions: versionsHub, sync: () => syncHub, requests: () => requestsHub, log: m => console.error('  ' + m) });
+// feat/requests: Ask to add mirrored as GitHub pull requests, and "Ask Maya to change this" (server/requests.js)
+requestsHub = require('./requests')({ P, living: livingHub, sync: () => syncHub, getMembers: () => members, createTask: o => createTask(o), saveTask: t => saveTask(t), taskFlow, bus, postChat, str, log: m => console.error('  ' + m) });
 approvals.onDecided(a => livingHub.onDecided(a));   // feat/folder-sync: Versions (server/versions.js)
 folderHome.watchAll();
 bus.on('notify', n => { if (n && n.type === 'release') syncHub.onRelease(P.current() || P.defaultId(), n.ref).catch(() => {}); });
@@ -1209,6 +1211,7 @@ async function apiInProject(req, res, url) {
   if (a === 'projects' && c === 'folder') return folderHome.route(req, res, ctx());
   if (a === 'projects' && c === 'versions') return versionsHub.route(req, res, ctx());
   if (a === 'projects' && c === 'living') return livingHub.route(req, res, ctx());   // p15: the living repo (server/living.js)
+  if (a === 'requests') return requestsHub.route(req, res, ctx());   // feat/requests
   if (a === 'notify') { const h = await pocket.route(req, res, { m, b, c, me, readBody, send, fail }); if (h !== null) return; }
 
   if (a === 'tribe' && b === 'desktop') return tribeFolder.route(req, res, { ...ctx(), isLocal });   // p13: the tribe's folder on the Desktop (server/tribefolder.js)

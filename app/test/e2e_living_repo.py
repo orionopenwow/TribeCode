@@ -96,7 +96,9 @@ def main():
         assert "Maya edited style.css" in git("log", "-1", "--format=%s", "people/maya", cwd=folder)
         f = ok(api("/code/file?path=style.css", token=maya, project=pid)); assert f["text"] == "h1 { color: indigo }\n" and f.get("waiting"), f
         f = ok(api("/code/file?path=style.css", token=host, project=pid)); assert f["text"] == "h1 { color: ember }\n" and not f.get("waiting"), f
-        save(maya, "about.html", "<p>About</p>\n")   # a second save: same line, the same card
+        save(maya, "about.html", "<p>About</p>\n")   # a second save: same line
+        assert not [a for a in ok(api("/approvals", token=host))["approvals"] if a["kind"] == "living-merge" and a["status"] == "pending"], "feat/requests: nothing is asked until Ask to add"
+        ok(api(f"{L}/send", "POST", {}, token=maya), "Ask to add")
         aps = [a for a in ok(api("/approvals", token=host))["approvals"] if a["kind"] == "living-merge" and a["status"] == "pending"]
         assert len(aps) == 1 and aps[0]["byName"] == "Maya" and "Game" in aps[0]["title"] and "2 files" in aps[0]["details"] and host_id(host) in aps[0]["to"], aps
         inbox = ok(api("/notify/inbox", token=host))["items"]; assert any(i.get("approval") == aps[0]["id"] for i in inbox), "the card is in the owner's inbox"
@@ -111,12 +113,12 @@ def main():
         assert ok(api(f"/approvals/{aps[0]['id']}", token=host))["approval"]["status"] == "approved"
 
         # ---------- 3. Ask for changes; Discard ----------
-        save(maya, "style.css", "h1 { color: red }\n")
+        save(maya, "style.css", "h1 { color: red }\n"); ok(api(f"{L}/send", "POST", {}, token=maya))
         ok(api(f"{L}/waiting/maya/changes", "POST", {"note": "Keep the brand colours"}, token=host))
         items = ok(api("/notify/inbox", token=maya))["items"]
         assert any("asked for changes" in (i.get("title") or "").lower() and "brand" in (i.get("body") or "") for i in items), [i.get("title") for i in items][:8]
         d = ok(api(L, token=maya)); assert d["waiting"][0]["status"] == "changes" and d["waiting"][0]["mine"], d
-        save(maya, "style.css", "h1 { color: coral }\n")   # their next save asks again
+        save(maya, "style.css", "h1 { color: coral }\n"); ok(api(f"{L}/send", "POST", {}, token=maya))   # Ask to add again
         assert any(a["kind"] == "living-merge" and a["status"] == "pending" for a in ok(api("/approvals", token=host))["approvals"])
         ok(api(f"{L}/waiting/maya/discard", "POST", {}, token=host))
         assert git("rev-parse", "--verify", "--quiet", "people/maya", cwd=folder) == "" and "refs/tribe/discarded/maya-" in git("for-each-ref", "refs/tribe", cwd=folder), "put aside, not lost"
@@ -135,7 +137,7 @@ def main():
         wait(lambda: not ok(api(L, token=host))["waiting"], "nothing waiting")
 
         # ---------- 5. a clash ----------
-        save(maya, "index.html", "<h1>Maya's game</h1>\n<p>three</p>\n")
+        save(maya, "index.html", "<h1>Maya's game</h1>\n<p>three</p>\n"); ok(api(f"{L}/send", "POST", {}, token=maya))
         save(host, "index.html", "<h1>Camp's game</h1>\n<p>three</p>\n")
         r = ok(api(f"{L}/waiting/maya/approve", "POST", {}, token=host)); assert r.get("conflict") and "index.html" in r["conflict"]["files"], r
         assert (folder / "index.html").read_text().startswith("<h1>Camp's game</h1>") and "<<<<<<<" not in (folder / "index.html").read_text(), "nothing changed"
@@ -164,7 +166,7 @@ def main():
             t = (folder / "index.html").read_text(); assert "Maya's game" in t and "Camp's game" in t and "<<<<<<<" not in t and "=======" not in t, t
             pg.keyboard.press("Escape"); pg.wait_for_selector("#vr", state="detached")
             # a fresh waiting change: the waiting card in History, then the inbox card
-            save(maya, "style.css", "h1 { color: plum }\n")
+            save(maya, "style.css", "h1 { color: plum }\n"); ok(api(f"{L}/send", "POST", {}, token=maya))
             pg.evaluate(f"TribeVersions.open('{pid}', {{ waiting: 'maya' }})"); pg.wait_for_selector("#vr-detail [data-wact='approve']")
             assert pg.locator("#vr-list [data-sha] .vr-av").count() > 3, "avatars on versions"
             assert "changes waiting for your ok" in pg.inner_text("#vr-wait").lower()
@@ -178,18 +180,18 @@ def main():
             pg.keyboard.press("Escape"); pg.wait_for_selector("#vr", state="detached")
             # the inbox card
             pg.evaluate("window.TribeNotify && TribeNotify.openInbox()")
-            pg.wait_for_selector(".nf-living [data-lv-see]", timeout=10000)
-            assert pg.locator(".nf-living [data-decide='deny']").inner_text().strip() == "Ask for changes"
+            pg.wait_for_selector("#nf-requests [data-lv-see]", timeout=10000)   # feat/requests: Requests at the top of the inbox
+            assert pg.locator("#nf-requests .nf-living [data-decide='deny']").inner_text().strip() == "Ask for changes"
             pg.screenshot(path=str(SHOTS / "git-inbox.png"))
             pg.close()
             # phone 390: the owner's card, then approve from it
             ph = page(host, "Camp", {"width": 390, "height": 844})
             ph.evaluate("TribeNotify.openInbox()")
-            ph.wait_for_selector(".nf-living [data-decide='approve']", timeout=10000)
-            box = ph.locator(".nf-living").bounding_box(); assert box and box["x"] >= 0 and box["x"] + box["width"] <= 392, box
+            ph.wait_for_selector("#nf-requests .nf-living [data-decide='approve']", timeout=10000)
+            box = ph.locator("#nf-requests .rq-item").bounding_box(); assert box and box["x"] >= 0 and box["x"] + box["width"] <= 392, box
             assert ph.evaluate("document.documentElement.scrollWidth") <= 392, "no sideways scroll"
             ph.wait_for_timeout(250); ph.screenshot(path=str(SHOTS / "git-phone-card.png"))
-            ph.click(".nf-living [data-decide='approve']")
+            ph.click("#nf-requests .nf-living [data-decide='approve']")
             wait(lambda: (folder / "style.css").read_text() == "h1 { color: plum }\n", "approved from the phone")
             # phone: History with the rule shown read-only to the builder
             ph2 = page(maya, "Maya", {"width": 390, "height": 844})
