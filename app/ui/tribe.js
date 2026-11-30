@@ -279,6 +279,14 @@
     hasToken: () => !!token(),
     send(obj) { if (sock && sock.readyState === 1) { sock.send(JSON.stringify(obj)); return true; } return false; },
     queue, outbox: () => ob().slice(), flush, newId: cid,
+    // the GitHub mailbox (ghmailbox.js): an item it delivered through GitHub leaves the outbox; what it read shows as if live
+    unqueue(id) { const n = ob().length; outbox = ob().filter(x => x.id !== id); if (outbox.length !== n) obSave(); },
+    inject(m) {
+      if (!m || (m.type !== 'chat' && m.type !== 'task')) return;
+      emit('ws', m);
+      if (m.type === 'chat' && m.message && m.message.cid) document.querySelectorAll(`.msg.pending[data-cid="${CSS.escape(m.message.cid)}"]`).forEach(el => el.remove());
+      if (m.type === 'chat') emit('chat', m); else emit('task', m.task);
+    },
     announce(text) { if (sock && sock.readyState === 1) sock.send(JSON.stringify({ type: 'announce', text })); },
     async probe() { try { return await api('/health'); } catch { return null; } },
     moved: () => !!(A() && state.status !== 'online' && A().moved(state.tribeId, base())),   // feat/stablelinks

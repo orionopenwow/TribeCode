@@ -12,6 +12,7 @@
 //              2 friends here                ... and friends are connected right now (ring: teal with the count)
 //   waking     Free cloud · waking up        connecting to a napping free cloud server (about a minute)
 //   connecting Connecting…                   a moment after a drop; it retries by itself
+//   github     Through GitHub · updates every minute   the tribe's computer is off and this device uses the GitHub copy
 //   offline    Offline · saved here          the computer running it is off or asleep, or your network dropped
 //                                            (feat/stablelinks: "…moved to a new address" when every known address failed
 //                                            and the last one was a quick internet link, input.moved)
@@ -61,6 +62,8 @@
       if (where === 'cloud' && (i.downFor | 0) > 8000) return { key: 'waking', label: T('Free cloud · waking up'), sub: T('A napping free server takes about a minute. Keep working: changes wait and send'), tone: 'warn', ring: 'wait' };
       if ((i.downFor | 0) <= 8000) return { key: 'connecting', label: T('Connecting…'), sub: waitTail || T('It tries again by itself'), tone: 'warn', ring: 'wait' };
     }
+    // the GitHub mailbox (ghmailbox.js): the tribe's computer is off, and this device reads and writes the GitHub copy
+    if (i.github) return { key: 'github', label: T('Through GitHub · updates every minute'), sub: `${host && where === 'friend' ? T("{name}'s computer is off.", { name: host }) : T('The tribe’s computer is off.')} ${T('Messages and tasks go through your tribe’s GitHub copy')}`, tone: 'warn', ring: 'wait' };
     const label = n ? T('Offline · {n} waiting', { n }) : T('Offline · saved here');
     // feat/stablelinks: every address we know failed and the last one was a quick internet link that changes on restart
     if (i.moved && host && where === 'friend') {
@@ -106,7 +109,7 @@
       hasToken: !!(c.hasToken && c.hasToken()) && !(O && O.asleep && O.asleep()),
       status: s.status || (c.connected && c.connected() ? 'online' : 'offline'),
       role: me.role, meId: me.id, hostName: hostM && hostM.id !== me.id ? hostM.name : '',
-      moved: !!(c.moved && c.moved()), local: isLocalAddr(), cloud, waiting: c.outbox ? c.outbox().length : 0, solo, demo, downFor: Date.now() - since,
+      moved: !!(c.moved && c.moved()), local: isLocalAddr(), cloud, github: !!(root.TribeGhMailbox && root.TribeGhMailbox.mode() === 'github'), waiting: c.outbox ? c.outbox().length : 0, solo, demo, downFor: Date.now() - since,
     };
   }
   const now = () => describe(input());

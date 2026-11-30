@@ -49,6 +49,7 @@
   };
 
   const remote = () => C.connected();
+  const viaGitHub = () => !!(window.TribeGhMailbox && window.TribeGhMailbox.mode() === 'github');
   const local = {
     all() { try { return JSON.parse(localStorage.getItem(LKEY) || '[]'); } catch { return []; } },
     save(list) { try { localStorage.setItem(LKEY, JSON.stringify(list)); } catch {} },
@@ -59,6 +60,7 @@
       try { tasks = (await C.api('/tasks')).tasks; } catch (e) { window.TribeApp.toast('Could not load tasks: ' + e.message); }
       try { const w = await C.api('/tasks/settings'); work = w.settings; workLead = !!w.lead; } catch {}
     }
+    else if (viaGitHub()) tasks = window.TribeGhMailbox.tasks();   // the tribe is offline: the tasks come through GitHub
     else tasks = local.all();
     loaded = true; calm = true; render();   // a fresh load is a new picture: nothing animates in
   }
@@ -67,6 +69,7 @@
     title = String(title || '').trim(); if (!title) return;
     const type = typeOf(extra.type) ? extra.type : undefined, assignee = extra.assignee || null, due = extra.due || undefined;
     if (remote()) { const { task } = await C.api('/tasks', { method: 'POST', body: { title, status, type, assignee, due } }); upsert(task); }
+    else if (viaGitHub()) upsert(window.TribeGhMailbox.addTask({ title, status }));
     else { const now = new Date().toISOString(); const t = { id: 'l-' + Date.now().toString(36), title, status, order: Date.now(), created: now, updated: now, assignee, type, due }; tasks.push(t); local.save(tasks); render(); }
     window.TribeStore.set({ checklist: {} });
   }
@@ -74,7 +77,7 @@
   async function patch(id, changes) {
     const t = tasks.find(x => x.id === id); if (!t) return;
     Object.assign(t, changes, { updated: new Date().toISOString() }); render();   // optimistic
-    try { if (remote()) upsert((await C.api('/tasks/' + id, { method: 'PATCH', body: changes })).task); else local.save(tasks); }
+    try { if (remote()) upsert((await C.api('/tasks/' + id, { method: 'PATCH', body: changes })).task); else if (viaGitHub()) window.TribeGhMailbox.setTask(id, changes); else local.save(tasks); }
     catch (e) { window.TribeApp.toast('Change not saved: ' + e.message); load(); }
   }
 
