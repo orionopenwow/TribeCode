@@ -11,6 +11,12 @@
 //            Never a host-only (locked) row, never for a spectator or a guest pass, and never for an AI helper
 //            (helpers act for their owner and stay at builder).
 //   words    the group's own words for Company / Lead / Role / Check-in (the app and Flint use them everywhere)
+//   type     feat/tribetype: what kind of group it is, picked once in the create flow (docs/TRIBE-TYPE-RESEARCH.md):
+//            'friends' (the default) · 'studio' · 'class' · 'company' · 'open'. Picking one sets, in one go, the style,
+//            the words, starting roles, `main` (who can change the main version: 'everyone' | 'leads' | 'nobody', the
+//            default for every project without its own rule in server/living.js) and `ai` ('asks': AI helpers ask a
+//            person before big things, today's behaviour · 'hints': AI helpers give hints, people write the work).
+//            Other features (chat suggestions) read it from GET /api/groupstyle { type, typeInfo } or groupstyle.type().
 //   asks     "Ask them": a request for something you can't do alone. It is a vote in the project's chat
 //            (server/votes.js) with a fixed list of deciders, so one person never counts twice. When it passes the
 //            asker gets a pass for that one capability in that one project for a day, or the proposed change is made.
@@ -18,6 +24,7 @@
 // State: .tribe/groupstyle.json { tribe, projects: { <pid>: style }, permits: [] }.
 // HTTP: GET /api/groupstyle · PUT /api/groupstyle · POST|PUT|DELETE /api/groupstyle/roles[/:id]
 //       POST /api/groupstyle/ask { cap, note, change } · POST /api/groupstyle/reset (the computer's owner)
+//       POST /api/groupstyle/type { type } (people who can change how the group decides; always the whole tribe)
 'use strict';
 
 const STYLES = ['lead', 'council', 'open', 'custom'];
@@ -55,6 +62,29 @@ const STYLE_TEXT = {
   open: { name: 'Open', line: 'Anyone building can do most things. Deleting and removing need a second person.' },
   custom: { name: 'Our own roles', line: 'You name the roles and tick what each one looks after.' },
 };
+// feat/tribetype: five kinds of group, each a full set of defaults (docs/TRIBE-TYPE-RESEARCH.md).
+const MAINS = ['everyone', 'leads', 'nobody'];
+const AIS = ['asks', 'hints'];
+const role = (name, purpose, caps, color) => ({ name, purpose, caps, color });
+const TYPES = {
+  friends: { name: 'Friends', word: '', style: 'lead', main: 'everyone', ai: 'asks', words: { ...DEF_WORDS }, roles: [],
+    line: 'Everyone can add to the main version. AI helpers ask first.' },
+  studio: { name: 'Game studio', word: 'a game studio', style: 'lead', main: 'leads', ai: 'asks', words: { group: 'Studio', lead: 'Director', role: 'Role', checkin: 'Standup' },
+    roles: [role('Programmer', 'Builds the game and adds work to the main version', ['repo.merge', 'tasks.triage'], '#38C6B1'), role('Artist', 'Makes the art, animation and the look', ['motion.edit', 'app.edit'], '#FF6F8E'),
+      role('Designer', 'Shapes how the game plays and keeps the plan', ['tasks.triage', 'board.manage'], '#6C7CFF'), role('Tester', 'Plays every build and files bugs', ['tasks.triage'], '#FFB86B')],
+    line: 'The director and programmers add to the main version. Other changes wait for an OK.' },
+  class: { name: 'Class', word: 'a class', style: 'lead', main: 'leads', ai: 'hints', words: { group: 'Class', lead: 'Teacher', role: 'Role', checkin: 'Roll call' },
+    roles: [role('Class helper', 'Helps classmates and keeps tasks tidy', ['tasks.triage', 'chat.moderate'], '#38C6B1')],
+    line: 'The teacher OKs changes to the main version. AI helpers give hints only.' },
+  company: { name: 'Company', word: 'a company', style: 'lead', main: 'leads', ai: 'asks', words: { group: 'Company', lead: 'CEO', role: 'Role', checkin: 'Standup' },
+    roles: [role('Product', 'Decides what gets built next', ['tasks.triage', 'board.manage', 'settings.edit'], '#6C7CFF'), role('Engineering', 'Builds it and adds work to the main version', ['repo.merge', 'tasks.triage'], '#38C6B1'),
+      role('Design', 'Owns the look of the website and app', ['site.edit', 'app.edit', 'motion.edit'], '#FF6F8E'), role('Marketing', 'Runs the website and the store page', ['site.edit', 'site.publish', 'launch.edit'], '#FFB86B')],
+    line: 'Leads add to the main version. Each role looks after its own part.' },
+  open: { name: 'Open project', word: 'an open project', style: 'open', main: 'nobody', ai: 'asks', words: { group: 'Project', lead: 'Maintainer', role: 'Role', checkin: 'Check-in' }, roles: [],
+    line: 'Anyone can suggest a change. Every change needs an OK first.' },
+};
+const TYPE_IDS = Object.keys(TYPES);
+const typeInfo = t => { const x = TYPES[t] || TYPES.friends; return { id: TYPES[t] ? t : 'friends', name: x.name, word: x.word, line: x.line, style: x.style, main: x.main, ai: x.ai, words: x.words, roles: x.roles.map(r => r.name) }; };
 const RULE_TEXT = { one: 'One person who can', second: 'One person, and a second person agrees', council: 'The council agrees', all: 'Everyone agrees', lead: 'The lead only' };
 
 module.exports = function groupstyle({ P, store, perms, getMembers, votes, bus, postChat, broadcast, str, id, now = () => Date.now() }) {
@@ -91,7 +121,8 @@ module.exports = function groupstyle({ P, store, perms, getMembers, votes, bus, 
         caps: [...new Set((Array.isArray(r.caps) ? r.caps : []).filter(openCap))],   // a host-only row can never be ticked
         members: [...new Set((Array.isArray(r.members) ? r.members : []).map(String))].slice(0, 100) };
     });
-    return { style, words, council, aiVotes: x.aiVotes === true, rules, roles };
+    const type = TYPE_IDS.includes(x.type) ? x.type : 'friends';
+    return { style, words, council, aiVotes: x.aiVotes === true, rules, roles, type, main: MAINS.includes(x.main) ? x.main : TYPES[type].main, ai: AIS.includes(x.ai) ? x.ai : TYPES[type].ai };
   }
   const stored = pid => (pid && db.projects[pid]) || db.tribe || null;
   const get = pid => clean(stored(pid));
@@ -159,6 +190,7 @@ module.exports = function groupstyle({ P, store, perms, getMembers, votes, bus, 
       styles: STYLES.map(s => ({ id: s, ...STYLE_TEXT[s] })), wordChoices: WORDS, defaults: DEF_WORDS, ruleChoices: RULES.map(r => ({ id: r, text: RULE_TEXT[r] })),
       caps: CAPS.filter(c => !c.locked).map(c => ({ id: c.id, label: PLAIN[c.id] || c.label, rule: ruleFor(g, c.id), low: LOW_RISK.includes(c.id) })),
       people: humans(pid).map(m => ({ id: m.id, name: m.name, color: m.color })),
+      type: get(null).type, typeInfo: typeInfo(get(null).type), types: TYPE_IDS.map(typeInfo),
       who: who(pid, me), permits: mine, can: { decide: !!me && perms.can(me, 'group.decide', pid), reset: !!me && me.role === 'host' } };
   }
 
@@ -172,6 +204,8 @@ module.exports = function groupstyle({ P, store, perms, getMembers, votes, bus, 
     if (typeof b.aiVotes === 'boolean') next.aiVotes = b.aiVotes;
     if (b.rules && typeof b.rules === 'object') next.rules = { ...cur.rules, ...b.rules };
     if (Array.isArray(b.roles)) next.roles = b.roles;
+    if (b.main !== undefined) { if (!MAINS.includes(b.main)) throw err(400, 'main: everyone, leads or nobody'); next.main = b.main; }
+    if (b.ai !== undefined) { if (!AIS.includes(b.ai)) throw err(400, 'ai: asks or hints'); next.ai = b.ai; }
     const out = clean(next), ok = new Set(humans(pid).map(m => m.id)), anyone = new Set(getMembers().map(m => m.id));
     out.council.members = out.council.members.filter(x => ok.has(x));          // people only, in this project
     out.roles.forEach(r => { r.members = r.members.filter(x => anyone.has(x)); });
@@ -197,6 +231,24 @@ module.exports = function groupstyle({ P, store, perms, getMembers, votes, bus, 
     broadcast({ type: 'groupstyle', project: pid || null });
     return get(pid);
   }
+
+  // ---------- what kind of group (feat/tribetype) ----------
+  // The whole set in one go. Roles that came from the previous kind are swapped for the new kind's; roles people made stay.
+  function presetOf(type, cur) {
+    const t = TYPES[type]; if (!t) throw err(400, 'pick friends, studio, class, company or open');
+    const old = new Set(((TYPES[cur.type] || TYPES.friends).roles).map(r => r.name));
+    const keep = cur.roles.filter(r => !old.has(r.name) || r.members.length);
+    const have = new Set(keep.map(r => r.name));
+    return { type, style: t.style, main: t.main, ai: t.ai, words: { ...t.words }, roles: [...keep, ...t.roles.filter(r => !have.has(r.name)).map(r => ({ ...r, members: [] }))] };
+  }
+  function setType(me, type) {
+    if (!me || me.role === 'agent') throw err(403, 'a person picks what kind of group this is');
+    if (!perms.can(me, 'group.decide', null)) throw err(403, 'changing what kind of group this is needs agreement here');
+    return apply(null, merged(null, presetOf(String(type || ''), get(null))), me, 'type ' + type);
+  }
+  const type = () => get(null).type;
+  // One line for AI helpers (server/mcp.js instructions): a class asks them for hints, not finished work.
+  const aiNote = pid => (get(pid || null).ai === 'hints' ? ` This group is ${typeInfo(get(null).type).word || 'learning'}: give hints, explanations and small examples, and let the people write the work themselves unless their ${get(null).words.lead.toLowerCase()} asks you to.` : '');
 
   // ---------- Ask them ----------
   function deciders(g, me, cap, pid) {
@@ -258,6 +310,7 @@ module.exports = function groupstyle({ P, store, perms, getMembers, votes, bus, 
       if (!b && m === 'GET') return send(res, 200, view(pid, me));
       if (me.role === 'agent') return fail(res, 403, 'a person changes how the group decides');
       if (!b && m === 'PUT') { const body = await readBody(req, 64 * 1024); set(pid, me, body); return send(res, 200, view(pid, me)); }
+      if (b === 'type' && m === 'POST') { const body = await readBody(req, 4 * 1024); setType(me, body && body.type); return send(res, 200, view(pid, me)); }
       if (b === 'reset' && m === 'POST') { reset(pid, me); return send(res, 200, view(pid, me)); }
       if (b === 'ask' && m === 'POST') { const out = ask(pid, me, await readBody(req, 64 * 1024)); return send(res, 200, { ok: true, vote: out.message.id, channel: P.channelOf(pid || P.defaultId()), deciders: out.deciders, need: out.need, rule: out.rule }); }
       if (b === 'roles') {
@@ -278,5 +331,5 @@ module.exports = function groupstyle({ P, store, perms, getMembers, votes, bus, 
     const d = deciders(get(pid), me, cap, pid);
     return { rule: d.rule, ids: d.list.map(m => m.id), need: d.need };
   }
-  return { decidersFor, counting, get, view, who, hook, styleOf, set, reset, ask, decided, need, route, ruleFor: (pid, cap) => ruleFor(get(pid), cap), PLAIN, STYLES, WORDS, DEF_WORDS };
+  return { type, typeInfo: () => typeInfo(type()), mainRule: pid => get(pid || null).main, aiNote, setType, TYPES: TYPE_IDS, decidersFor, counting, get, view, who, hook, styleOf, set, reset, ask, decided, need, route, ruleFor: (pid, cap) => ruleFor(get(pid), cap), PLAIN, STYLES, WORDS, DEF_WORDS };
 };

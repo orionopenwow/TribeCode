@@ -6,7 +6,8 @@
 // (the desktop app, or a page its own server serves), quietly; otherwise in this browser, where everything still works
 // and "Put this tribe online" (sharecard.js) is one button away. "More options" on step 1 opens the list of places
 // (step 2 below) for a folder, GitHub, a free cloud or a shared folder.
-//   1. Name and icon, and one optional sentence: "What are you making?" (feat/vision-create). The sentence becomes the
+//   1. Name and icon, and (a new tribe) "What kind of group?" (feat/tribetype, tribetype.js): five chips, Friends picked
+//      already, so the default path is unchanged. The choice is sent once the tribe is made (keepType). One optional sentence: "What are you making?" (feat/vision-create). The sentence becomes the
 //      project's vision (the one line under its name on the dashboard, /vision) and its first version (firstlook.js),
 //      the same as the sentence box on Home. Left empty, nothing changes. With a sentence and no name, the name comes
 //      from the sentence (TribeProjects.nameFromIdea).
@@ -14,7 +15,8 @@
 //      GitHub repo, each with a plain line and a recommended default (the folder on the desktop app; off with a reason on
 //      a phone or the public website). GitHub can also be connected later to any of the others (livingrepo.js). Inside a tribe you
 //      already have, the new one lives with it (or clones a GitHub repo there).
-//   3. Invite friends (optional): once something hosts it, Invite friends opens the one invite sheet (inviteone.js) in the
+//   3. Invite friends (optional): feat/tribetype: a new tribe that friends can reach starts with its invite link, big, with
+//      Copy, QR and Share (linkhero.js), and "Make it permanent" when the link would change. Once something hosts it, Invite friends opens the one invite sheet (inviteone.js) in the
 //      new tribe; Skip is always there.
 //   Done: you land in the new tribe's Dashboard with a "Start your first project" card.
 // One sheet with a progress bar; screens swap inside it (no stacking, one scrim, gone on close). Back works on every
@@ -24,7 +26,7 @@
 (function () {
   'use strict';
   const C = () => window.TribeClient, S = () => window.TribeStore, OFF = () => window.TribeOffline, L = () => window.TribeLocalSetup;
-  const A = () => window.TribeApp, PJ = () => window.TribeProjects, PH = () => window.TribePhoneHost;
+  const A = () => window.TribeApp, PJ = () => window.TribeProjects, PH = () => window.TribePhoneHost, TT = () => window.TribeType;
   const $ = (s, r = document) => r.querySelector(s);
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const ic = (n, s = 18) => `<svg class="i" width="${s}" height="${s}" aria-hidden="true"><use href="#i-${n}"/></svg>`;
@@ -113,7 +115,8 @@
     closeOthers();
     if (el) close(true);
     st = { step: 1, name: String(pre.name || '').slice(0, 48), vision: String(pre.vision != null ? pre.vision : homeIdea()).trim().slice(0, 600), emoji: pre.emoji || EMOJI[0], where: recommended(), created: null, busy: false, from: pre.from || '', opts: false,
-      fresh: !inTribe(), cust: false, color: '', pic: '', more: '', howDone: false };   // feat/flowcreate: a new tribe (not a project in one), and the optional Customize
+      fresh: !inTribe(), cust: false, color: '', pic: '', more: '', howDone: false,
+      type: 'friends', typeTouched: false, roles: null };   // feat/tribetype: what kind of group (tribetype.js)   // feat/flowcreate: a new tribe (not a project in one), and the optional Customize
     scrim = document.createElement('div'); scrim.className = 'ph-scrim tn-scrim'; scrim.onclick = () => close();
     el = document.createElement('div'); el.className = 'ph-sheet su-sheet tn-sheet'; el.id = 'tn';
     el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-labelledby', 'tn-h');
@@ -149,6 +152,7 @@
       <form id="tn-f1" autocomplete="off">
         <label class="ph-lab" for="tn-name">Name</label>
         <input class="input" id="tn-name" maxlength="48" placeholder="e.g. Lantern Crew" value="${esc(st.name)}">
+        ${st.fresh && TT() ? TT().chips(st.type, { id: 'tn-type', disabled: !!st.created }) : ''}
         <label class="ph-lab" for="tn-vis">What are you making? <span class="tn-opt">optional</span></label>
         <textarea class="input tn-vis" id="tn-vis" rows="2" maxlength="600" placeholder="e.g. A website for my friend’s bakery" aria-describedby="tn-vis-h"${st.created ? ' disabled' : ''}>${esc(st.vision)}</textarea>
         <div class="tn-chips">${IDEAS.map(t => `<button type="button" class="tn-chip" data-tn-idea="${esc(t)}"${st.created ? ' disabled' : ''}>${esc(t)}</button>`).join('')}</div>
@@ -169,6 +173,7 @@
     el.querySelectorAll('[data-tn-idea]').forEach(b => b.onclick = () => { v.value = st.vision = b.dataset.tnIdea; err(''); v.focus(); });
     el.querySelectorAll('[data-tn-emo]').forEach(b => b.onclick = () => { st.emoji = b.dataset.tnEmo; el.querySelectorAll('[data-tn-emo]').forEach(x => x.setAttribute('aria-checked', String(x === b))); });
     $('#tn-cancel', el).onclick = () => close();
+    if (st.fresh && TT() && !st.created) TT().wire($('#tn-type', el), id => { st.type = id; st.typeTouched = true; st.roles = null; redrawCust(); });
     wireCust();
     $('#tn-join', el).onclick = () => { close(true); window.TribeSettings && window.TribeSettings.joinPrompt && window.TribeSettings.joinPrompt(); };
     const js = $('#tn-join-shared', el); if (js) js.onclick = () => { st.name = n.value.trim() || 'Shared tribe'; st.where = 'shared'; st.step = 2; draw(); };
@@ -212,6 +217,7 @@
       <div class="tn-guide">${GUIDE.map(([k, t]) => `<button type="button" class="tn-chip" data-tn-guide="${k}"${dis}>${esc(t)}</button>`).join('')}</div>
       <textarea class="input tn-more-vis" id="tn-more-vis" rows="4" maxlength="1500" placeholder="Who it’s for: …&#10;What it does: …&#10;What done looks like: …"${dis}>${esc(st.more)}</textarea>
       <div class="tn-help" id="tn-help" hidden><button type="button" class="linkish" id="tn-help-go">${ic('sparkle', 14)} Help me write it</button></div>
+      ${st.fresh && TT() ? TT().rolesBox(st, !!st.created) : ''}
     </div>`;
   }
   async function squarePic(file) {
@@ -244,6 +250,7 @@
     }
     if (px) px.onclick = () => { st.pic = ''; redrawCust(); };
     const hg = $('#tn-help-go', box); if (hg) hg.onclick = helpWrite;
+    if (st.fresh && TT() && !st.created) TT().wireRoles(box, st, redrawCust);
   }
   function redrawCust() { const box = $('#tn-cust', el); if (!box) return; const t = document.createElement('div'); t.innerHTML = custBox(); box.replaceWith(t.firstElementChild); wireCust(); }
   // "Help me write it": only when the tribe's AI answers (a tribe you are in, with its brain on). Never needed.
@@ -357,6 +364,13 @@
       if (hex && c.pid) await C().api(`/projects/${encodeURIComponent(c.pid)}`, { method: 'PATCH', body: { color: hex } }).catch(() => {});
     } catch (e) { toast(`Your tribe is ready, but the color or picture didn’t take: ${e.message}. Set it again in Settings › Look.`); }
   }
+  // feat/tribetype: the kind of group and its roles. Nothing touched: nothing sent (a tribe is a Friends tribe already).
+  async function keepType() {
+    if (!TT() || !st.fresh) return;
+    const c = st.created || {};
+    try { await TT().apply(st, c.server && c.token ? { server: c.server, token: c.token } : {}); }
+    catch (e) { toast(`Your tribe is ready, but the kind of group didn’t take: ${e.message}. Pick it again in How we decide.`); }
+  }
   async function create() {
     if (st.busy) return; err('');
     const w = st.where;
@@ -429,6 +443,7 @@
         }
       }
       await keepLook();
+      await keepType();
       lsSet('tribecode.firstrun.done', '1');   // the focused first run would open over the new tribe: this flow ends with its own card
       window.dispatchEvent(new CustomEvent('tribe-project-created', { detail: { name: st.name, local: !st.created.server } }));
       running(''); busy(false); st.step = 3; draw();
@@ -447,16 +462,20 @@
     // feat/flowcreate: a new tribe's last step starts with how it works (three lines, inside this sheet); the invite part
     // stays right under it, so the default path keeps its two steps.
     const how = !!st.fresh;
+    const hero = how && hosted && !!(c.server && c.token) && !!window.TribeLinkHero;   // feat/tribetype: the invite link first
     const lead = hosted ? `Friends join ${esc(st.name)} with a link, and your AI agent can come too.${near ? ' Links work on this Wi-Fi while this computer is on. For friends anywhere, open Sharing and backup on the dashboard.' : ''}`
       : c.where === 'github' ? 'Friends can follow it on GitHub right away. To build together at the same time, keep it on this computer or a free cloud later, from Sharing and backup.'
       : `${esc(st.name)} is ready and saved in this browser. Friends and AI agents join once it is online.`;
-    el.innerHTML = `${head(how ? `${st.name} is ready` : 'Invite friends · optional', how ? 'Here’s how your tribe works' : 'Who’s building with you?')}
+    el.innerHTML = `${head(how ? `${st.name} is ready` : 'Invite friends · optional', hero ? 'Invite friends with this link' : how ? 'Here’s how your tribe works' : 'Who’s building with you?')}
+      ${hero ? '<div id="tn-hero" class="tn-hero"></div><span class="eyebrow tn-how-eye">How your tribe works</span>' : ''}
       ${how ? `<div id="tn-how" class="tnh"${st.howDone ? ' data-done="1"' : ''}></div><button type="button" class="linkish tnh-again" id="tn-how-again">How your tribe works</button>` : ''}
-      <div class="${how ? 'tn-inv' : ''}">${how ? '<span class="eyebrow">Invite friends · optional</span>' : ''}<p class="ph-lead">${lead}</p>
-      ${c.where === 'github' && !hosted ? `<div class="su-cmd tn-link"><input class="input" id="tn-link" readonly value="${esc(c.url || '')}" aria-label="Link on GitHub"><button type="button" class="btn" id="tn-copy">Copy</button></div>` : ''}</div>
+      ${hero ? '' : `<div class="${how ? 'tn-inv' : ''}">${how ? '<span class="eyebrow">Invite friends · optional</span>' : ''}<p class="ph-lead">${lead}</p>
+      ${c.where === 'github' && !hosted ? `<div class="su-cmd tn-link"><input class="input" id="tn-link" readonly value="${esc(c.url || '')}" aria-label="Link on GitHub"><button type="button" class="btn" id="tn-copy">Copy</button></div>` : ''}</div>`}
       <div id="tn-desk" hidden></div>
       <p class="tn-err" id="tn-err" role="status" hidden></p>
       <div class="ph-acts"><button type="button" class="btn" id="tn-skip">Skip</button>${hosted ? `<button type="button" class="btn" id="tn-done">Open ${esc(st.name)}</button><button type="button" class="btn primary" id="tn-invite">Invite friends</button>` : c.where === 'github' ? `<button type="button" class="btn primary" id="tn-done">Open ${esc(st.name)}</button>` : `<button type="button" class="btn" id="tn-done">Open ${esc(st.name)}</button><button type="button" class="btn primary" id="tn-online">Put this tribe online</button>`}</div>`;
+    const hb = $('#tn-hero', el);
+    if (hb) window.TribeLinkHero.mount(hb, { server: c.server, token: c.token, onPermanent: () => finish({ permanent: true }) });
     const hw = $('#tn-how', el);
     if (hw && window.TribeHow) {
       const box = hw.parentNode;
@@ -480,13 +499,14 @@
     // feat/vision-create: with a sentence the first version opens (firstlook.js) and the "Start your first project" card,
     // which asks for a sentence, is not shown: the question was answered already. Inviting comes right after it.
     const gh = !!(then && then.github);   // feat/flowcreate: "Backup on GitHub" on the how-it-works lines
+    const perm = !!(then && then.permanent);   // feat/tribetype: "Make it permanent" under the invite link
     const want = st.vision && c.pid && window.TribeFirstLook ? { pid: c.pid, name, idea: st.vision, at: Date.now(), then: invite ? 'invite' : then && then.online ? 'online' : gh ? 'github' : '' } : null;
     if (want) { lsSet(LOOK, JSON.stringify(want)); lsSet(CARD, null); }
     else lsSet(CARD, JSON.stringify({ pid: c.pid || null, name, at: Date.now() }));
     close();
     if (c.reload) {   // a new host: this device signs in to it on the next load
       S().set({ server: { url: c.server, token: c.token }, hosting: ['computer', 'folder', 'shared'].includes(c.where) && desktop(), name: S().get().name });
-      try { if (c.pid) localStorage.setItem('tribecode.project:' + c.server, c.pid); sessionStorage.setItem('tribecode.view', 'home'); if (invite && !want) sessionStorage.setItem('tribecode.invite.after', 'friend'); if (gh && !want) sessionStorage.setItem('tribecode.tribenew.then', 'github'); } catch {}
+      try { if (c.pid) localStorage.setItem('tribecode.project:' + c.server, c.pid); sessionStorage.setItem('tribecode.view', 'home'); if (invite && !want) sessionStorage.setItem('tribecode.invite.after', 'friend'); if (gh && !want) sessionStorage.setItem('tribecode.tribenew.then', 'github'); if (perm) sessionStorage.setItem('tribecode.tribenew.then', 'permalink'); } catch {}
       if (OFF() && OFF().forget) try { OFF().forget(); } catch {}
       setTimeout(() => location.reload(), reduced() ? 0 : 180);
       return;
@@ -495,6 +515,7 @@
       if (c.pid && PJ() && PJ().switchTo && (!PJ().current || PJ().current() !== c.pid)) await PJ().switchTo(c.pid, 'home');
       else if (A() && A().show) A().show('home');
     } catch {}
+    if (perm && window.TribePermalink) setTimeout(() => window.TribePermalink.open(), 260);
     if (want) return look();
     setTimeout(card, 120);
     if (invite && A() && A().openInvite) setTimeout(() => A().openInvite({ who: 'friend' }), 200);
@@ -554,5 +575,5 @@
     setTimeout(wait, 0);
   }, true);
 
-  window.TribeNew = { open, close, isOpen: () => !!el, state: () => (st ? { step: st.step, where: st.where, name: st.name, vision: st.vision, emoji: st.emoji, created: st.created && { ...st.created, token: undefined } } : null), card, recommended, homes: () => homes().map(h => h.k) };
+  window.TribeNew = { open, close, isOpen: () => !!el, state: () => (st ? { step: st.step, where: st.where, name: st.name, vision: st.vision, emoji: st.emoji, created: st.created && { ...st.created, token: undefined }, type: st.type } : null), card, recommended, homes: () => homes().map(h => h.k) };
 })();
