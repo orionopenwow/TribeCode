@@ -488,6 +488,11 @@ const claims = makeClaims({ store, id, broadcast, nameOf, project: () => P.curre
 // with the running server's version, so a page cached before an update (service worker, an old tab) knows it is stale.
 const stampHtml = (file, data) => (path.extname(file) === '.html' ? Buffer.from(String(data).replace(/<meta name="tribe-version" content="[^"]*">/, `<meta name="tribe-version" content="${VERSION}">`)) : data);
 const devices = makeDevices({ store, id, hash, str, getMembers: () => members, publicMember, tribe, stamp: stampHtml });
+// feat/devicelink: Sign in on another device: a QR (one-time link) or a typed code the first device approves (server/signin.js),
+// and a small Wi-Fi question "who holds this code?" for a desktop app that knows no address yet (server/lanfind.js).
+const signin = require('./signin')({ devices, publicMember, tribe, addresses: () => tribeAddresses(), limited: (...x) => limited(...x), getMembers: () => members });
+const lanfind = require('./lanfind');
+if (require.main === module) lanfind.listen({ holds: signin.holds, cloud: CLOUD });
 const media = require('./media')({ dir: DIR, getMembers: () => members, deviceTokens: mid => devices.list().filter(d => d.member === mid).flatMap(d => d.tokens) });   // fix/security-2: signed media links
 const share = makeShare({ port: PORT, onChange: () => setTimeout(addressesChanged, 0) });
 setTimeout(addressesChanged, 0); setInterval(addressesChanged, 20_000).unref();   // feat/stablelinks: network changes too
@@ -1168,6 +1173,16 @@ async function apiInProject(req, res, url) {
     return send(res, 200, { member: publicMember(out.member), token: out.token, tribe, project: out.project, invitedBy: nameOf(inv.by) });   // p13: the welcome names who invited you
   }
 
+  if (a === 'signin') {
+    if (b === 'find' && m === 'POST') {   // the desktop app on this computer: find a tribe on this Wi-Fi from a typed code
+      if (!isLocal(req)) return fail(res, 403, 'only from this computer');
+      if (limited(req, 10, 60_000, 'signin-find')) return fail(res, 429, 'slow down');
+      const body = await readBody(req, 4096);
+      return send(res, 200, { found: await lanfind.find(body.code) });
+    }
+    if (c === 'test-expire' && m === 'POST' && process.env.TRIBE_TEST && isLocal(req)) return send(res, 200, { ok: signin.expire(String(b)) });   // tests only
+    return signin.route(req, res, { b, c, m, me, tokenHash: tokenHashOf(req), readBody, send, fail });
+  }
   if (a === 'device-link' || a === 'devices' || a === 'share') {
     const h = await (a === 'share' ? share : devices).route(req, res, { a, b, m, me, tokenHash: tokenHashOf(req), readBody, send, fail, limited });
     if (h !== null) return;

@@ -153,6 +153,7 @@
             <div class="intro-or"><span>or</span></div>
             <label class="intro-k" for="intro-link">Have an invite link?</label>
             <div class="web-join"><input class="input" id="intro-link" placeholder="https://…/join/k7Qx2" autocomplete="off" spellcheck="false"><button class="btn" id="intro-join">Join</button></div>
+            <button class="linkish sgn-codelink" data-sgn-code id="intro-code">Have a code from your other device?</button>
             ${downloadHtml()}
           </div>
         </section>
@@ -217,7 +218,7 @@
       <p class="lead">${connected ? 'Phones and tablets signed in to your account with a private link. Turn one off and it is signed out right away.' : 'Join or start a tribe to sign in on your phone.'}</p>
       ${connected ? `<div class="web-sec"><div class="web-sec-h">Signed-in devices</div><div id="dev-list" class="dev-list"><div class="faint">Loading…</div></div>
         <label class="dev-days faint">Link lasts <select class="input" id="dev-days" aria-label="How long the new link lasts"><option value="0">until 90 days unused</option><option value="30">30 days</option><option value="7">7 days</option><option value="1">1 day</option></select></label>
-        <button class="btn" id="dev-add">${dlIcon.replace('M12 4v11M7 10l5 5 5-5M5 20h14', 'M7 3h10a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM11 18h2')}Sign in on your phone</button><div id="dev-qr"></div></div>` : ''}
+        <button class="btn" id="dev-add">${dlIcon.replace('M12 4v11M7 10l5 5 5-5M5 20h14', 'M7 3h10a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM11 18h2')}Sign in on another device</button><div id="dev-qr"></div></div>` : ''}
       ${desktopApp ? '' : `<div class="web-sec"><div class="web-sec-h">Desktop app</div><p class="faint web-sec-p">Host your tribe, get the tray icon and notifications, and keep working offline.</p>
         <a class="btn" id="get-desktop" href="${RELEASES}" target="_blank" rel="noopener">${dlIcon}${mobile ? 'See desktop downloads' : `Download for ${esc(OS_NAME)}`}</a></div>`}
       <div class="modal-foot"><button class="btn" data-close>Done</button></div>`;
@@ -241,7 +242,8 @@
         });
       } catch (e) { $('#dev-list').innerHTML = `<div class="faint">${esc(e.message)}</div>`; }
     };
-    $('#dev-add').onclick = async () => {
+    if (window.TribeDevLink) $('#dev-add').onclick = () => { $('#invite-modal').classList.add('hidden'); window.TribeDevLink.open(); };   // feat/devicelink: the one sheet
+    else $('#dev-add').onclick = async () => {
       try {
         const r = await C.api('/device-link', { method: 'POST', body: { label: 'Phone', days: Number(($('#dev-days') || {}).value) || 0 } });   // fix/security-2: optional end
         const link = (await shareBase()) + r.path;
@@ -315,7 +317,7 @@
       if (list && (!list.children.length || list.querySelector('.empty-room'))) {
         list.innerHTML = `<div class="solo-empty"><svg class="i" viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.5 7.2L4 20l1-4.5A8 8 0 1 1 21 12z"/></svg>
           <b>Chat lives in a tribe</b><span>Start one on your computer or join a friend's with their link. Tasks and Docs work right here in the meantime.</span>
-          <button class="btn" data-solo-tribe>Start or join a tribe</button></div>`;
+          <button class="btn" data-solo-tribe>Start or join a tribe</button><button class="linkish sgn-codelink" data-sgn-code>Have a code?</button></div>`;
         list.querySelector('[data-solo-tribe]').onclick = () => window.TribeApp.openInvite();
       }
     }
