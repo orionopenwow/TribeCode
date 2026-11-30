@@ -47,6 +47,10 @@
       <h2 id="dash-now-t">${esc(head)}</h2>${body}</section>`;
   }
   function suggestion() {
+    // feat/betajoin: no AI helper of your own yet: the next step is to bring one (guests and spectators can't)
+    const me = (C.state() || {}).me || {};
+    if (window.TribeInviteAgent && me.id && me.role !== 'spectator' && !me.guest && !me.guestUntil && !(C.state().members || []).some(m => m.role === 'agent' && m.owner === me.id))
+      return { text: t('Bring your AI: Claude, ChatGPT, Cursor and more join next to you.'), label: t('Bring your AI'), go: () => window.TribeInviteAgent.open() };
     const H = window.TribeHub, l = H && H.last ? H.last() : null;
     const pj = (PJ() && PJ().list()) || [];
     const lp = l && pj.find(p => p.id === l.project);

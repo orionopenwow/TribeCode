@@ -8,7 +8,8 @@
 // HTTP
 //   GET   /api/agentprofile                 -> { agents: [view] }               the agents you can see (yours first)
 //   GET   /api/agentprofile/<id>            -> { profile: view }
-//   PATCH /api/agentprofile/<id>            { name?, role?, color?, bio?, channels?, avatar? } -> { profile }  owner / lead
+//   PATCH /api/agentprofile/<id>            { name?, role?, color?, bio?, channels?, avatar?, icon? } -> { profile }  owner / lead
+//                                           avatar 'icon' + icon: one of ICONS (a stroke icon on its colour)
 //   POST  /api/agentprofile/<id>/photo      { image: dataURL, still? }       -> { profile }  (resized in the browser)
 //   POST  /api/agentprofile/<id>/pending    { accept: true|false }          -> { profile }  owner / lead
 // Storage: .tribe/agent-profiles.json (role, bio, channels, avatar kind, pending). Name and colour live on the member
@@ -17,7 +18,9 @@
 
 const FILE = '.tribe/agent-profiles.json';
 const RESERVED = ['flint', 'tribecode', 'local brain', 'brain', 'ai', 'everyone', 'here', 'agents', 'general', 'secretary'];
-const AVATARS = ['mono', 'office', 'photo'];
+const AVATARS = ['mono', 'office', 'photo', 'icon'];
+// feat/betajoin: a stroke icon on its chat colour (app/ui/icons.js names), picked in the invite sheet (aisetup.js).
+const ICONS = ['spark', 'bolt', 'code', 'quill', 'palette', 'flame', 'globe', 'wrench', 'book', 'moon'];
 const LIM = { name: 32, role: 32, bio: 200, channels: 24 };
 const DARK = '#1E242D', LIGHT = '#FFFFFF', MIN_DARK = 2;   // chat bubbles; a colour under 2:1 on the dark bubble is refused
 
@@ -65,12 +68,12 @@ module.exports = function agentProf({ store, getMembers, saveMembers, pushPresen
   // What rides along with presence for every viewer (chat rendering reads it).
   function pub(id) {
     const p = db[id] || {};
-    return { agentProfile: { role: p.role || '', bio: p.bio || '', avatar: avatarKind(id), channels: p.channels || [], named: !!p.named, ...(p.pending ? { pending: true } : {}) } };
+    return { agentProfile: { role: p.role || '', bio: p.bio || '', avatar: avatarKind(id), icon: ICONS.includes(p.icon) ? p.icon : '', channels: p.channels || [], named: !!p.named, ...(p.pending ? { pending: true } : {}) } };
   }
   function view(me, ag) {
     const p = db[ag.id] || {};
     return { id: ag.id, name: ag.name, color: ag.color || '#38C6B1', owner: ag.owner || null, ownerName: ownerName(ag), role: p.role || '', bio: p.bio || '',
-      avatar: avatarKind(ag.id), photo: (() => { const b = profiles && profiles.brief ? profiles.brief(ag.id) : null; return b && b.avatar && b.avatar.kind === 'photo' ? b.avatar : null; })(),
+      avatar: avatarKind(ag.id), icon: ICONS.includes(p.icon) ? p.icon : '', icons: ICONS, photo: (() => { const b = profiles && profiles.brief ? profiles.brief(ag.id) : null; return b && b.avatar && b.avatar.kind === 'photo' ? b.avatar : null; })(),
       channels: p.channels || [], named: !!p.named, canEdit: canEdit(me, ag), mine: !!me && ag.owner === me.id,
       pending: p.pending && canEdit(me, ag) ? p.pending : null, contrast: { dark: +contrast(ag.color || '#38C6B1', DARK).toFixed(2), light: +contrast(ag.color || '#38C6B1', LIGHT).toFixed(2) } };
   }
@@ -80,7 +83,7 @@ module.exports = function agentProf({ store, getMembers, saveMembers, pushPresen
     const p = raw(ag.id); let renamed = false, member_ = false;
     if ('name' in body && body.name != null) {
       const name = clean(body.name, LIM.name); const bad = nameProblem(name, ag.id); if (bad) throw err(409, bad);
-      if (name !== ag.name) { ag.name = name; p.named = true; renamed = true; member_ = true; }
+      if (name !== ag.name) { ag.name = name; ag.customName = true; p.named = true; renamed = true; member_ = true; }   // customName: a new key keeps it (inviteagent.js)
     }
     if ('color' in body && body.color != null) {
       const c = String(body.color).trim(); if (!/^#[0-9a-f]{6}$/i.test(c)) throw err(400, 'Pick a colour, or type one like #38C6B1.');
@@ -95,7 +98,8 @@ module.exports = function agentProf({ store, getMembers, saveMembers, pushPresen
       out.length ? p.channels = out : delete p.channels;
     }
     if (!suggestOnly && 'avatar' in body) {
-      const k = String(body.avatar || 'mono'); if (!AVATARS.includes(k)) throw err(400, 'avatar is mono, office or photo');
+      const k = String(body.avatar || 'mono'); if (!AVATARS.includes(k)) throw err(400, 'avatar is mono, office, photo or icon');
+      if (k === 'icon') { const ic = String(body.icon || p.icon || ''); if (!ICONS.includes(ic)) throw err(400, 'Pick one of the icons shown.'); p.icon = ic; }
       if (k === 'photo') { const b = profiles.brief(ag.id); if (!(b && b.avatar && b.avatar.kind === 'photo')) throw err(400, 'Upload a picture first.'); }
       else if (profiles.setAvatar) { const b = profiles.brief(ag.id); if (b && b.avatar) profiles.setAvatar(ag, { kind: 'initials' }); }   // the chat shows the monogram or the office face
       p.avatar = k;

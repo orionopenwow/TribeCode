@@ -119,15 +119,17 @@
     const tribe = (c.state().tribe && c.state().tribe.name) || (note && note.tribe) || T('this tribe');
     const [a, b] = friendLines(d, note || {});
     const install = phone() && !installed() && window.TribeWeb && window.TribeWeb.showInstallSheet;
+    const ai = window.TribeInviteAgent && me.role !== 'spectator' && !me.guest && !me.guestUntil;   // feat/betajoin: Bring your AI (guests and spectators can't)
     const box = document.createElement('section'); box.id = 'th-card'; box.className = 'thw-card'; box.setAttribute('aria-labelledby', 'th-card-h');
     box.innerHTML = `<div class="thw-main"><span class="eyebrow">${esc(T('How this tribe works'))}</span><h2 id="th-card-h">${esc(T('Welcome to {tribe}', { tribe }))}</h2>
-      <ul class="tnh-list">${row('meet', 'monitor', esc(a), '')}${row('copy', 'refresh', esc(b), '')}${install ? row('install', 'phone', esc(T('Add TribeCode to your Home Screen')), esc(T('TribeCode then opens like an app, already signed in.')), `<span class="tnh-acts"><button type="button" class="linkish" data-th="install">${esc(T('Add to Home Screen'))}</button></span>`) : ''}</ul></div>
+      <ul class="tnh-list">${row('meet', 'monitor', esc(a), '')}${row('copy', 'refresh', esc(b), '')}${install ? row('install', 'phone', esc(T('Add TribeCode to your Home Screen')), esc(T('TribeCode then opens like an app, already signed in.')), `<span class="tnh-acts"><button type="button" class="linkish" data-th="install">${esc(T('Add to Home Screen'))}</button></span>`) : ''}${ai ? row('ai', 'agent', esc(T('Bring your AI')), esc(T('Claude, ChatGPT, Cursor and more join next to you, with your access.')), `<span class="tnh-acts"><button type="button" class="linkish" data-th="ai" id="th-ai">${esc(T('Bring your AI'))}</button></span>`) : ''}</ul></div>
       <div class="thw-acts"><button type="button" class="btn primary" data-th="ok">${esc(T('Got it'))}</button>${window.TribeNetMap ? `<button type="button" class="linkish" data-th="net">${esc(T("How we're connected"))}</button>` : ''}</div>`;
     home.prepend(box);
     box.querySelectorAll('[data-th]').forEach(x => x.onclick = () => {
       const k = x.dataset.th;
       if (k === 'install') return window.TribeWeb.showInstallSheet();
       if (k === 'net') return window.TribeNetMap.open();
+      if (k === 'ai') return window.TribeInviteAgent.open();
       box.remove();
     });
     return box;

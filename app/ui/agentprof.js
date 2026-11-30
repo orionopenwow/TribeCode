@@ -57,6 +57,7 @@
     const p = prof(id), m = member(id) || {};
     if (p.avatar === 'photo' && m.profile && m.profile.avatar && window.TribeProfiles && window.TribeProfiles.avatar) return '';   // profiles.js fills it
     if (p.avatar === 'office') { const u = face(id); if (u) return `<img class="ap-face" src="${esc(u)}" alt="" aria-hidden="true">`; }
+    if (p.avatar === 'icon' && p.icon) return `<span class="ap-icon" aria-hidden="true">${svg(p.icon, 18)}</span>`;   // feat/betajoin: a stroke icon on its colour (aisetup.js)
     return `<span class="ap-mono">${esc(initials(m.name))}</span>`;
   }
   function avatar(id, cls = 'avatar') {
@@ -71,7 +72,7 @@
   // ---------- live: redraw an agent's chat lines when its profile changes ----------
   // Each AI avatar carries the profile it was drawn with (data-aps); a row is redrawn only when that differs, so
   // repeated presence updates never redraw anything twice.
-  const sigOf = id => { if (id === 'flint') return 'flint'; const m = member(id) || {}, p = m.agentProfile || {}; return [m.name, m.color, p.role, p.avatar, JSON.stringify((m.profile || {}).avatar || null), p.avatar === 'office' && face(id) ? 1 : 0].join('|'); };
+  const sigOf = id => { if (id === 'flint') return 'flint'; const m = member(id) || {}, p = m.agentProfile || {}; return [m.name, m.color, p.role, p.avatar, p.icon, JSON.stringify((m.profile || {}).avatar || null), p.avatar === 'office' && face(id) ? 1 : 0].join('|'); };
   let redrawT = 0;
   function onPresence() {
     clearTimeout(redrawT);
@@ -116,14 +117,14 @@
     if (id === 'flint') { st.data = { ...FLINT, bio: T(FLINT.bio), canEdit: false, ownerName: '', channels: [], avatar: 'flint' }; draw(); return; }
     try { const r = await C.api(`/agentprofile/${encodeURIComponent(id)}`); if (!st || st.id !== id) return; st.data = r.profile; }
     catch (e) { if (!quiet) { toast(e.message); close(); } return; }
-    st.draft = { name: st.data.name, role: st.data.role, color: st.data.color, bio: st.data.bio, avatar: st.data.avatar, channels: st.data.channels.slice(), only: st.data.channels.length > 0 };
+    st.draft = { name: st.data.name, role: st.data.role, color: st.data.color, bio: st.data.bio, avatar: st.data.avatar, icon: st.data.icon || '', channels: st.data.channels.slice(), only: st.data.channels.length > 0 };
     st.dirty = false; draw();
   }
   function previewHtml() {
     const d = st.draft || st.data, c = d.color || st.data.color, k = st.id === 'flint' ? 'flint' : d.avatar;
     const photo = k === 'photo' && st.data.photo && window.TribeProfiles ? window.TribeProfiles.avatar({ id: st.id, role: 'agent', name: d.name, profile: { avatar: st.data.photo } }, 'ap-pv-img') : '';
     const av = photo ? `<div class="ap-pv-av ap-av ap-k-photo">${photo}</div>`
-      : `<div class="ap-pv-av ap-av ap-k-${esc(k)}" style="--ac:${esc(c)};--ac-on:${onColor(c)}">${st.id === 'flint' ? inner('flint') : k === 'office' && face(st.id) ? `<img class="ap-face" src="${esc(face(st.id))}" alt="">` : `<span class="ap-mono">${esc(initials(d.name))}</span>`}</div>`;
+      : `<div class="ap-pv-av ap-av ap-k-${esc(k)}" style="--ac:${esc(c)};--ac-on:${onColor(c)}">${st.id === 'flint' ? inner('flint') : k === 'office' && face(st.id) ? `<img class="ap-face" src="${esc(face(st.id))}" alt="">` : k === 'icon' && d.icon ? `<span class="ap-icon">${svg(d.icon, 22)}</span>` : `<span class="ap-mono">${esc(initials(d.name))}</span>`}</div>`;
     const r = st.id === 'flint' ? T('Guide') : d.role;
     return `${av}<div class="ap-pv-id"><div class="ap-pv-line"><b class="ap-pv-n" style="color:${esc(ink(c))}">${esc(d.name || '…')}</b>${r ? `<span class="ap-role" style="--ac:${esc(ink(c))}">${esc(r)}</span>` : ''}<span class="ap-ai">${esc(T('AI'))}</span></div>
       <small class="ap-pv-o">${esc(st.id === 'flint' ? T('Built into TribeCode') : st.data.ownerName ? T('{name}’s AI helper', { name: st.data.ownerName }) : T('AI helper'))}</small></div>`;
@@ -147,7 +148,8 @@
     st.el.innerHTML = `${head}<form class="ap-body ap-form" id="ap-form" autocomplete="off" novalidate>${pend}
       <label class="ap-f"><span>${esc(T('Name'))}</span><input class="input" id="ap-name" maxlength="32" value="${esc(dr.name)}" aria-describedby="ap-name-err"><small class="ap-err" id="ap-name-err" role="alert"></small></label>
       <div class="ap-f"><span>${esc(T('Picture'))}</span><div class="ap-seg" role="radiogroup" aria-label="${esc(T('Picture'))}">
-        ${[['mono', T('Monogram')], ['office', T('Pixel character')], ['photo', T('Upload')]].map(([k, l]) => `<button type="button" role="radio" class="ap-sg ${dr.avatar === k ? 'on' : ''}" aria-checked="${dr.avatar === k}" data-av="${k}">${esc(l)}</button>`).join('')}</div>
+        ${[['mono', T('Monogram')], ['icon', T('Icon')], ['office', T('Pixel character')], ['photo', T('Upload')]].map(([k, l]) => `<button type="button" role="radio" class="ap-sg ${dr.avatar === k ? 'on' : ''}" aria-checked="${dr.avatar === k}" data-av="${k}">${esc(l)}</button>`).join('')}</div>
+        ${dr.avatar === 'icon' ? `<div class="ap-icons" role="group" aria-label="${esc(T('Icon'))}">${(d.icons || (window.TribeAISetup ? window.TribeAISetup.ICONS : [])).map(k => `<button type="button" class="ap-sg ap-ic ${dr.icon === k ? 'on' : ''}" data-ic-i="${esc(k)}" aria-pressed="${dr.icon === k}" aria-label="${esc(k)}">${svg(k, 16)}</button>`).join('')}</div>` : ''}
         <input type="file" id="ap-file" accept="image/png,image/jpeg,image/webp,image/gif" hidden>
         ${dr.avatar === 'office' ? `<button type="button" class="linkish ap-look" data-ap="look">${esc(T('Change its look in the office'))}</button>` : ''}${dr.avatar === 'photo' ? `<button type="button" class="linkish ap-look" data-ap="upload">${esc(st.data.photo ? T('Pick another picture') : T('Pick a picture'))}</button>` : ''}</div>
       <label class="ap-f"><span>${esc(T('Role'))}</span><input class="input" id="ap-role" maxlength="32" value="${esc(dr.role)}" placeholder="${esc(T('Level designer'))}"></label>
@@ -183,10 +185,12 @@
   }
   async function onClick(e) {
     if (!st) return;
-    const b = e.target.closest('[data-ap],[data-sw],[data-av]'); if (!b) return;
+    const b = e.target.closest('[data-ap],[data-sw],[data-av],[data-ic-i]'); if (!b) return;
+    if (b.dataset.icI) { capture(); st.draft.icon = b.dataset.icI; st.dirty = true; draw(); repaint(); return; }
     if (b.dataset.sw) { const dr = st.draft; dr.color = b.dataset.sw.toUpperCase(); st.dirty = true; st.el.querySelectorAll('.ap-sw').forEach(x => { const on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); }); const hx = st.el.querySelector('#ap-hex'); if (hx) hx.value = dr.color; st.el.querySelector('#ap-ct').innerHTML = contrastLine(dr.color); repaint(); return; }
     if (b.dataset.av) {
       const k = b.dataset.av; capture(); st.draft.avatar = k; st.dirty = true;
+      if (k === 'icon' && !st.draft.icon) st.draft.icon = (st.data.icons || ['spark'])[0];
       if (k === 'photo' && !st.data.photo) { draw(); st.el.querySelector('#ap-file').click(); return; }
       draw(); if (k === 'office' && !face(st.id)) look();
       return;
@@ -234,7 +238,7 @@
   }
   async function save() {
     if (!st || !st.draft) return; capture();
-    const dr = st.draft, body = { name: dr.name.trim(), role: dr.role.trim(), bio: dr.bio.trim(), color: dr.color, avatar: dr.avatar === 'photo' && !st.data.photo ? 'mono' : dr.avatar, channels: dr.only ? dr.channels : [] };
+    const dr = st.draft, body = { name: dr.name.trim(), role: dr.role.trim(), bio: dr.bio.trim(), color: dr.color, avatar: dr.avatar === 'photo' && !st.data.photo ? 'mono' : dr.avatar, ...(dr.avatar === 'icon' ? { icon: dr.icon } : {}), channels: dr.only ? dr.channels : [] };
     if (dr.only && !dr.channels.length) { toast(T('Pick at least one channel, or let it speak anywhere it is asked.')); return; }
     const btn = st.el.querySelector('#ap-save'); if (btn) btn.disabled = true;
     try { const r = await C.api(`/agentprofile/${encodeURIComponent(st.id)}`, { method: 'PATCH', body }); st.data = r.profile; st.dirty = false; toast(T('Saved')); close(); }

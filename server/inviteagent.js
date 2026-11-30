@@ -359,7 +359,7 @@ module.exports = function inviteAgent({ pendingBy = () => false, P, getMembers, 
   function make(me, kind = 'claude', tool) {
     const K = AGENT_KINDS[kind] ? kind : 'claude', t = (PICKS.find(p => p.kind === K && (p.id === tool || p.tool === tool)) || PICKS.find(p => p.kind === K)).tool;
     let ag = mine(me, K);
-    if (ag) Object.assign(ag, { name: ag.customName && K === 'other' ? ag.name : nameFor(me, K), agentKind: K, kind: tool ? t : ag.kind || t, paused: false, removed: false, project: P.current() || ag.project, keyedAt: new Date(now()).toISOString() });
+    if (ag) Object.assign(ag, { name: ag.customName ? ag.name : nameFor(me, K), agentKind: K, kind: tool ? t : ag.kind || t, paused: false, removed: false, project: P.current() || ag.project, keyedAt: new Date(now()).toISOString() });
     else {
       ag = { id: (K === 'other' ? 'agent' : K) + '-' + slug(me.name).slice(0, 10) + '-' + id(4), name: nameFor(me, K), color: '#38C6B1', role: 'agent', owner: me.id, invited: true, agentKind: K, kind: t, label: K === 'other' ? 'Invited agent' : `Invited ${AGENT_KINDS[K].label}`,
         joined: new Date(now()).toISOString(), keyedAt: new Date(now()).toISOString(), tokenHash: null, project: P.current(), adminAsMe: false };

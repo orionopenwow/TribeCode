@@ -30,6 +30,14 @@
   // chosen for them), 'alt' = one of the three answers that are not a tool (a model on this computer, a free one, none),
   // 'tool' = the chosen tool: what it may do, the one thing to copy, waiting for its hello, then its first job.
   let stage = 'tool', alt = '', want = {};
+  // feat/betajoin: before Copy, the helper's profile (aisetup.js) and its boxes are a draft per kind, put on it the
+  // moment it is made. wscopes: boxes ticked by hand (else the preset's); wadmin: "act as me for admin".
+  let prof = {}, wscopes = {}, wadmin = {};
+  const AIS = () => window.TribeAISetup;
+  const draftOf = k => (prof[k] = prof[k] || { name: kindInfo(k).name, avatar: 'mono', icon: '', color: AIS() ? AIS().colors()[0] : '#38C6B1', role: '', kind: k });
+  const presetScopes = id => (((st && st.presets) || []).find(p => p.id === id) || { scopes: [] }).scopes;
+  const presetFor = list => { const key = [...list].sort().join(); return (((st && st.presets) || []).find(p => [...p.scopes].sort().join() === key) || { id: '' }).id; };
+  const memberOf = id => ((C.state && C.state().members) || []).find(m => m.id === id) || null;
   const DAY = 'tribecode.aihelper.day';   // the first-day checklist, per helper, on this device
   const dayGet = id => { try { return (JSON.parse(localStorage.getItem(DAY) || '{}') || {})[id] || {}; } catch { return {}; } };
   const daySet = (id, k) => { try { const all = JSON.parse(localStorage.getItem(DAY) || '{}') || {}; all[id] = { ...(all[id] || {}), [k]: 1 }; localStorage.setItem(DAY, JSON.stringify(all)); } catch {} };
@@ -94,7 +102,7 @@
       if (!want0 && mineAll.length && !mineAll.some(a => a.agentKind === kind())) pick = resolvePick(mineAll[0].agentKind);
     }
     if (opts && (opts.alt === 'local' || opts.alt === 'free')) { stage = 'alt'; alt = opts.alt; pick = null; }   // Agents & office: "A model on this computer" / "A free AI in your browser"
-    want = {};
+    want = {}; prof = {}; wscopes = {}; wadmin = {};
     // Already here: show it and its access. A new key would cut a running session off, so the setup waits behind a button.
     if (opts && opts.fresh) showSetup[kind()] = true;
     draw(); watch();
@@ -105,7 +113,17 @@
   async function ensureKey() {
     const k = kind();
     if (made[k]) return made[k];
-    try { const r = await C.api(API, { method: 'POST', body: { kind: k, pick, ...(target[k] ? { id: target[k] } : {}), ...(!agentsOf(k).length ? { preset: want[k] || 'build' } : {}) } }); made[k] = r; merge(r); showSetup[k] = true; }
+    const fresh = !agentsOf(k).length;
+    try {
+      const r = await C.api(API, { method: 'POST', body: { kind: k, pick, ...(target[k] ? { id: target[k] } : {}), ...(fresh ? (wscopes[k] ? { scopes: wscopes[k] } : { preset: want[k] || 'build' }) : {}) } }); made[k] = r; merge(r); showSetup[k] = true;
+      // feat/betajoin: the profile and "act as me for admin" picked before Copy go on it now
+      const ag = fresh && ((r.agents || []).find(a => a.agentKind === k) || r.agent);
+      if (ag && ag.id) {
+        if (prof[k] && AIS()) await AIS().apply(ag.id, prof[k]);
+        if (wadmin[k] && st.canAdmin) { try { await C.api(API, { method: 'PUT', body: { id: ag.id, adminAsMe: true } }); } catch (e) { toast(e.message); } }
+        try { merge(await C.api(API)); } catch {}
+      }
+    }
     catch (e) { toast(e.message); return null; }
     return made[k];
   }
@@ -137,6 +155,7 @@
   function presetsHtml(cur) {
     return `<div class="ic-presets" role="radiogroup" aria-label="What it may do">${((st && st.presets) || []).map(p => `<button type="button" role="radio" aria-checked="${p.id === cur}" class="ic-preset${p.id === cur ? ' on' : ''}" data-ic-preset="${esc(p.id)}"><b>${esc(p.label)}</b><small>${esc(p.line)}</small></button>`).join('')}</div>`;
   }
+  const ADMIN_WARN = '<small>Off by default. Host-only things (hosting, keys, backups) always stay yours.</small><small class="ic-warn">Turned on, it can change roles and settings as you.</small>';
   const ASYOU = '<p class="faint ic-small ic-asyou">It acts as you, and never above your own role. You can change this any time.</p>';
   // A way in that is not a tool: nobody is left without an AI to try.
   function altHtml() {
@@ -165,8 +184,13 @@
       <div class="ic-step"><span class="eyebrow">Where to find it</span></div>
       <div class="ic-find"><button type="button" class="btn sm" data-ic-find="panel">Your private panel</button><button type="button" class="btn sm" data-ic-find="agents">Agents &amp; office</button><span class="faint ic-small">Or type @ and its name in any channel.</span></div>
       <div class="ic-row ic-me"><label class="ic-small faint" for="ic-about-${esc(c.id)}">About it</label><input class="input ic-aboutin" id="ic-about-${esc(c.id)}" data-ic-about maxlength="140" value="${esc(c.about || '')}" autocomplete="off"><button type="button" class="btn sm" data-ic-about-save>Save</button></div>
-      <div class="ic-row ic-colors" role="radiogroup" aria-label="Its colour">${((st && st.colors) || []).map(x => `<button type="button" role="radio" aria-checked="${x === c.color}" class="ic-color${x === c.color ? ' on' : ''}" data-ic-color="${esc(x)}" style="background:${esc(x)}" aria-label="Colour"></button>`).join('')}</div>
     </section>`;
+  }
+  // Before Copy: the three choices, then the same boxes ticked by hand, then admin (off, with its warning).
+  function wantHtml(k) {
+    const on = new Set(wscopes[k] || presetScopes(want[k] || 'build')), cur = wscopes[k] ? presetFor(wscopes[k]) : (want[k] || 'build');
+    return `${presetsHtml(cur)}<div class="ic-scopes ic-wscopes">${(st.all || []).map(s => `<label class="ic-scope"><input type="checkbox" data-ic-wscope="${esc(s.id)}"${on.has(s.id) ? ' checked' : ''}><span>${esc(s.label)}</span></label>`).join('')}</div>
+      ${st.canAdmin ? `<label class="ic-scope ic-admin"><input type="checkbox" data-ic-wadmin${wadmin[k] ? ' checked' : ''}><span>Let it act as me for admin${ADMIN_WARN}</span></label>` : ''}`;
   }
   function setupHtml() {
     const k = kind(), s = setupOf(pick), has = agentsOf(k).length > 0;
@@ -207,12 +231,12 @@
   function accessHtml(c, first, head, twin) {
     const on = new Set(c.scopes || []), inv = c.via === 'invite';
     return `<section class="ic-access"${first ? ' id="ic-access"' : ''} data-ic-of="${esc(c.id)}" data-ic-agentkind="${esc(c.agentKind)}">
+      ${AIS() ? `<div class="ic-prof" data-ic-prof="${esc(c.id)}">${AIS().html(AIS().fromMember({ ...(memberOf(c.id) || {}), ...c, agentProfile: (memberOf(c.id) || {}).agentProfile, profile: (memberOf(c.id) || {}).profile }, c.agentKind), { id: c.id })}</div>` : ''}
       ${head ? `<div class="ic-who"><span class="ic-kicon" aria-hidden="true">${icon(c.agentKind, 16)}</span><b>${esc(c.name)}</b><span class="ppl-ai">AI</span><small class="faint">${inv ? 'invited by you' : 'from Connect your AI'}</small></div>${statusHtml(c)}` : ''}
       <div class="ic-ah"><span class="eyebrow">What it can do</span><span class="faint ic-small">Everything you can, never more</span></div>
       ${presetsHtml(c.preset || '')}${ASYOU}
       <div class="ic-scopes">${(st.all || []).map(s => `<label class="ic-scope"><input type="checkbox" data-ic-scope="${esc(s.id)}"${on.has(s.id) ? ' checked' : ''}><span>${esc(s.label)}</span></label>`).join('')}</div>
-      ${st.canAdmin && inv ? `<label class="ic-scope ic-admin"><input type="checkbox" data-ic-admin${first ? ' id="ic-admin"' : ''}${c.adminAsMe ? ' checked' : ''}><span>Let it act as me for admin<small>Off by default. Host-only things (hosting, keys, backups) always stay yours.</small></span></label>` : ''}
-      ${c.renameable ? `<div class="ic-row ic-rename"><label class="ic-small faint" for="ic-name-${esc(c.id)}">Its name</label><input class="input ic-name" id="ic-name-${esc(c.id)}" data-ic-name maxlength="32" value="${esc(c.name)}" autocomplete="off" spellcheck="false"><button type="button" class="btn sm" data-ic-rename>Rename</button></div>` : ''}
+      ${st.canAdmin && inv ? `<label class="ic-scope ic-admin"><input type="checkbox" data-ic-admin${first ? ' id="ic-admin"' : ''}${c.adminAsMe ? ' checked' : ''}><span>Let it act as me for admin${ADMIN_WARN}</span></label>` : ''}
       ${connectionsHtml(c)}
       <div class="ic-row ic-ctl"><label class="ic-pause"><input type="checkbox" data-ic-pause${first ? ' id="ic-pause"' : ''}${c.paused ? ' checked' : ''}><span>Pause</span></label><span class="ic-flex"></span>${twin ? `<button type="button" class="btn sm" data-ic-keep title="Keep this one and remove the other">Keep only this one</button>` : ''}<button type="button" class="btn ic-remove" data-ic-remove${first ? ' id="ic-remove"' : ''} title="It leaves, and its key stops working">Remove</button></div>
       ${first ? `<p class="faint ic-small">It can't read anyone's private messages, approve requests or invite people. ${inv ? `It's limited to ${esc(st.rate || 120)} actions a minute, and everything` : 'Everything'} it does is labelled ${esc(c.name)}.</p>` : ''}</section>`;
@@ -235,8 +259,9 @@
       <div class="ic-allkinds" hidden>${pickerHtml()}</div>
       <p class="lead">${has ? (list[0].via === 'connect' && list.length === 1 ? `<b>${esc(list[0].name)}</b> is already connected, so there is nothing new to make. Narrow it, pause it or remove it here.` : `<b>${esc(list[0].name)}</b> works next to you, with your access and never more. Narrow it, pause it or remove it any time.`)
         : `It joins next to you as <b>${esc(nameOf(k))}</b>, with your access and never more. Narrow it, pause it or remove it any time.`}</p>
-      ${!has ? `${eyebrow(2, 'What it may do')}<div id="ic-want">${presetsHtml(want[k] || 'build')}</div>${ASYOU}` : ''}
-      ${setupShown(k) ? eyebrow(has ? 2 : 3, 'Connect it') : ''}
+      ${!has && AIS() ? `${eyebrow(2, 'Its profile')}<div id="ic-prof">${AIS().html(draftOf(k))}</div>` : ''}
+      ${!has ? `${eyebrow(AIS() ? 3 : 2, 'What it may do')}<div id="ic-want">${wantHtml(k)}</div>${ASYOU}` : ''}
+      ${setupShown(k) ? eyebrow(has ? 2 : AIS() ? 4 : 3, 'Connect it') : ''}
       ${topStatus()}
       ${hello ? welcomeHtml(hello) : ''}
       ${list.length > 1 ? `<div class="ic-merge" id="ic-merge"><b>You have two ${esc(plural)}.</b> Both keep working. One is enough: pick the one you use with <b>Keep only this one</b>, and the other is removed.</div>` : ''}
@@ -260,7 +285,11 @@
       else if (g === 'bridge' && window.TribeAIBridge && window.TribeAIBridge.open) window.TribeAIBridge.open({});
       else if (g === 'flint' && window.TribeFlint && window.TribeFlint.focus) window.TribeFlint.focus();
     });
-    body.querySelectorAll('#ic-want [data-ic-preset]').forEach(b => b.onclick = () => { want[kind()] = b.dataset.icPreset; const el = body.querySelector('#ic-want'); if (el) { el.innerHTML = presetsHtml(want[kind()]); wire(); } });
+    const rewant = () => { const el = body.querySelector('#ic-want'); if (el) { el.innerHTML = wantHtml(kind()); wire(); } };
+    body.querySelectorAll('#ic-want [data-ic-preset]').forEach(b => b.onclick = () => { want[kind()] = b.dataset.icPreset; delete wscopes[kind()]; rewant(); });
+    body.querySelectorAll('#ic-want [data-ic-wscope]').forEach(x => x.onchange = () => { const k = kind(), list = [...body.querySelectorAll('#ic-want [data-ic-wscope]:checked')].map(y => y.dataset.icWscope); wscopes[k] = list; want[k] = presetFor(list) || want[k]; rewant(); });
+    const wa = body.querySelector('#ic-want [data-ic-wadmin]'); if (wa) wa.onchange = () => { wadmin[kind()] = wa.checked; };
+    const pr = body.querySelector('#ic-prof [data-ais]'); if (pr && AIS() && pr.dataset.ais === 'draft') AIS().wire(body.querySelector('#ic-prof'), { draft: draftOf(kind()) });
     const wl = body.querySelector('[data-ic-welcome]'); if (wl) wireWelcome(wl, wl.dataset.icWelcome);
     if (stage !== 'tool') { body.querySelectorAll('[data-ic-kind]').forEach(b => b.onclick = () => { stage = 'tool'; pick = b.dataset.icKind; ask = null; copiedCode = false; try { localStorage.setItem(KEY, pick); } catch {} draw(); watch(); }); const o2 = body.querySelector('#ic-other'); if (o2) o2.onclick = () => { const A = window.TribeApp; close(); if (A && A.connectClaude) A.connectClaude({ tool: 'codex', fresh: true }); }; return; }
     const chg = body.querySelector('#ic-change'); if (chg) chg.onclick = () => { stage = 'ask'; alt = ''; draw(); };
@@ -312,7 +341,6 @@
     });
     const ai = sec.querySelector('[data-ic-about]'), as = sec.querySelector('[data-ic-about-save]');
     if (ai && as) { const go = () => put({ about: ai.value }, 'Saved. It shows on its People card.', 'about'); as.onclick = go; ai.onkeydown = e => { if (e.key === 'Enter') go(); }; }
-    sec.querySelectorAll('[data-ic-color]').forEach(b => b.onclick = () => put({ color: b.dataset.icColor }, 'Saved.'));
     sec.querySelectorAll('[data-ic-find]').forEach(b => b.onclick = () => { const w = b.dataset.icFind; close(); if (w === 'panel' && window.TribeAskAgent) window.TribeAskAgent.openMine(); else if (w === 'agents') { if (window.TribeShell && C.project && C.project()) window.TribeShell.go('ws-agents'); else if (window.TribeAgentsHub) window.TribeAgentsHub.open({ global: true }); } });
   }
   // One agent's controls. `after` repaints whoever shows them (the sheet, or Settings).
@@ -324,8 +352,7 @@
     sec.querySelectorAll('[data-ic-scope]').forEach(c => c.onchange = () => put({ scopes: [...sec.querySelectorAll('[data-ic-scope]:checked')].map(x => x.dataset.icScope) }));
     const ad = sec.querySelector('[data-ic-admin]'); if (ad) ad.onchange = () => put({ adminAsMe: ad.checked });
     const pa = sec.querySelector('[data-ic-pause]'); if (pa) pa.onchange = () => put({ paused: pa.checked }, pa.checked ? 'Paused. It can\'t do anything until you resume it.' : 'Resumed.');
-    const rn = sec.querySelector('[data-ic-rename]'), ni = sec.querySelector('[data-ic-name]');
-    if (rn && ni) { const go = () => put({ name: ni.value }, 'Renamed.'); rn.onclick = go; ni.onkeydown = e => { if (e.key === 'Enter') go(); }; }
+    const pf = sec.querySelector('[data-ic-prof]'); if (pf && AIS()) { const m = memberOf(cid) || {}, c = mineOf(); AIS().wire(pf, { id: cid, d: AIS().fromMember({ ...m, ...c, agentProfile: m.agentProfile, profile: m.profile }, c.agentKind) }); }
     const rm = sec.querySelector('[data-ic-remove]'); if (rm) rm.onclick = () => gone(cid, r => `Removed. Its key stopped working.${r && r.remove ? (/^[a-z]+ mcp /.test(r.remove) ? ' In your terminal: ' : ' Then: ') + r.remove : ''}`);
     const kp = sec.querySelector('[data-ic-keep]'); if (kp) kp.onclick = () => {
       if (kp.dataset.sure !== '1') { kp.dataset.sure = '1'; kp.textContent = 'Remove the other one?'; kp.classList.add('ic-remove'); return; }

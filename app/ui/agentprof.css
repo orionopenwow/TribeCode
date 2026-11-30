@@ -93,3 +93,7 @@
 .ap-form textarea.input { font-family: var(--font); font-size: 14px; }
 .ap-pv-av .pf-av { width: 100%; height: 100%; border-radius: inherit !important; }
 .ap-pv-av .pf-av img { border-radius: inherit; }
+/* feat/betajoin: a stroke icon on its chat colour */
+.ap-av .ap-icon { display: grid; place-items: center; line-height: 0; }
+.ap-icons { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.ap-icons .ap-ic { width: 36px; height: 36px; display: grid; place-items: center; padding: 0; }
