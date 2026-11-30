@@ -14,11 +14,11 @@ const STATUSES = ['new', 'triaged', 'confirmed', 'progress', 'resolved', 'wontfi
 const CLOSED = ['resolved', 'wontfix', 'duplicate'];
 const MIME = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp', txt: 'text/plain; charset=utf-8', log: 'text/plain; charset=utf-8', json: 'application/json', pdf: 'application/pdf', mp4: 'video/mp4', webm: 'video/webm' };
 
-module.exports = function bugs({ store, id, str, broadcast, postChat, brain, createTask, getTask, saveTask = null, getMembers = () => [], tellAgent = () => {}, can = () => true }) {   // can(me, cap): feat/roles tasks.triage
+module.exports = function bugs({ store, id, str, broadcast, postChat, brain, createTask, getTask, saveTask = null, getMembers = () => [], tellAgent = () => {}, can = () => true, seePrivate = () => true }) {   // can(me, cap): feat/roles tasks.triage
   const rel = b => `bugs/${b.id}.md`;
   const all = () => store.listMd('bugs').map(f => { const r = store.readMd(f); return r && { ...r.meta, body: r.body }; }).filter(b => b && b.id);
   const load = bid => { const r = store.readMd(`bugs/${bid}.md`); return r && { ...r.meta, body: r.body }; };
-  const save = b => { const { body = '', ...meta } = b; store.writeMd(rel(b), meta, body); broadcast({ type: 'bug', bug: b }); return b; };
+  const save = b => { const { body = '', ...meta } = b; store.writeMd(rel(b), meta, body); if (!b.private) broadcast({ type: 'bug', bug: b }); return b; };
 
   const words = t => new Set(String(t).toLowerCase().replace(/[^a-z0-9 ]+/g, ' ').split(/\s+/).filter(w => w.length > 2));
   function similar(a, b) {
@@ -69,6 +69,20 @@ module.exports = function bugs({ store, id, str, broadcast, postChat, brain, cre
     return { bug: b, merged: false };
   }
 
+  // feat/betakit: Send feedback. A private entry (the sender and the owner and admins see it), never merged with
+  // another report and never announced in chat. Its picture rides along as a data URL; the same cid twice is one report.
+  function feedback({ text, log = '', view = '', version = '', cid = '', shot = '' }, me) {
+    if (cid) { const was = all().find(x => x.kind === 'feedback' && x.cid === cid && x.by === me.id); if (was) return { bug: was, again: true }; }
+    const now = new Date().toISOString(), first = String(text).split('\n')[0];
+    const body = [str(text, 4000), view && `**Where:** ${view}`, version && `**Version:** ${version}`, log && `### Short log\n\`\`\`\n${str(log, 8000)}\n\`\`\``].filter(Boolean).join('\n\n');
+    let b = { id: `b-${Date.now().toString(36)}-${id(3).toLowerCase()}`, title: str(`Feedback: ${first.slice(0, 80)}${first.length > 80 ? '…' : ''}`, 160), kind: 'feedback', private: true, cid: cid || undefined,
+      status: 'new', severity: 'normal', area: 'other', by: me.id, created: now, lastSeen: now, count: 1, reporters: [me.id], body };
+    save(b);
+    if (shot && /^data:image\/(png|jpeg|webp);base64,/.test(shot)) { try { b = attach(b, { name: 'screenshot.' + (/jpeg/.test(shot) ? 'jpg' : /webp/.test(shot) ? 'webp' : 'png'), data: shot }, me); } catch {} }
+    return { bug: b, again: false };
+  }
+  const visible = (x, me) => !x.private || x.by === me.id || seePrivate(me);
+
   // Self-healing #2: when a linked task is done, the bug resolves itself (and reopens if the task reopens).
   function onTask(task) {
     for (const b of all().filter(x => x.task === task.id)) {
@@ -111,10 +125,10 @@ module.exports = function bugs({ store, id, str, broadcast, postChat, brain, cre
   async function route(req, res, { m, b, c, parts = [], me, readBody, send, fail }) {
     if (m === 'GET' && !b) {
       const order = { critical: 0, high: 1, normal: 2, low: 3 };
-      return send(res, 200, { bugs: all().sort((x, y) => CLOSED.includes(x.status) - CLOSED.includes(y.status) || order[x.severity] - order[y.severity] || String(y.lastSeen).localeCompare(String(x.lastSeen))) });
+      return send(res, 200, { bugs: all().filter(x => visible(x, me)).sort((x, y) => CLOSED.includes(x.status) - CLOSED.includes(y.status) || order[x.severity] - order[y.severity] || String(y.lastSeen).localeCompare(String(x.lastSeen))) });
     }
     if (m === 'POST' && !b) { const body = await readBody(req); return send(res, 200, await report(body, me)); }
-    const bug = b && load(b); if (!bug) return fail(res, 404, 'bug not found');
+    const bug = b && load(b); if (!bug || !visible(bug, me)) return fail(res, 404, 'bug not found');
     if (m === 'GET' && c === 'files' && parts[3]) {
       const n = safeName(decodeURIComponent(parts[3])), full = path.join(fdir(bug.id), n);
       if (!(bug.attachments || []).some(a => a.name === n) || !fs.existsSync(full)) return fail(res, 404, 'no such file');
@@ -165,5 +179,5 @@ module.exports = function bugs({ store, id, str, broadcast, postChat, brain, cre
     return null;
   }
 
-  return { route, report, onTask, markdown, STATUSES };
+  return { route, report, feedback, onTask, markdown, STATUSES };
 };

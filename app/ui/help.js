@@ -31,6 +31,7 @@
     trouble: ['i-hand', 'Troubleshooting', "When something doesn't connect", () => guide('09-troubleshooting')],
     keys: ['i-grid', 'Keyboard shortcuts', 'Ctrl K, Ctrl Shift B and the rest', () => shortcuts(), 'Ctrl /'],
     bug: ['i-bug', 'Report a bug', 'With the recent logs attached', () => window.TribeBugs && window.TribeBugs.capture(), 'Ctrl Shift B'],
+    feedback: ['i-flag', 'Send feedback', 'Tell the tribe’s owner what happened', () => window.TribeBeta && window.TribeBeta.feedback()],   // feat/betakit
     review: ['i-spark', 'Rate TribeCode', 'A quick review, good or bad', () => window.TribeFeedback && window.TribeFeedback.open()],
     update: ['i-refresh', 'Check for updates', '', () => { if (window.TribeUpdater && window.TribeUpdater.check) { window.TribeUpdater.check(true); window.TribeApp && window.TribeApp.toast('Checking for updates…'); } }],
     site: ['i-net', 'TribeCode website', 'tribecode.org', website],
@@ -44,7 +45,7 @@
     quick: ['i-zap', 'Quick guides', 'How do I…? One screen each', () => window.TribeQuick && window.TribeQuick.open()],   // feat/learn
     wrong: ['i-hand', "Something's wrong", 'Fix a problem, report a bug, check for updates', null],
   };
-  const MAIN = ['next', 'screen', 'quick', 'learn', 'flint', 'wrong', 'keys', 'new'];
+  const MAIN = ['next', 'screen', 'quick', 'learn', 'flint', 'feedback', 'wrong', 'keys', 'new'];
   const WRONG = ['trouble', 'bug', 'update'];
   // the Help center groups the rest by what you want to do
   const GROUPS = [['Watch and try', ['tour', 'watch', 'flintrun', 'demo']], ['Set up', ['start', 'claude', 'phones']], ['More', ['review', 'site', 'docs', 'gh']]];

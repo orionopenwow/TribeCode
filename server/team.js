@@ -321,5 +321,5 @@ module.exports = function team({ P, base, perms, tribe, saveTribe, getMembers, s
     return fail(res, 404, 'not found');
   }
 
-  return { route, list, meView, removeFromTribe, leaveTribe, leaveProject, setProject, handOver, grid, applyPreset, createInvite, cancelInvite, activity, formerName, ROWS, PRESETS };
+  return { route, list, meView, removeFromTribe, leaveTribe, leaveProject, setProject, handOver, grid, applyPreset, createInvite, cancelInvite, listInvites, activity, formerName, ROWS, PRESETS };
 };
