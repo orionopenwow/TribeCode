@@ -99,4 +99,4 @@
 }
 @media (prefers-reduced-motion: reduce) { .ln-chip { transition: none; } }
 /* simplicity pass: the eight lanes fit one row in the Board column */
-@media (min-width: 821px) { .ln-chip { padding: 0 10px; gap: 5px; } }
+@media (min-width: 821px) { .ln-chip { padding: 0 11px; gap: 6px; } .ln-chips .ln-chip .ln-i { display: none; } }   /* words only: like filter chips in Linear */
