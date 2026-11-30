@@ -63,6 +63,7 @@
       ${item('claude', 'i-sparkle', 'Connect your AI')}
       ${window.TribeAgentsHub ? item('agents', 'i-robot', 'Your AI tools') : ''}
       ${item('invite', 'i-link', 'Invite friends')}
+      ${m && window.TribeDevLink ? item('signin-dev', 'i-net', 'Sign in on another device') : ''}
       <div class="pf-sep"></div>
       ${window.TribeNotify ? item('notify', 'i-bell', 'Notifications') : ''}
       ${window.TribeCapture ? item('capture', 'i-mic', 'Capture to notes', `<span class="pf-sw ${capOn ? 'on' : ''}"><i></i></span>`) : ''}
@@ -102,6 +103,7 @@
     else if (a === 'claude') click('#cc-connect');
     else if (a === 'agents') window.TribeAgentsHub.open();
     else if (a === 'invite') click('#tour-invite');
+    else if (a === 'signin-dev') window.TribeDevLink.open();   // feat/devicelink
     else if (a === 'notify') (window.TribeNotify.settingsTab || window.TribeNotify.openSettings || window.TribeNotify.openInbox)();
     else if (a === 'guide') window.TribeGuide.open();
     else if (a === 'website') window.TribeHelp.website();

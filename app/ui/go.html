@@ -138,6 +138,14 @@
     }
   }
 
+  // feat/devicelink: "Have a code?" opens the code box on the tribe's own page (the code goes only to that tribe)
+  document.addEventListener('click', e => {
+    const a = e.target.closest && e.target.closest('#have-code'); if (!a) return;
+    e.preventDefault();
+    if (server) { location.href = `${server}/?skipIntro=1#code`; return; }
+    a.outerHTML = `<p class="faint" id="have-code-msg">Open your tribe's link on this device first, or scan the QR.</p>`;
+  });
+  const _show = show; show = html => _show(html + '<a class="btn sec" id="have-code" href="#">Signed in on another device? Have a code?</a>');
   addEventListener('hashchange', () => location.reload());
   if (!valid) {
     let pend = null; try { pend = JSON.parse(localStorage.getItem(PEND) || 'null'); } catch {}

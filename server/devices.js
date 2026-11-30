@@ -41,14 +41,16 @@ module.exports = function makeDevices({ store, id, hash, str, getMembers, public
   // fix/security-2: expired = past its fixed end, or unused for idleDays (counted from the last use, else from when it was made)
   const lastAt = d => Date.parse(d.lastUsed || d.created) || 0;
   const endsAt = d => Math.min(d.expires ? Date.parse(d.expires) || Infinity : Infinity, lastAt(d) + (d.idleDays || IDLE_DAYS) * DAY);
-  const expired = d => Date.now() > endsAt(d);
+  // feat/devicelink: a one-time key for "Moves all your tribes" turns itself off if nobody uses it within 15 minutes
+  const expired = d => Date.now() > endsAt(d) || (!!d.claimBy && !d.tokens.length && Date.now() > Date.parse(d.claimBy));
   function sweep() { const before = devices.length; devices = devices.filter(d => !expired(d)); if (devices.length !== before) save(); }
 
-  function create(member, req, given, days) {
+  function create(member, req, given, days, opts) {
     const key = id(40);
     const n = Math.round(Number(days) || 0);
     const d = { id: 'd-' + id(8), member: member.id, keyHash: hash(key), tokens: [], label: label(req, given),
-      created: new Date().toISOString(), lastUsed: null, idleDays: IDLE_DAYS, ...(n > 0 ? { expires: new Date(Date.now() + Math.min(n, MAX_DAYS) * DAY).toISOString() } : {}) };
+      created: new Date().toISOString(), lastUsed: null, idleDays: IDLE_DAYS, ...(n > 0 ? { expires: new Date(Date.now() + Math.min(n, MAX_DAYS) * DAY).toISOString() } : {}),
+      ...(opts && opts.once ? { claimBy: new Date(Date.now() + 15 * 60_000).toISOString() } : {}) };
     devices.push(d);
     const mine = devices.filter(x => x.member === member.id);
     if (mine.length > MAX_DEVICES) { const drop = new Set(mine.slice(0, mine.length - MAX_DEVICES)); devices = devices.filter(x => !drop.has(x)); }
@@ -66,6 +68,7 @@ module.exports = function makeDevices({ store, id, hash, str, getMembers, public
     d.tokens = [...d.tokens, hash(token)].slice(-MAX_TOKENS);
     d.lastUsed = new Date().toISOString();
     const ag = agentOf(req); if (ag.browser) d.browser = ag.browser; if (ag.os) d.os = ag.os;
+    if (d.claimBy) { delete d.claimBy; d.label = label(req); d.keyHash = hash(id(40)); }   // single use   // a one-time key: named after the device that used it
     save();
     return { token, member: m, device: d };
   }
@@ -97,7 +100,7 @@ module.exports = function makeDevices({ store, id, hash, str, getMembers, public
       if (!me) return fail(res, 401, 'not a member of this tribe');
       if (me.role === 'agent') return fail(res, 403, 'agents cannot link devices');
       const body = await readBody(req);
-      const { key, device } = create(me, req, body.label, body.days);
+      const { key, device } = create(me, req, body.label, body.days, { once: !!body.once });
       return send(res, 200, { key, path: `/m/${key}/`, device: view(device) });
     }
     if (a === 'devices') {

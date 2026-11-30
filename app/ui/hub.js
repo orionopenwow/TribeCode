@@ -233,7 +233,7 @@
           ? tile('hub-resume', lp ? 'Pick up where you left off' : `Open ${esc(p1.name)}`, lp ? `${esc(lp.name)} · ${esc(l.label)} · ${esc(ago(l.at))}` : 'Its chat, files and tasks, all in one place.', `<span class="gs-ic gs-face">${PJ().face(lp || p1, 'sm')}</span>`, '', lp ? 'Resume' : 'Open', 'ember')
           : tile('hub-new', 'Create a project', 'A room, a link and a code repository, in one click.', '', 'plus', 'Start a project', 'ember'))
         + tile('hub-instant', 'Invite a friend', 'A link they open to join you, a guest pass for a day, or your own AI agent.', '', 'link', 'Invite', 'teal');
-    const links = `<div class="gs-links">${lp || p1 ? `<button class="linkish" id="hub-new">${ico('i-plus', 13)}New project</button><span aria-hidden="true">·</span>` : ''}<button class="linkish" id="hub-join">${ico('i-users', 13)}Paste invite link</button></div>`;
+    const links = `<div class="gs-links">${lp || p1 ? `<button class="linkish" id="hub-new">${ico('i-plus', 13)}New project</button><span aria-hidden="true">·</span>` : ''}<button class="linkish" id="hub-join">${ico('i-users', 13)}Paste invite link</button>${window.TribeDevLink && !C.hasToken() ? `<span aria-hidden="true">·</span><button class="linkish" data-sgn-code id="hub-code">${ico('i-link', 13)}Have a code?</button>` : ''}</div>`;
     return `<section class="hero-card hub-hero hub-gs" id="hub-hero"><div class="gs-band"><span class="eyebrow">Quick start</span><span class="gs-band-r">Pick up, or bring someone in</span></div>
       ${err}<div class="gs-grid">${tiles}</div>${links}</section>`;
   }
@@ -351,10 +351,11 @@
       ${can ? `<h3>${ico('i-users', 16)}Invite a friend</h3>
       <p>One tap makes a fresh project and copies a link that works anywhere. They tap it, type a name and they're in.</p>
       <button class="btn primary hj-instant" id="hub-instant">${ico('i-link', 15)}Invite a friend</button>
-      <div class="hj-acts"><button class="btn" id="hub-join">Paste invite link</button>${on ? '<button class="btn" id="hub-new">' + ico('i-plus', 15) + 'New project</button>' : ''}</div>`
+      <div class="hj-acts"><button class="btn" id="hub-join">Paste invite link</button>${on ? '<button class="btn" id="hub-new">' + ico('i-plus', 15) + 'New project</button>' : ''}</div>${desk && window.TribeDevLink ? '<button class="linkish sgn-codelink" data-sgn-code id="hub-code2">Signed in on another device? Have a code?</button>' : ''}`
       : `<h3>${ico('i-link', 16)}Join with a link</h3>
       <p>A friend sent a link like <code>…/join/k7Qx2</code>? Paste it and pick a name. No account needed.</p>
       <div class="hj-acts"><button class="btn primary" id="hub-join">Paste invite link</button><button class="btn" id="hub-host">Get the desktop app</button><button class="btn" id="hub-cloud">Free cloud tribe</button></div>
+      ${window.TribeDevLink ? '<button class="linkish sgn-codelink" data-sgn-code id="hub-code3">Signed in on another device? Have a code?</button>' : ''}
       <p class="hj-note">To start your own tribe from a browser: the desktop app hosts it on your computer, or a free cloud tribe stays online without it (it naps when nobody is there).</p>`}</div>`;
   }
   async function instant() {   // host first if needed (desktop app), then the instant invite
