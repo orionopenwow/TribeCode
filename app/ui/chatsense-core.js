@@ -1,7 +1,7 @@
 // Chat sensing, the pure part (docs/CHAT-SENSING.md). Shared by the browser (window.TribeChatSenseCore, used by
 // app/ui/chatsense.js), the host (server/chatsense.js checks every action again) and app/test/chatsense_test.js.
 //   detect(text, { members, now }) -> { intents: [{ type, conf, slots }], maybe }
-//       type: bug · task · date · request · approve · askai · decision. No model: patterns, Flint's date reader
+//       type: bug · task · date · request · approve · askai · decision · idea. No model: patterns, Flint's date reader
 //       (flintnlu.js parseWhen) and the member list. `maybe` = a hint word hit but no clear pattern (the tribe's AI may
 //       look at it, at most a few a minute).
 //   chips(det, ctx) -> [{ id, label, icon, intent, slots }]   at most 3 (friends 2), one row, for one reader.
@@ -36,6 +36,7 @@
   const NOT_APPROVE = /\b(doesn'?t|does not|don'?t|not|never|isn'?t) (look|looks|sound|sounds|good)|\bnot approved?\b|\bdon'?t (merge|ship|add) it\b|\bnot yet\b/i;
   const ASK_AI = /^@?(ai|claude|flint)\b[,:]?\s+\S|\b(ask (the )?ai|hey ai|the ai (could|can|should) (tell|answer|explain))\b/i;
   const QUESTION = /^(does anyone know |anyone know )?(how (do|can|should) (i|we|you)|what'?s the best way to|what is the best way to|why (does|is|do|won'?t)|is there a way to|how to)\b.*\?\s*$/i;
+  const IDEA = /\bwhat if\b|^\s*idea\s*[:\-]|\bhow about (we|adding|making)\b|\bwouldn'?t it be (cool|fun|nice|great)\b|\bit would be (cool|fun|nice|great) (if|to)\b|\bmaybe we (could|can)\b|\bimagine if\b/i;   // feat/board: an idea for the Board
   const DECIDE = /\blet'?s (go with|use|pick|do|choose|stick with|keep) |\bwe('ll| will)? go with\b|\b(we )?decided (to|on)\b|\b(final (answer|call)|decision)\s*:/i;
 
   const lower = s => String(s || '').toLowerCase();
@@ -105,6 +106,8 @@
     else if (QUESTION.test(raw)) add('askai', 0.65);
     // a decision
     if (DECIDE.test(raw)) add('decision', 0.75);
+    // an idea (feat/board: Save to board)
+    else if (IDEA.test(raw) && !out.some(i => i.type === 'bug')) add('idea', 0.7);
     if (!out.length && /\b(should|need|maybe|someone|fix|deadline|by)\b/i.test(raw) && raw.length > 12) maybe = true;
     const intents = out.filter(i => i.conf >= MAYBE).sort((a, b) => b.conf - a.conf);
     if (intents.length && intents[0].conf < SHOW) maybe = true;
@@ -168,6 +171,7 @@
     assign: { label: 'Assign an owner', icon: 'user' },
     playtest: { label: 'Playtest', icon: 'preview' },
     build: { label: 'Make a build', icon: 'bolt' },
+    board: { label: 'Save to board', icon: 'pin' },   // feat/board: app/ui/lanes.js registers it
   };
   const CHIPS = Object.keys(LABELS);
   function plan(type, tier, slots, c) {
@@ -186,7 +190,8 @@
       }
       case 'approve': return lead && (c.waiting || []).length ? ['approve'].concat(g === 'studio' ? ['build'] : []) : [];
       case 'askai': return ['askai'];
-      case 'decision': return g === 'studio' && lead && c.studio && c.studio.build ? ['task', 'build'] : ['task'];
+      case 'decision': return g === 'studio' && lead && c.studio && c.studio.build ? ['board', 'task', 'build'] : ['board', 'task'];
+      case 'idea': return ['board'];
     }
     return [];
   }
@@ -198,9 +203,9 @@
     const off = new Set(c.off || []), w = c.weights || {}, out = [], seen = new Set();
     for (const it of strong) {
       // your own message: only a date or a task you wrote
-      if (c.mine && !(it.type === 'date' || (it.type === 'task'))) continue;
+      if (c.mine && !(it.type === 'date' || it.type === 'task' || it.type === 'decision' || it.type === 'idea')) continue;
       for (const id of plan(it.type, tier, it.slots || {}, { ...c, reader })) {
-        if (c.mine && !['calendar', 'task'].includes(id)) continue;
+        if (c.mine && !['calendar', 'task', 'board'].includes(id)) continue;
         if (seen.has(id) || off.has(id)) continue;
         if (id === 'myai' && (!reader.hasAI || (c.group === 'class' && c.aiHintsOnly && tier !== 'lead'))) continue;
         if ((id === 'playtest' && !(c.studio && c.studio.playtest)) || (id === 'build' && !(c.studio && c.studio.build))) continue;

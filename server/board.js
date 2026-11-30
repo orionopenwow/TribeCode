@@ -159,5 +159,5 @@ module.exports = function board({ store, id, slug, str, getMembers, broadcast, p
   }
   const open = () => all().filter(p => p.status === 'open');
 
-  return { route, tally, propose, open };
+  return { route, tally, propose, open, all };
 };

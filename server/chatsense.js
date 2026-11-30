@@ -10,14 +10,15 @@
 //   POST /api/chatsense/refine             { channel, msgId }   the tribe's AI checks an unclear message (a few a minute)
 //   POST /api/chatsense/act                { chip, channel, msgId, who?, waitingId?, title? }
 //
-// Two small adapters, so the coming Requests code (feat/requests) can take them over: requestFrom() (today: a task the
-// person accepts or declines, or a note to them) and approveWaiting() / waitingFor() (today: server/approvals.js).
+// Two small adapters: requestFrom() asks a named person through server/requests.js ("Ask Maya to change this": a task
+// she accepts, or her AI helper's when she lets it work on its own), and approveWaiting() / waitingFor() list and
+// decide what waits for a lead, Requests to add to the main version first (living-merge cards in server/approvals.js).
 // Stored in .tribe/chatsense.json { settings: { <pid>: {...} }, prefs: { <member>: {...} }, pending: { <approvalId>: task } }.
 'use strict';
 const CORE = require('../app/ui/chatsense-core.js');
 
 module.exports = function chatSense({ P, base, getMembers, perms, dms, readChannel, createTask, saveTask, taskFlow, bugs, plan, askai = () => null,
-  approvals, llm, canSeeChannel = () => true, suggest = () => null, groupStyle = () => null, company = () => null, sense = () => null, bus, nameOf = x => x, str, log = () => {} }) {
+  approvals, llm, requests = () => null, canSeeChannel = () => true, suggest = () => null, groupStyle = () => null, company = () => null, sense = () => null, bus, nameOf = x => x, str, log = () => {} }) {
   const FILE = '.tribe/chatsense.json';
   const db = Object.assign({ settings: {}, prefs: {}, pending: {} }, base.readJSON(FILE, {}) || {});
   const save = () => base.writeJSON(FILE, db);
@@ -54,7 +55,7 @@ module.exports = function chatSense({ P, base, getMembers, perms, dms, readChann
     if (!approvals || CORE.tierOf(me) !== 'lead') return [];
     const mineToDecide = a => (a.to || []).includes(me.id) || me.role === 'host' || (perms && perms.can && perms.can(me, 'approvals.approve', pid));
     return approvals.list().filter(a => a && a.status === 'pending' && (!a.project || a.project === pid) && !/^chat-/.test(a.kind || '') && mineToDecide(a))
-      .slice(-5).reverse().map(a => ({ id: a.id, title: clip(a.title, 120), by: a.by, byName: nameOf(a.by), kind: a.kind }));
+      .slice(-5).reverse().sort((x, y) => (y.kind === 'living-merge') - (x.kind === 'living-merge')).map(a => ({ id: a.id, title: clip(a.title, 120), by: a.by, byName: nameOf(a.by), kind: a.kind }));
   }
   function approveWaiting(me, id, pid) {
     const w = waitingFor(me, pid), a = w.find(x => x.id === id) || w[0];
@@ -69,6 +70,12 @@ module.exports = function chatSense({ P, base, getMembers, perms, dms, readChann
       const ap = approvals.create({ title: `${firstName(me.name)} asks your AI: ${title}`, details: `${link}\n\nTap Approve to let ${to.name} work on it.`, risk: 'low', kind: 'chat-ai-ask', to: [to.owner] }, me);
       db.pending[ap.id] = { title, body: link, assignee: to.id, by: me.id, pid }; save();
       return { say: `Asked ${firstName(nameOf(to.owner))} first. Their AI starts once they say OK.`, ref: ap.id };
+    }
+    const R = requests();
+    if (R && R.change && to.id !== me.id) {   // feat/board: the one way to ask someone (server/requests.js)
+      const r = R.change(me, { project: pid, to: to.id, note: title });
+      const t = r.task; t.body = `${t.body || ''}\n\n${link}`.trim(); t.requestedOf = to.id; t.source = 'chat'; saveTask(t);
+      return { say: r.helper ? `Asked ${firstName(to.name)}. Once they say yes, ${r.helper} can take it.` : `Asked ${firstName(to.name)}. They can accept or decline.`, ref: t.id };
     }
     const t = createTask({ title, by: me.id, body: link, source: 'chat' });
     if (taskFlow && !taskFlow.canAssign(me, to.id, t)) { t.assignee = to.id; taskFlow.assigned(t, null, me); saveTask(t); return { say: `Sent to ${firstName(to.name)}. They can accept or decline.`, ref: t.id }; }
@@ -114,7 +121,7 @@ module.exports = function chatSense({ P, base, getMembers, perms, dms, readChann
     const allowed = CORE.chips({ ...det, intents: det.intents.map(i => ({ ...i, conf: Math.max(i.conf, CORE.SHOW) })) }, { reader: { id: me.id, tier, hasAI: !!myAgent(me) }, mine, group: g.group, aiHintsOnly: g.aiHintsOnly, waiting: waitingFor(me, pid), studio: { playtest: true, build: true }, dm, aiOn: true });
     const pool = new Set(allowed.map(c => c.id));
     // the AI may have read an unclear message: those chips are fine for the reader's role too
-    if (!pool.has(chip)) { const cand = ['bug', 'task', 'date', 'request', 'askai', 'decision'].flatMap(type => CORE.chips({ intents: [{ type, conf: 1, slots: (det.intents.find(i => i.type === type) || {}).slots || (type === 'date' ? CORE.whenOf(m.text) || {} : {}) }] }, { reader: { id: me.id, tier, hasAI: !!myAgent(me) }, mine, group: g.group, aiHintsOnly: g.aiHintsOnly, waiting: waitingFor(me, pid), studio: { playtest: true, build: true }, dm, aiOn: true }).map(c => c.id)); cand.forEach(x => pool.add(x)); }
+    if (!pool.has(chip)) { const cand = ['bug', 'task', 'date', 'request', 'askai', 'decision', 'idea'].flatMap(type => CORE.chips({ intents: [{ type, conf: 1, slots: (det.intents.find(i => i.type === type) || {}).slots || (type === 'date' ? CORE.whenOf(m.text) || {} : {}) }] }, { reader: { id: me.id, tier, hasAI: !!myAgent(me) }, mine, group: g.group, aiHintsOnly: g.aiHintsOnly, waiting: waitingFor(me, pid), studio: { playtest: true, build: true }, dm, aiOn: true }).map(c => c.id)); cand.forEach(x => pool.add(x)); }
     if (!pool.has(chip)) throw err(403, tier === 'guest' ? 'Guests can make a task. A lead confirms it.' : 'That suggestion is not for your role here.');
     const title = clip(body.title, 120) || CORE.title(m.text, det), link = linkOf(m, ch, dm);
     const when = (det.intents.find(i => i.type === 'date') || {}).slots || null;

@@ -20,7 +20,7 @@ SHOTS = ROOT / "docs" / "screenshots"
 take = "--shots" in sys.argv or os.environ.get("TRIBE_SHOTS") == "1"
 errors = []
 
-CORE = ["Dashboard", "Messages", "Files", "Design", "Task Board", "Agents & office"]
+CORE = ["Dashboard", "Messages", "Files", "Design", "Board", "Agents & office"]
 SETUP_CO = "Set up company"   # polish: leads also see this quiet row (company.js) once the project's company view loads
 core = lambda rs: [r for r in rs if r != SETUP_CO]
 TASK_TABS = ["Board", "Bugs", "Proposals", "Milestones", "Calendar", "Code repository", "Visuals"]   # feat/shell-polish: stroke icons, not emoji
@@ -238,7 +238,7 @@ def main():
             host.evaluate("TribeStage.set(TribeProjects.current(), {vision:true, task:true, agent:true, repo:true}, {pin:true})")   # past setup: the Task Board shows its tabs (feat/setup-flow)
             host.click("#nest-ws-tasks"); host.wait_for_selector("#view-tabs:not(.hidden)")
             assert tabs(host) == TASK_TABS, tabs(host)
-            assert host.text_content("#view-tabs .wt-eye") == "Task Board"
+            assert host.text_content("#view-tabs .wt-eye") == "Board"
             for key in ["tasks", "bugs", "board", "milestones", "calendar", "repo", "visuals"]:
                 host.click(f"#wt-{key}"); host.wait_for_selector(OPENS[key], timeout=8000)
                 host.wait_for_function("k => document.querySelector(`#wt-${k}`).classList.contains('on')", arg=key)
@@ -246,7 +246,7 @@ def main():
                 assert host.evaluate("document.querySelector('#nest-ws-tasks').classList.contains('on')"), key
                 assert host.evaluate("location.hash") == f"#/tasks/{SLUG.get(key, key)}", (key, host.evaluate("location.hash"))
             host.click("#wt-bugs"); host.wait_for_selector("#view-bugs:not(.hidden)")
-            wait_text(host, "#crumb-label", "Task Board › Bugs")
+            wait_text(host, "#crumb-label", "Board › Bugs")
             host.mouse.move(720, 600); shot(host, "nav-tabs-bugs")
             # remembered: away and back lands on Bugs
             host.click("#nest-docs"); host.wait_for_selector("#view-docs:not(.hidden)")

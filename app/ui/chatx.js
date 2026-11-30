@@ -357,7 +357,7 @@
         ${m.text && !m.vote ? `<button role="menuitem" data-act="task">${icon('i-check')}Make task</button>` : ''}
         ${m.text && !m.vote && window.TribeVotes ? `<button role="menuitem" data-act="vote">${icon('i-vote')}Make it a vote</button>` : ''}
         ${m.media && m.media.kind === 'voice' ? `<button role="menuitem" data-act="notes">${icon('i-doc')}Add to my notes</button>` : ''}
-        ${window.TribeCaptures ? window.TribeCaptures.menuItems(m, ch) : ''}${window.TribeSched ? window.TribeSched.menuItems(m, ch) : ''}
+        ${window.TribeCaptures ? window.TribeCaptures.menuItems(m, ch) : ''}${window.TribeSched ? window.TribeSched.menuItems(m, ch) : ''}${window.TribeLanes ? window.TribeLanes.menuItems(m, ch) : ''}
         ${own && !m.media && !m.vote && !m.enc ? `<button role="menuitem" data-act="edit">${icon('i-edit')}Edit</button>` : ''}
         ${own ? `<button role="menuitem" data-act="delete" class="danger">${icon('i-trash')}Delete</button>` : ''}
         ${window.TribePWA ? window.TribePWA.menuItems(m) : ''}${window.TribeModeration ? window.TribeModeration.menuItems(m, ch) : ''}
@@ -386,6 +386,7 @@
         if (act === 'delete' && !armed) { armed = true; b.innerHTML = `${icon('i-trash')}Click again to delete`; return; }
         if (act === 'mod-del' && !armed) { armed = true; b.innerHTML = `${icon('i-trash')}Tap again: delete for everyone`; return; }
         if (act.startsWith('sch-')) { const a = anchor || el; closeMenu(); return window.TribeSched && window.TribeSched.menuAct(act, m, ch, a); }   // p16: Remind me (sched.js)
+        if (act.startsWith('lane-')) { closeMenu(); return window.TribeLanes && window.TribeLanes.menuAct(act, m, ch); }   // feat/board: Save to board
         if (act.startsWith('cap-')) { closeMenu(); return window.TribeCaptures && window.TribeCaptures.menuAct(act, m, ch); }   // feat/captures
         if (act.startsWith('mod-')) { closeMenu(); try { await window.TribeRoles.onMsgAct(b, m, ch); } catch (err) { toast(err.message); } return; }   // feat/roles
         closeMenu();

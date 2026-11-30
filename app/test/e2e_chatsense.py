@@ -124,7 +124,7 @@ def main():
             got = tap(pj, m3["id"], "Request this from Maya"); assert "Maya" in got, got
             ts = ok(api("/tasks", token=camp))["tasks"]; t = [x for x in ts if x["title"] == "Change the colors"]
             assert t and t[0].get("requestedOf") == mayaid, t
-            inbox = ok(api("/notify/inbox", token=maya))["items"]; assert any(i["type"] == "task-request" for i in inbox), inbox
+            inbox = ok(api("/notify/inbox", token=maya))["items"]; assert any(i["type"] in ("task-request", "task-assigned") for i in inbox), inbox   # feat/board: asked through server/requests.js (a task she accepts)
 
             # 5. a date: Add to calendar makes the event
             m4 = say(camp, "let's finish by Friday")
