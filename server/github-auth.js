@@ -27,8 +27,20 @@ const { run } = require('./gitutil');
 const API = () => String(process.env.TRIBE_GITHUB_API || 'https://api.github.com').replace(/\/+$/, '');
 const WEB = () => String(process.env.TRIBE_GITHUB_WEB || 'https://github.com').replace(/\/+$/, '');
 const SCOPE = 'repo workflow';
-const BUILTIN_CLIENT_ID = '';   // TribeCode's OAuth App client id (github.com › Settings › Developer settings › OAuth Apps, device flow on)
+// TribeCode's own OAuth App client id (public, not a secret). Camp sets it in ONE place: config/github-client-id (a plain
+// text file in the repo; scripts/bundle-server.js bakes it into the desktop app's server). This constant is the fallback.
+// TODO(Camp): paste the Client ID into config/github-client-id (see that file). Leave this empty.
+const BUILTIN_CLIENT_ID = '';
 const CID_RE = /^[A-Za-z0-9._-]{8,80}$/;
+// The id from config/github-client-id: the first line that isn't empty or a # comment. Inside the desktop app's
+// standalone server the file is not on disk, so the bundle passes it as globalThis.__TRIBE_GH_CLIENT_ID.
+// Test hook: TRIBE_GITHUB_CLIENT_FILE (another file to read; also lets a TRIBE_TEST server use a built-in id).
+function fileClientId() {
+  const pick = t => { const l = String(t || '').split(/\r?\n/).map(x => x.trim()).find(x => x && !x.startsWith('#')) || ''; return CID_RE.test(l) ? l : ''; };
+  if (process.env.TRIBE_GITHUB_CLIENT_FILE) { try { return pick(require('node:fs').readFileSync(process.env.TRIBE_GITHUB_CLIENT_FILE, 'utf8')); } catch { return ''; } }
+  if (typeof globalThis.__TRIBE_GH_CLIENT_ID === 'string') return pick(globalThis.__TRIBE_GH_CLIENT_ID);
+  try { return pick(require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'config', 'github-client-id'), 'utf8')); } catch { return ''; }
+}
 const TOKEN_RE = /^[\w-]{20,400}$/;
 function openUrl(u) {
   if (!/^https?:\/\/[^\s"]+$/.test(String(u || ''))) return false;
@@ -42,7 +54,7 @@ module.exports = function githubAuth({ W, store, getMembers, isLocal, str, broad
   const conf = () => store.readJSON(CONF, {}) || {};
   // TribeCode's own GitHub OAuth App (BUILTIN_CLIENT_ID, a public id: the device flow needs no secret), so "Connect GitHub"
   // works out of the box once it is filled in. A host's own id (env or Settings) still wins. Tests opt out with TRIBE_TEST.
-  const builtIn = process.env.TRIBE_TEST ? '' : BUILTIN_CLIENT_ID;
+  const builtIn = process.env.TRIBE_TEST && !process.env.TRIBE_GITHUB_CLIENT_FILE ? '' : (fileClientId() || BUILTIN_CLIENT_ID);
   const clientId = () => (process.env.TRIBE_GITHUB_CLIENT_ID || conf().clientId || builtIn || '').trim() || null;
   const source = () => (process.env.TRIBE_GITHUB_CLIENT_ID ? 'env' : conf().clientId ? 'settings' : builtIn ? 'tribecode' : null);
   const err = (status, msg) => Object.assign(new Error(msg), { status });

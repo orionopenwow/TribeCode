@@ -2,45 +2,60 @@
 
 Three things that make a project feel like yours, with no terminal and no token pasting.
 
-## 1. Sign in to GitHub (once)
+## 1. Connect GitHub (once, optional)
 
-**Settings › GitHub › Sign in with GitHub.** TribeCode shows a short code (already copied), opens
-github.com/login/device, you paste the code and approve, and TribeCode finishes on its own: it shows
-`@you` and from then on everything pushes by itself:
+GitHub is optional. What it does, in the words the app uses:
 
-- a new project's private GitHub repo and first push (the one-click flow),
-- "Push my branch",
-- the repo autopilot and the integrator (they use the host's sign-in).
+- a private backup of your projects,
+- history with everyone's name on their changes,
+- friends can get the latest even when your computer is off.
 
-If the project was waiting for GitHub ("Connect GitHub"), signing in finishes that step straight away.
+**Connect GitHub** (the Backup on GitHub card, Settings › GitHub, or Ctrl K) opens one sheet with those three
+lines and the one way in that fits this computer:
 
-The token stays on the host computer (`.tribe/secrets/<you>.json`, readable only by the host's user). It
-never goes to a browser, isn't in backups, and isn't logged. **Sign out** removes it from TribeCode. To revoke
-it on GitHub as well, go to GitHub › Settings › Applications › Authorized OAuth Apps.
+1. **Use my GitHub login on this computer.** Shown first when the GitHub CLI (`gh`) is installed and signed in
+   on the computer that runs the tribe. One click, no code.
+2. **Connect GitHub.** Shown when TribeCode has a GitHub app client id (see below). It shows a short code, big
+   and already copied, with **Open GitHub** (github.com/login/device) and a "Waiting for GitHub" line. You paste
+   the code and tap Authorize; the sheet finishes on its own with `@you`.
+3. **Paste a token instead.** The main button when there is no client id and no CLI login. **Make a token on
+   GitHub** opens GitHub's new fine-grained token page with the name, Contents, Administration and Workflows
+   (read and write) and a 366-day life already filled in (GitHub's documented template URL). You pick
+   **All repositories**, tap **Generate token** and paste it. TribeCode checks it with GitHub before saving it.
+   A classic token with the `repo` scope works too.
 
-Other ways to sign in:
-- **Use my GitHub CLI login.** Shown on the host computer when `gh` is installed and signed in.
-- **Paste a token instead.** A classic token with the `repo` scope, or a fine-grained token with Contents
-  read/write and Administration (to create repos). TribeCode checks it with GitHub before saving it.
+After that, everything goes to GitHub by itself: a new project's private copy on GitHub, the backup after every
+save, the autopilot and the integrator (they use the owner's sign-in).
 
-### One-time setup: register the OAuth App (the host, about 2 minutes)
+**Friends** see "What this means for you" on the Backup on GitHub card: they don't need a GitHub account, and
+their saves still carry their name in the history (commits are signed as the member). **Connect your own
+GitHub** is optional: their changes then go to GitHub from their own account instead of the owner's.
 
-The device flow needs a GitHub OAuth App client id. It isn't a secret, so no client secret is needed.
+The token stays on the computer that runs the tribe (`.tribe/secrets/<you>.json`, readable only by that user).
+It never goes to a browser, isn't in backups, and isn't logged. **Sign out** removes it from TribeCode. To revoke
+it on GitHub as well: GitHub › Settings › Applications (or Personal access tokens).
 
-1. On github.com: your picture › **Settings › Developer settings › OAuth Apps › New OAuth App**
-   (direct link: https://github.com/settings/applications/new).
-2. Fill it in:
-   - Application name: `TribeCode`
-   - Homepage URL: `https://orionopenwow.github.io/TribeCode/` (any URL works)
-   - Authorization callback URL: `http://localhost:4747` (the device flow doesn't use it, but GitHub asks for one)
-3. Click **Register application**.
-4. On the app's page, tick **Enable Device Flow** and click **Update application**.
-5. Copy the **Client ID** (it looks like `Ov23li…`).
-6. In TribeCode: **Settings › GitHub**, paste it into "Client id" and click **Save**. "Sign in with GitHub" appears.
+### TribeCode's own client id (Camp, once)
 
-You can also set it with the environment variable `TRIBE_GITHUB_CLIENT_ID`, which takes precedence. It's
-stored in `.tribe/github.json` in the tribe folder. Everyone in the tribe signs in with the same app, each
-with their own GitHub account.
+The device flow needs a GitHub OAuth App client id. It is public, not a secret (no client secret is used).
+TribeCode reads it from one place: **`config/github-client-id`** in the repo, the first line that isn't empty
+or a `#` comment. `scripts/bundle-server.js` bakes the same file into the desktop app's server, so a release
+built after the id is filled in has one-tap Connect GitHub for everyone. Leave it empty until the app exists.
+
+To register it (about 2 minutes):
+
+1. github.com › your picture › **Settings › Developer settings › OAuth Apps › New OAuth App**
+   (https://github.com/settings/applications/new). GitHub documents URL pre-filling only for GitHub Apps,
+   not OAuth Apps, so fill the form by hand.
+2. Application name `TribeCode`, Homepage URL `https://orionopenwow.github.io/TribeCode/`, Authorization
+   callback URL `http://localhost:4747` (the device flow doesn't use it, but GitHub asks for one).
+3. **Register application**, then tick **Enable Device Flow** and **Update application**.
+4. Copy the **Client ID** (`Ov23li…`) into `config/github-client-id` and commit.
+
+Order of precedence: `TRIBE_GITHUB_CLIENT_ID` (environment), then a tribe's own id (Settings › GitHub ›
+Advanced, stored in `.tribe/github.json`), then `config/github-client-id`, then `BUILTIN_CLIENT_ID` in
+`server/github-auth.js` (left empty). Everyone in the tribe signs in with the same app, each with their own
+GitHub account.
 
 ## 2. The project as a folder on your Desktop (host computer)
 
@@ -82,7 +97,9 @@ same sheet makes old icons stop working, and the next link you make is a new one
 - Server: `server/github-auth.js` (device flow, gh CLI, token check, `pushAuth()` for the autopilot),
   `server/export.js` (export, live copy, shortcut files), `server/applink.js` (`/app/<key>/`, manifest, icons).
 - UI: `app/ui/github.js`, `app/ui/folders.js`, `app/ui/folders.css`.
-- Test: `app/test/e2e_export.py` mocks GitHub (device flow, REST and git smart HTTP) and checks that the
+- Tests: `app/test/e2e_github_tap.py` (explain, code, connected; no client id; a friend's view) and
+  `app/test/e2e_export.py` mocks GitHub (device flow, REST and git smart HTTP) and checks that the
   push is authenticated with the signed-in token.
-- Environment variables: `TRIBE_GITHUB_CLIENT_ID`, `TRIBE_GITHUB_API`, `TRIBE_GITHUB_WEB`, `TRIBE_DESKTOP_DIR`,
+- Environment variables: `TRIBE_GITHUB_CLIENT_ID`, `TRIBE_GITHUB_CLIENT_FILE` (tests: another file in place of
+  `config/github-client-id`), `TRIBE_GITHUB_API`, `TRIBE_GITHUB_WEB`, `TRIBE_DESKTOP_DIR`,
   `TRIBE_NO_REVEAL`, `TRIBE_MIRROR_POLL_MS`, `TRIBE_MIRROR_DEBOUNCE_MS`, `TRIBE_SHORTCUT_KIND`, `TRIBE_APPLINK_TTL_MS`.

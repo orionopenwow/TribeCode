@@ -64,3 +64,19 @@
 .gh-paste small { display: block; margin-top: 6px; }
 .btn .gh-i { width: 15px; height: 15px; }
 .set-c #set-github { width: 100%; }
+/* feat/githubtap: the code screen and the token path (github.js) */
+.gh-code { align-items: flex-start; }
+.gh-code code { font-size: 32px; user-select: all; }
+.gh-copied { font-size: 13px; color: var(--text); }
+.gh-waiting { display: flex; align-items: center; gap: 8px; margin: 0; }
+.gh-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--live); flex: none; animation: gh-pulse var(--dur-slow) var(--ease-in-out) infinite alternate; }
+@keyframes gh-pulse { from { opacity: .35; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .gh-dot { animation: none; } }
+.gh-paste-main summary.btn { display: inline-flex; align-items: center; gap: 8px; width: fit-content; list-style: none; cursor: pointer; }
+.gh-paste-main summary::-webkit-details-marker { display: none; }
+.gh-paste-main[open] summary.btn.primary { background: var(--surface-2); border-color: var(--edge); color: var(--text); }
+.gh-steps { margin: 0 0 10px; padding-left: 20px; display: grid; gap: 8px; font-size: 13px; line-height: 1.5; color: var(--text); }
+.gh-steps .btn { margin-right: 6px; }
+.gh-adv { margin-top: 2px; }
+.gh-adv summary { cursor: pointer; font-size: 12.5px; color: var(--faint); }
+.gh-adv[open] summary { margin-bottom: 8px; }

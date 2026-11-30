@@ -83,3 +83,20 @@
   .ghb-hist .btn { min-height: 44px; }
 }
 @media (prefers-reduced-motion: reduce) { .ghb-seg button { transition: none; } }
+
+/* feat/githubtap: the explain screen, the code screen, the friend's note */
+.ghc-why { display: grid; gap: 8px; margin: 0 0 14px; padding: 0; list-style: none; }
+.ghc-why li { position: relative; padding-left: 20px; font-size: 14px; line-height: 1.5; color: var(--text); max-width: 65ch; }
+.ghc-why li::before { content: ""; position: absolute; left: 4px; top: .6em; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+.ghc:has(.gh-box[data-state="pending"]) .ghc-why, .ghc:has(.gh-box[data-state="pending"]) .ghc-new, .ghc:has(.gh-box[data-state="pending"]) .ghc-keep { display: none; }
+.ghc-new { margin-top: 10px; }
+.ghc-new a { color: var(--accent-ink); }
+.ghc-keep { color: var(--muted); font-size: 12.5px; }
+#ghc-sheet .ui-foot[hidden] { display: none; }
+#ghc-sheet .gh-acts .btn, #ghc-sheet .gh-paste-main summary { min-height: 40px; }
+.ghb-you { display: grid; gap: 6px; margin-top: 4px; padding: 10px 12px; border: 1px solid var(--edge); border-radius: var(--r-sm, 8px); background: var(--surface); }
+.ghb-you ul { margin: 0; padding-left: 18px; display: grid; gap: 4px; font-size: 13px; line-height: 1.5; }
+.ghb-you-in { margin: 0; font-size: 12.5px; }
+.ghb-you-own { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; font-size: 12.5px; }
+@media (max-width: 820px) { .ghb-you-own .btn { min-height: 40px; } }
+.ghc .gh-paste small { display: none; }

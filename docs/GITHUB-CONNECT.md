@@ -7,12 +7,13 @@ This page is the map of the code, what the owner has to do once to switch on one
 
 ## What people see
 
-1. **Sign in.**
-   - One-click sign-in **on**: a "Sign in with GitHub" button. It shows a short code, opens github.com, and finishes by
-     itself once the person approves.
-   - One-click sign-in **off** (today's default): the owner sees one calm line saying what switches it on, with the box to
-     paste the GitHub app id right there. Everyone else sees that it isn't on yet. Both can paste a token instead, which
-     works the same.
+1. **Sign in** (feat/githubtap). Three short lines on what GitHub does (a private backup, history with everyone's
+   name, friends get the latest when your computer is off), then the way in that fits:
+   - this computer's GitHub CLI login first, when there is one: "Use my GitHub login on this computer";
+   - with a client id: one "Connect GitHub" button, then the code screen (big code, already copied, Open GitHub,
+     "Waiting for GitHub"), then "Connected as @name";
+   - with no client id and no CLI login (today's default): "Paste a token instead" is the main button, with GitHub's
+     prefilled token page. The owner's own app id box is under "Advanced", never up front.
 2. **Pick or create.** "Create a new one" (the project's name is filled in, private by default) or "Use one I have" (a
    list of theirs, or type `owner/name`).
 3. **Done.** Connected as @name, the link, "Last backup …" or "No backup yet", and Back up now.
@@ -26,7 +27,7 @@ Nothing in the code. One value:
 
 | What | Where it goes | Notes |
 | --- | --- | --- |
-| **GitHub app id** (the OAuth App's *Client ID*, looks like `Ov23li…`) | Any one of: the box in the Connect GitHub sheet or Settings › GitHub (saved to `.tribe/github.json`); the `TRIBE_GITHUB_CLIENT_ID` environment variable; or `BUILTIN_CLIENT_ID` in `server/github-auth.js` to ship it to everyone | Public value, safe to commit. **No client secret is used.** |
+| **GitHub app id** (the OAuth App's *Client ID*, looks like `Ov23li…`) | Any one of: `config/github-client-id` (TribeCode's own, ships to everyone, baked into the desktop bundle); the Advanced box in the Connect GitHub sheet or Settings › GitHub (saved to `.tribe/github.json`); the `TRIBE_GITHUB_CLIENT_ID` environment variable | Public value, safe to commit. **No client secret is used.** |
 
 Order of precedence: environment → Settings → built-in. As soon as any of them is set, `GET /api/github` answers
 `configured: true` and the button appears for every member, with no code change and no restart for the Settings path.
@@ -56,9 +57,9 @@ place or move to a GitHub App, which takes several.
 ### Owner checklist
 
 - [ ] OAuth App registered, **Enable Device Flow** ticked.
-- [ ] Client ID pasted in Settings › GitHub (one tribe), or set as `TRIBE_GITHUB_CLIENT_ID` (one server), or put in
-      `BUILTIN_CLIENT_ID` (every install; needs a release).
-- [ ] Open Connect GitHub as the owner: the button "Sign in with GitHub" shows and the "isn't switched on yet" line is gone.
+- [ ] Client ID put in `config/github-client-id` (every install; needs a release), or pasted under Advanced in
+      Settings › GitHub (one tribe), or set as `TRIBE_GITHUB_CLIENT_ID` (one server).
+- [ ] Open Connect GitHub as the owner: the three lines and one "Connect GitHub" button show.
 - [ ] Open it as a second member: the same button shows.
 - [ ] Sign in, create a new one, press Back up now, open the link.
 

@@ -2,10 +2,10 @@
 //   setup's "GitHub" choice (tribenew.js mounts the block inline), the Sharing and backup card and its More options
 //   (livingrepo.js github(), offline.js), a project's "Connect a code repository" (projects.js), Settings and Ctrl K.
 // Three steps, one sheet:
-//   1. Sign in. With a GitHub app id on the host (env, Settings, or TribeCode's built-in one) it is one button
-//      ("Sign in with GitHub": a short code approved on github.com; github.js draws it). Without one, the owner sees a
-//      calm line saying what switches it on and everyone can paste a token instead. The token is sent once to the
-//      host, kept there, and never comes back to any browser.
+//   1. Sign in (feat/githubtap): three short lines on what GitHub does, then github.js draws the way in that fits:
+//      this computer's GitHub login, "Connect GitHub" (a short code approved on github.com) when a client id exists
+//      (config/github-client-id, env or Settings), or a token from GitHub's prefilled token page. The owner's own GitHub
+//      app sits under "Advanced". The token is sent once to the host, kept there, and never comes back to any browser.
 //   2. Pick or create where the project goes on GitHub, in one click (GET/POST /api/github/repos).
 //   3. Done: connected as @name, the link, and when it was last backed up.
 // A tribe that lives only in this browser has no host to keep a sign-in, so there the block asks for owner/name and an
@@ -18,6 +18,8 @@
 // (Everyone · Leads and admins · Nobody without an OK; leads pick, everyone sees), "History" (versions.js) and how many
 // changes are waiting for an OK. They work with no GitHub at all. "Get the latest from GitHub" brings GitHub's changes
 // into the project on this computer (sync.js pull) and falls back to the friend's read-only copy when it can't.
+// feat/githubtap: a friend who opens the card sees "What this means for you" (no account needed, their name stays on
+// their changes) and an optional "Connect your own GitHub" (open({ self: true })).
 // Public: window.TribeGitHubConnect = { open(o), mount(el, o) -> { value(), resolve() }, slug(name), status(), chip(el, o), backup(el, o), savedTail(pid) }
 (function () {
   'use strict';
@@ -55,18 +57,21 @@
       if (o.onState) o.onState('local');
     }
     function drawSignIn(gh) {
-      const owner = gh && gh.canConfigure, ready = gh && gh.configured;
+      // feat/githubtap: the explain screen. Three short lines on what GitHub does, then the one way in that fits this
+      // computer (github.js: this computer's login, Connect GitHub, or a token). The code screen replaces the lines.
       el.innerHTML = `<div class="ghc" data-ghc="signin">
-        <span class="ph-lab">1 · Sign in to GitHub</span>
-        ${ready ? '' : `<p class="ph-note ghc-calm" id="ghc-off">${owner ? 'One-click sign-in isn’t switched on yet. A token works for now.' : 'One-click sign-in isn’t switched on for this tribe yet. Pasting a token works the same.'}</p>`}
+        <ul class="ghc-why" id="ghc-why">
+          <li>${T('A private backup of your projects.')}</li>
+          <li>${T('History with everyone’s name on their changes.')}</li>
+          <li>${T('Friends can get the latest even when your computer is off.')}</li></ul>
         <div id="ghc-sign"></div>
-        <div class="ghc-new" id="ghc-new"><p class="ph-note"><b>No GitHub account?</b> It's free and takes a minute. Make one, then come back here and sign in: this step waits for you.</p>
-          <div class="ghc-new-acts"><a class="btn" id="ghc-signup" href="https://github.com/signup" target="_blank" rel="noopener noreferrer">Make a free GitHub account</a><button type="button" class="linkish" id="ghc-back" hidden>I made one. Sign in now</button></div></div>
-        <p class="ph-note">Your sign-in is kept on the computer that runs this tribe. Nobody else in the tribe can see or use it.</p></div>`;
+        <div class="ghc-new" id="ghc-new"><p class="ph-note">${T('No GitHub account? It’s free.')} <a id="ghc-signup" href="https://github.com/signup" target="_blank" rel="noopener noreferrer">${T('Make one')}</a>, ${T('then come back here.')}</p>
+          <button type="button" class="linkish" id="ghc-back" hidden>${T('I made one. Connect now')}</button></div>
+        <p class="ph-note ghc-keep">${T('Your sign-in stays on the computer that runs this tribe. Nobody else can use it.')}</p></div>`;
       // feat/agents-office: no account yet → GitHub's sign-up in a new tab; coming back to this window offers the sign-in again
       const su = el.querySelector('#ghc-signup'), back = el.querySelector('#ghc-back');
-      if (su) su.onclick = () => { back.hidden = false; const again = () => { if (!el.isConnected) return; back.hidden = false; const f = el.querySelector('#ghc-sign button, #ghc-sign input'); if (f) f.focus({ preventScroll: true }); }; addEventListener('focus', again, { once: true }); };
-      if (back) back.onclick = () => { const f = el.querySelector('#ghc-sign [data-gh="start"], #ghc-sign summary, #ghc-sign input'); if (f) { f.focus(); if (f.tagName === 'SUMMARY' && !f.parentElement.open) f.click(); } };
+      if (su) su.onclick = () => { back.hidden = false; const again = () => { if (!el.isConnected) return; back.hidden = false; const f = el.querySelector('#ghc-sign button, #ghc-sign summary'); if (f) f.focus({ preventScroll: true }); }; addEventListener('focus', again, { once: true }); };
+      if (back) back.onclick = () => { const f = el.querySelector('#ghc-sign [data-gh="start"], #ghc-sign [data-gh="cli"], #ghc-sign summary'); if (f) { f.focus(); if (f.tagName === 'SUMMARY' && !f.parentElement.open) f.click(); } };
       if (window.TribeGitHub) { window.TribeGitHub.noAuto = true; window.TribeGitHub.mount(el.querySelector('#ghc-sign')); }
       if (o.onState) o.onState('signin');
     }
@@ -135,7 +140,7 @@
     const P = window.TribeProjects, proj = ((P && P.list && P.list()) || []).find(x => x.id === pid) || {};
     let view = null; try { view = await C().api(`/projects/${encodeURIComponent(pid)}/sync`); } catch {}
     const s = (view && view.status) || {}, can = (view && view.can) || {};
-    const sh = cur = UI().sheet({ id: 'ghc-sheet', kind: 'steps', eyebrow: 'GitHub', title: 'Connect GitHub', body: '<div id="ghc-body"></div>', foot: '<span id="ghc-foot"></span>', onClose: () => { if (ctl) ctl.stop(); if (cur === sh) cur = null; } });
+    const sh = cur = UI().sheet({ id: 'ghc-sheet', kind: 'steps', eyebrow: 'GitHub', title: 'Connect GitHub', body: '<div id="ghc-body"></div>', foot: '<span id="ghc-foot"></span>', onClose: () => { if (ctl) ctl.stop(); if (o.self && window.TribeGitHub) window.TribeGitHub.noAuto = false; if (cur === sh) cur = null; } });
     const body = sh.body.querySelector('#ghc-body'), foot = sh.foot;
     let ctl = null;
 
@@ -154,13 +159,13 @@
     }
     function pick() {
       sh.setTitle('Connect GitHub');
-      body.innerHTML = `<p class="ph-lead ghc-lead">A copy of ${esc(proj.name || 'this project')} is kept on GitHub when you back up. It stays on this computer too, and you can disconnect any time.</p><div id="ghc-mount"></div>
+      body.innerHTML = `<p class="ph-lead ghc-lead" id="ghc-lead" hidden>${esc(T('Pick where {name} goes on GitHub. It stays on this computer too, and you can disconnect any time.', { name: proj.name || T('this project') }))}</p><div id="ghc-mount"></div>
         ${can.edit === false ? '<p class="ph-note" id="ghc-noedit">Only the owner or the project lead connects GitHub. You can still sign in for your own backups.</p>' : ''}`;
       foot.innerHTML = '<button type="button" class="btn" id="ghc-cancel">Cancel</button><span style="flex:1"></span><button type="button" class="btn primary" id="ghc-go" disabled>Connect</button>';
       foot.hidden = false;
       const go = foot.querySelector('#ghc-go');
       foot.querySelector('#ghc-cancel').onclick = () => sh.close();
-      ctl = mount(body.querySelector('#ghc-mount'), { name: o.name || proj.name, onState: k => { go.disabled = k !== 'pick' || can.edit === false; } });
+      ctl = mount(body.querySelector('#ghc-mount'), { name: o.name || proj.name, onState: k => { go.disabled = k !== 'pick' || can.edit === false; const ld = body.querySelector('#ghc-lead'); if (ld) ld.hidden = k !== 'pick'; foot.hidden = k === 'signin'; } });
       go.onclick = async () => {
         go.disabled = true; ctl.say('');
         try {
@@ -176,7 +181,17 @@
         } catch (e) { go.disabled = false; if (ctl) ctl.say(e.message); else toast(e.message); }
       };
     }
-    if (s.connected && s.kind === 'github' && !o.replace) { let gh = null; try { gh = (await C().api('/github')).github; } catch {} done(s, gh && gh.signedIn ? gh.login : ''); }
+    // feat/githubtap: a friend who wants their own GitHub account on their changes (optional; the backup works without)
+    function self() {
+      sh.setTitle(T('Connect your own GitHub'));
+      body.innerHTML = `<div class="ghc" data-ghc="self"><p class="ph-lead ghc-lead">${esc(T('Optional. Your changes then go to GitHub from your own account.'))}</p><div id="ghc-sign"></div>
+        <p class="ph-note ghc-keep">${esc(T('Your sign-in stays on the computer that runs this tribe. Nobody else can use it.'))}</p></div>`;
+      foot.innerHTML = '<span style="flex:1"></span><button type="button" class="btn" id="ghc-close">Done</button>'; foot.hidden = false;
+      foot.querySelector('#ghc-close').onclick = () => sh.close();
+      if (window.TribeGitHub) { window.TribeGitHub.noAuto = true; window.TribeGitHub.mount(body.querySelector('#ghc-sign')); }
+    }
+    if (o.self) self();
+    else if (s.connected && s.kind === 'github' && !o.replace) { let gh = null; try { gh = (await C().api('/github')).github; } catch {} done(s, gh && gh.signedIn ? gh.login : ''); }
     else pick();
     return sh;
   }
@@ -216,9 +231,12 @@
     if (!el) return;
     const pid = o.pid || pidNow(); if (!pid) { el.innerHTML = ''; return; }
     el.classList.add('ghb'); el.dataset.state = 'loading';
-    let s = {}, offline = false, lv = null;
-    try { const r = await C().api(`/projects/${encodeURIComponent(pid)}/sync`); s = (r && r.status) || {}; offline = !!(r && r._fromCopy); } catch { offline = true; }
+    let s = {}, offline = false, lv = null, can = {}, me = null;
+    try { const r = await C().api(`/projects/${encodeURIComponent(pid)}/sync`); s = (r && r.status) || {}; can = (r && r.can) || {}; offline = !!(r && r._fromCopy); } catch { offline = true; }
     if (!offline) try { lv = await C().api(`/projects/${encodeURIComponent(pid)}/living`); } catch {}
+    // feat/githubtap: a friend (not the one who set the backup up) learns what it means for them, in one place
+    const friend = s.connected && s.kind === 'github' && can.edit === false;
+    if (friend && !offline) try { me = (await C().api('/github')).github; } catch {}
     if (!el.isConnected) return;
     const linked = s.connected && s.kind === 'github', on = linked && s.mode === 'auto' && !s.paused;
     backupOn.set(pid, on);
@@ -233,8 +251,10 @@
         <li><b>${esc(T('Never'))}:</b> ${esc(T('keys, passwords and sign-ins, the tribe’s own settings, and anyone’s private messages.'))}</li></ul></details>
       <div class="ghb-acts">${linked ? '' : `<button type="button" class="btn primary" data-ghb="connect">${esc(T('Back up to GitHub'))}</button>`}
         ${linked ? `<button type="button" class="btn" data-ghb="get">${esc(T('Get the latest from GitHub'))}</button>` : ''}</div>
+      ${friend ? youHtml(me, offline) : ''}
       ${lv ? ruleHtml(pid, lv) : ''}
       <p class="ghb-msg faint" data-ghb-msg aria-live="polite"></p>`;
+    const own = el.querySelector('[data-ghb="own"]'); if (own) own.onclick = () => { if (o.before) o.before(); open({ pid, self: true }); };
     const msg = el.querySelector('[data-ghb-msg]');
     if (lv) wireRule(el, pid, lv, msg, () => backup(el, o));
     const sw = el.querySelector('[data-ghb="on"]');
@@ -258,6 +278,17 @@
       msg.textContent = r.ok ? T('Got the latest from GitHub. Open the website or app to see it.') : r.why;
       if (r.ok) try { dispatchEvent(new CustomEvent('tribe:copies-got', { detail: { pid, from: 'github' } })); } catch {}
     };
+  }
+  // What the backup means for a friend: no account needed, their name stays on their changes, and their own GitHub only
+  // if they want it (open({ self: true })).
+  function youHtml(me, offline) {
+    const mine = me && me.signedIn;
+    return `<section class="ghb-you" data-ghb-you><span class="ghb-lab">${esc(T('What this means for you'))}</span><ul>
+        <li>${esc(T('You don’t need a GitHub account.'))}</li>
+        <li>${esc(T('Your saves still carry your name in the history.'))}</li>
+        <li>${esc(T('Even when nobody’s computer is on, you can get the latest from GitHub.'))}</li></ul>
+      ${mine ? `<p class="ghb-you-in faint" data-ghb-you-in>${esc(T('Your changes go to GitHub as @{name}.', { name: me.login || '' }))}</p>`
+        : offline ? '' : `<div class="ghb-you-own"><button type="button" class="btn sm" data-ghb="own">${esc(T('Connect your own GitHub'))}</button><span class="faint">${esc(T('Optional: your own account on your changes.'))}</span></div>`}</section>`;
   }
   // ---------- p15: who can change the main version, History, changes waiting for an OK ----------
   const RULES = [['everyone', 'Everyone', 'Every save goes straight into the main version.'],

@@ -1,7 +1,11 @@
-// Sign in to GitHub inside TribeCode (server/github-auth.js). Settings › GitHub, the Desktop folder sheet and
-// Ctrl K all mount the same block: signed in as @you · Sign out, or Sign in with GitHub (device flow: the code is
-// copied, github.com/login/device opens, TribeCode waits), "Use my GitHub CLI login" on the host computer, and
-// pasting a token as the last resort. The token never reaches the browser.
+// Sign in to GitHub inside TribeCode (server/github-auth.js). Settings › GitHub, the Connect GitHub sheet, the Desktop
+// folder sheet and Ctrl K all mount the same block: signed in as @you · Sign out, or (feat/githubtap)
+//   "Use my GitHub login on this computer" first when the GitHub CLI is signed in here (no code, no browser),
+//   "Connect GitHub" when a client id exists (TribeCode's own in config/github-client-id, or the owner's): a big code,
+//     already copied, Open GitHub, a waiting line, and @name once approved,
+//   "Paste a token instead": GitHub's token page opens filled in, then paste. With no client id and no CLI login this is
+//     the main path, drawn as a button. The owner's own GitHub app sits under "Advanced", never up front.
+// The token never reaches the browser.
 // Public: window.TribeGitHub = { mount(el), signIn(), status() }.
 (function () {
   const C = window.TribeClient;
@@ -16,26 +20,39 @@
   async function copy(text) { try { await navigator.clipboard.writeText(text); return true; } catch { return false; } }
   function redraw() { for (const el of [...mounts]) { if (!el.isConnected) { mounts.delete(el); continue; } draw(el); } }
 
+  // GitHub's own page for a new token, with the name, the access TribeCode needs and a year's life already filled in
+  // (fine-grained token template URL, docs.github.com › Managing your personal access tokens). Nothing about the
+  // person goes in it. They still pick "All repositories" there.
+  const TOKEN_PAGE = 'https://github.com/settings/personal-access-tokens/new?name=TribeCode&description=Backups+from+TribeCode&expires_in=366&contents=write&administration=write&workflows=write';
+  let copied = false;
   function draw(el) {
     if (!gh) { el.innerHTML = '<p class="gh-wait">Checking GitHub…</p>'; return; }
     const f = gh.flow || { state: 'none' };
     let body;
     if (gh.signedIn) {
-      body = `<div class="gh-row"><span class="gh-av">${GH}</span><span class="gh-who"><b id="gh-login">@${esc(gh.login || 'signed in')}</b><small>Pushes go to GitHub on their own${gh.via === 'gh' ? ' · from the GitHub CLI' : gh.via === 'token' ? ' · with a token' : ''}</small></span><button class="btn ghost" data-gh="signout">Sign out</button></div>`;
+      body = `<div class="gh-row"><span class="gh-av">${GH}</span><span class="gh-who"><b id="gh-login">@${esc(gh.login || 'signed in')}</b><small>Your saves go to GitHub from this account${gh.via === 'gh' ? ' · the login on this computer' : gh.via === 'token' ? ' · with a token' : ''}</small></span><button class="btn ghost" data-gh="signout">Sign out</button></div>`;
     } else if (f.state === 'pending') {
-      body = `<div class="gh-code"><span class="eyebrow">Type this code on GitHub</span><code id="gh-code">${esc(f.userCode)}</code>
-        <div class="gh-acts"><button class="btn primary" data-gh="open">Open GitHub</button><button class="btn" data-gh="copy">Copy code</button><button class="btn ghost" data-gh="cancel">Cancel</button></div>
-        <small class="gh-hint">Waiting for GitHub… this finishes by itself once you approve.</small></div>`;
+      body = `<div class="gh-code"><span class="eyebrow">Your code</span><code id="gh-code">${esc(f.userCode)}</code>
+        <small class="gh-copied" id="gh-copied">${copied ? 'Copied. Paste it on GitHub, then tap Authorize.' : 'Type it on GitHub, then tap Authorize.'}</small>
+        <div class="gh-acts"><button class="btn primary" data-gh="open">Open GitHub</button><button class="btn" data-gh="copy">${copied ? 'Copy again' : 'Copy code'}</button><button class="btn ghost" data-gh="cancel">Cancel</button></div>
+        <p class="gh-hint gh-waiting" id="gh-waiting" role="status"><span class="gh-dot" aria-hidden="true"></span>Waiting for GitHub. This finishes by itself.</p></div>`;
     } else {
       const note = f.state === 'expired' ? 'The code expired. Try again.' : f.state === 'denied' ? 'GitHub sign-in was cancelled.' : f.state === 'error' ? esc(f.error || 'Something went wrong.') : '';
-      const ghcli = gh.gh && gh.gh.signedIn ? `<button class="btn" data-gh="cli">Use my GitHub CLI login${gh.gh.user ? ` (@${esc(gh.gh.user)})` : ''}</button>` : '';
-      const signIn = gh.configured ? `<button class="btn primary" data-gh="start">${GH}<span>Sign in with GitHub</span></button>` : '';
-      const setup = !gh.configured ? (gh.canConfigure
-        ? `<div class="gh-setup"><small>To switch on one-click sign-in for everyone, paste a GitHub app id here. It is a one-time step for the owner. <a href="${DOCS}" target="_blank" rel="noopener">How</a></small>
-            <div class="gh-line"><input class="input" id="gh-cid" placeholder="GitHub app id, e.g. Ov23li…" autocomplete="off" spellcheck="false" maxlength="80"><button class="btn" data-gh="cid">Save</button></div></div>`
-        : '<small class="gh-hint">One-click sign-in isn’t switched on for this tribe yet. You can paste a token below.</small>') : '';
-      body = `${note ? `<p class="gh-note">${note}</p>` : ''}<div class="gh-acts">${signIn}${ghcli}</div>${setup}
-        <details class="gh-paste"><summary>Paste a token instead</summary><div class="gh-line"><input class="input" id="gh-tok" type="password" placeholder="ghp_… or github_pat_…" autocomplete="off" spellcheck="false"><button class="btn" data-gh="token">Save</button></div><small>Needs the <code>repo</code> scope. It is kept on the computer that runs this tribe and never shown to anyone.</small></details>`;
+      const cli = !!(gh.gh && gh.gh.signedIn);
+      // the login already on this computer (the GitHub CLI) comes first: no code, no browser
+      const ghcli = cli ? `<button class="btn primary" data-gh="cli">${GH}<span>Use my GitHub login on this computer${gh.gh.user ? ` (@${esc(gh.gh.user)})` : ''}</span></button>` : '';
+      const signIn = gh.configured ? `<button class="btn ${cli ? '' : 'primary'}" data-gh="start">${cli ? '' : GH}<span>${cli ? 'Use another account' : 'Connect GitHub'}</span></button>` : '';
+      const main = !gh.configured && !cli;   // nothing quicker here: the token is the way, so it looks like a button
+      const paste = `<details class="gh-paste${main ? ' gh-paste-main' : ''}">${main ? `<summary class="btn primary">${GH}<span>Paste a token instead</span></summary>` : '<summary>Paste a token instead</summary>'}
+          <ol class="gh-steps"><li><a class="btn sm" id="gh-tokpage" href="${TOKEN_PAGE}" target="_blank" rel="noopener noreferrer">Make a token on GitHub</a> The page opens with everything filled in.</li>
+            <li>Under Repository access, pick <b>All repositories</b>. Then tap <b>Generate token</b>.</li><li>Copy the token and paste it here.</li></ol>
+          <div class="gh-line"><input class="input" id="gh-tok" type="password" placeholder="github_pat_… or ghp_…" autocomplete="off" spellcheck="false" aria-label="GitHub token"><button class="btn" data-gh="token">Save</button></div>
+          <small>The token stays on the computer that runs this tribe. Nobody else can see or use it.</small></details>`;
+      // the owner's own GitHub app: for people who want it, out of the way
+      const adv = !gh.configured && gh.canConfigure ? `<details class="gh-adv" id="gh-adv"><summary>Advanced</summary><div class="gh-setup">
+          <small>Use your own GitHub app for one-tap sign-in. Paste its client id. <a href="${DOCS}" target="_blank" rel="noopener">How</a></small>
+          <div class="gh-line"><input class="input" id="gh-cid" placeholder="Client id, e.g. Ov23li…" autocomplete="off" spellcheck="false" maxlength="80" aria-label="GitHub app client id"><button class="btn" data-gh="cid">Save</button></div></div></details>` : '';
+      body = `${note ? `<p class="gh-note">${note}</p>` : ''}${ghcli || signIn ? `<div class="gh-acts">${ghcli}${signIn}</div>` : ''}${paste}${adv}`;
     }
     el.innerHTML = `<div class="gh-box" data-state="${gh.signedIn ? 'in' : f.state}">${body}</div>`;
     el.querySelectorAll('[data-gh]').forEach(b => b.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); act(b.dataset.gh, el); }));
@@ -48,7 +65,7 @@
         return signIn(w).catch(e => { if (w) w.close(); throw e; });
       }
       if (what === 'open') return openGitHub();
-      if (what === 'copy') { const ok = await copy(gh.flow.userCode); return toast(ok ? 'Code copied' : gh.flow.userCode); }
+      if (what === 'copy') { const ok = await copy(gh.flow.userCode); copied = copied || ok; redraw(); return toast(ok ? 'Code copied' : gh.flow.userCode); }
       if (what === 'cancel') { await C.api('/github/device', { method: 'DELETE' }); stopPoll(); await status(); return redraw(); }
       if (what === 'signout') { gh = (await C.api('/github/signout', { method: 'POST' })).github; toast('Signed out of GitHub'); return redraw(); }
       if (what === 'cli') { const r = await C.api('/github/gh', { method: 'POST' }); gh = r.github; done(r.login); return; }
@@ -66,8 +83,9 @@
     if (!gh) await status();
     const desk = !!(window.TribeHost && window.TribeHost.isDesktop);
     const f = await C.api('/github/device', { method: 'POST', body: { open: desk } });
+    copied = await copy(f.userCode);
     gh.flow = f; redraw();
-    copy(f.userCode).then(ok => ok && toast(`Code ${f.userCode} copied: paste it on GitHub`));
+    if (copied) toast(`Code ${f.userCode} copied: paste it on GitHub`);
     if (!gh.demo) openGitHub(win);   // the offline demo pretends: no tab opens
     startPoll(f.interval);
   }

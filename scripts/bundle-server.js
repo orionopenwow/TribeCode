@@ -12,7 +12,10 @@ const version = require(path.join(root, 'app', 'package.json')).version;
 const build = require(path.join(root, 'app', 'package.json')).tribeBuild || '';   // fix/p15-updates: the release's build id
 
 const modules = fs.readdirSync(srv).filter(f => f.endsWith('.js'));
-let code = `'use strict';\n// TribeCode server ${version} (bundled)\nprocess.env.TRIBE_VERSION = process.env.TRIBE_VERSION || ${JSON.stringify(version)};\nglobalThis.__TRIBE_BUILD = ${JSON.stringify(build)};\nconst __mods = {}, __cache = {};\n`;
+// TribeCode's GitHub OAuth App client id (config/github-client-id, public): the standalone server can't read the repo's
+// files, so it is baked in here and server/github-auth.js picks it up.
+let ghClient = ''; try { ghClient = fs.readFileSync(path.join(root, 'config', 'github-client-id'), 'utf8'); } catch {}
+let code = `'use strict';\n// TribeCode server ${version} (bundled)\nprocess.env.TRIBE_VERSION = process.env.TRIBE_VERSION || ${JSON.stringify(version)};\nglobalThis.__TRIBE_BUILD = ${JSON.stringify(build)};\nglobalThis.__TRIBE_GH_CLIENT_ID = ${JSON.stringify(ghClient)};\nconst __mods = {}, __cache = {};\n`;
 code += `function __req(name) { if (__cache[name]) return __cache[name].exports; const m = { exports: {} }; __cache[name] = m; __mods[name](m, m.exports, __req2(name)); return m.exports; }\n`;
 // Shared code the server takes from app/ui (require('../app/ui/x.js')) and app/package.json goes into the bundle too, as
 // 'ui/<name>' and 'app/package.json': inside the desktop app's standalone server, require() can only load Node's own

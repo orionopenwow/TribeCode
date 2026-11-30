@@ -1,6 +1,6 @@
 """Connect GitHub: the one flow (feat/setup-github, app/ui/ghconnect.js, docs/GITHUB-CONNECT.md).
 GitHub is a stand-in (app/test/ghmock.py): nothing here reaches the real GitHub.
-  1. One-click sign-in off (no GitHub app id): the owner sees a calm line saying what switches it on, and the token path
+  1. One-click sign-in off (no GitHub app id): the token path is the main button, the owner's own app is under Advanced, and the token path
      works: a bad token is refused in words, a good one signs in.
   2. Pick or create in one click: "Create a new one" makes a private place on the person's own GitHub and connects the
      project; the sheet ends on "Connected as @name", the link, and "No backup yet". A taken name and an account that may
@@ -80,9 +80,11 @@ def main():
 
             # ---- 1. one-click sign-in is off: calm for the owner, and the token path works ----
             pg.evaluate("TribeGitHubConnect.open()"); pg.wait_for_selector("#ghc-sheet [data-ghc='signin']", timeout=8000)
-            off = pg.inner_text("#ghc-off"); assert "isn’t switched on yet" in off and "GitHub app id" in pg.inner_text("#ghc-sheet"), off
+            # feat/githubtap: no developer page up front: the token is the main path, the owner's own app under Advanced
+            assert pg.is_visible("#ghc-sheet .gh-paste-main summary"), "the token path is the main button while it is off"
             assert pg.locator("#ghc-sheet [data-gh='start']").count() == 0, "no dead Sign in button while it is off"
-            assert pg.is_visible("#ghc-sheet #gh-cid"), "the owner can switch it on right here"
+            assert not pg.is_visible("#ghc-sheet #gh-cid"), "the client id field is tucked away"
+            pg.click("#ghc-sheet #gh-adv summary"); assert pg.is_visible("#ghc-sheet #gh-cid"), "the owner can switch it on under Advanced"
             assert pg.is_disabled("#ghc-go"), "Connect waits for the sign-in"
             txt = pg.inner_text("#ghc-sheet").lower()
             for w in ("oauth", "living repo", "ship"): assert w not in txt, f"plain words only: {w}"
@@ -135,7 +137,7 @@ def main():
             api("/github/signout", "POST", {}, token=camp)
             st, d = api("/github/config", "PUT", {"clientId": ghmock.DEVICE["client"]}, token=sam); assert st == 403, "a member can't set the app id"
             pg.evaluate("TribeGitHubConnect.open({ replace: true })"); pg.wait_for_selector("#ghc-sheet [data-ghc='signin']", timeout=8000)
-            pg.fill("#ghc-sheet #gh-cid", ghmock.DEVICE["client"]); pg.click("#ghc-sheet [data-gh='cid']")
+            pg.click("#ghc-sheet #gh-adv summary"); pg.fill("#ghc-sheet #gh-cid", ghmock.DEVICE["client"]); pg.click("#ghc-sheet [data-gh='cid']")
             pg.wait_for_selector("#ghc-sheet [data-gh='start']", timeout=8000)
             assert api("/github", token=sam)[1]["github"]["configured"], "on for everyone, with no code change"
             ghmock.DEVICE.update(approved=False, denied=True, token=TOKEN2)
