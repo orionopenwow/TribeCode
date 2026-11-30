@@ -59,7 +59,7 @@
     const box = root && root.querySelector('#tt-roles'); if (!box) return;
     box.querySelectorAll('[data-tt-role]').forEach(i => i.oninput = () => { st.roles = rolesOf(st).map(r => ({ ...r })); st.roles[Number(i.dataset.ttRole)].name = i.value; });
     const add = box.querySelector('#tt-role-add');
-    if (add) add.onclick = () => { st.roles = [...rolesOf(st).map(r => ({ ...r })), { from: '', name: '' }]; redraw(); const l = root.querySelectorAll('[data-tt-role]'); if (l.length) l[l.length - 1].focus(); };
+    if (add) add.onclick = () => { st.roles = [...rolesOf(st).map(r => ({ ...r })), { from: '', name: '' }]; redraw(); const l = document.querySelectorAll('#tt-roles [data-tt-role]'); if (l.length) l[l.length - 1].focus(); };
   }
 
   // ---------- sending the choice ----------
@@ -70,15 +70,9 @@
     }
     return C().api(path, opt);
   }
-  // { type, roles } -> the server: the kind first, then the role names as edited (renames and new ones, same roles API)
+  // { type, roles } -> the server in one call: the kind, then the role names as edited (renames and new ones)
   async function send(want, o) {
-    let v = await call('/groupstyle/type', { method: 'POST', body: { type: want.type } }, o);
-    for (const r of (want.roles || [])) {
-      const name = String(r.name || '').trim(); if (!name) continue;
-      const have = r.from && (v.roles || []).find(x => x.name === r.from);
-      if (have && name !== r.from) v = await call(`/groupstyle/roles/${encodeURIComponent(have.id)}`, { method: 'PUT', body: { name } }, o);
-      else if (!have && !(v.roles || []).some(x => x.name === name)) v = await call('/groupstyle/roles', { method: 'POST', body: { name, color: '#6C7CFF' } }, o);
-    }
+    const v = await call('/groupstyle/type', { method: 'POST', body: { type: want.type, ...(want.roles ? { roles: want.roles } : {}) } }, o);
     if (window.TribeGroupStyle && window.TribeGroupStyle.load && !(o && o.server)) window.TribeGroupStyle.load();
     return v;
   }

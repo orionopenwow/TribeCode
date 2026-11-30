@@ -24,7 +24,7 @@
 // State: .tribe/groupstyle.json { tribe, projects: { <pid>: style }, permits: [] }.
 // HTTP: GET /api/groupstyle · PUT /api/groupstyle · POST|PUT|DELETE /api/groupstyle/roles[/:id]
 //       POST /api/groupstyle/ask { cap, note, change } · POST /api/groupstyle/reset (the computer's owner)
-//       POST /api/groupstyle/type { type } (people who can change how the group decides; always the whole tribe)
+//       POST /api/groupstyle/type { type, roles?: [{ from, name }] } (people who can change how the group decides; always the whole tribe)
 'use strict';
 
 const STYLES = ['lead', 'council', 'open', 'custom'];
@@ -204,6 +204,7 @@ module.exports = function groupstyle({ P, store, perms, getMembers, votes, bus, 
     if (typeof b.aiVotes === 'boolean') next.aiVotes = b.aiVotes;
     if (b.rules && typeof b.rules === 'object') next.rules = { ...cur.rules, ...b.rules };
     if (Array.isArray(b.roles)) next.roles = b.roles;
+    if (b.type !== undefined) { if (!TYPE_IDS.includes(b.type)) throw err(400, 'pick friends, studio, class, company or open'); next.type = b.type; }
     if (b.main !== undefined) { if (!MAINS.includes(b.main)) throw err(400, 'main: everyone, leads or nobody'); next.main = b.main; }
     if (b.ai !== undefined) { if (!AIS.includes(b.ai)) throw err(400, 'ai: asks or hints'); next.ai = b.ai; }
     const out = clean(next), ok = new Set(humans(pid).map(m => m.id)), anyone = new Set(getMembers().map(m => m.id));
@@ -241,10 +242,19 @@ module.exports = function groupstyle({ P, store, perms, getMembers, votes, bus, 
     const have = new Set(keep.map(r => r.name));
     return { type, style: t.style, main: t.main, ai: t.ai, words: { ...t.words }, roles: [...keep, ...t.roles.filter(r => !have.has(r.name)).map(r => ({ ...r, members: [] }))] };
   }
-  function setType(me, type) {
+  // names: optional [{ from, name }] from the create sheet's Customize › Roles: renames of the kind's roles, and new ones
+  function setType(me, type, names) {
     if (!me || me.role === 'agent') throw err(403, 'a person picks what kind of group this is');
     if (!perms.can(me, 'group.decide', null)) throw err(403, 'changing what kind of group this is needs agreement here');
-    return apply(null, merged(null, presetOf(String(type || ''), get(null))), me, 'type ' + type);
+    const next = presetOf(String(type || ''), get(null));
+    if (Array.isArray(names)) {
+      for (const n of names.slice(0, 24)) {
+        const name = word(n && n.name, 40), from = word(n && n.from, 40); if (!name) continue;
+        const have = from && next.roles.find(r => r.name === from);
+        if (have) have.name = name; else if (!next.roles.some(r => r.name === name)) next.roles.push({ name, purpose: '', caps: [], color: '#6C7CFF', members: [] });
+      }
+    }
+    return apply(null, merged(null, next), me, 'type ' + type);
   }
   const type = () => get(null).type;
   // One line for AI helpers (server/mcp.js instructions): a class asks them for hints, not finished work.
@@ -310,7 +320,7 @@ module.exports = function groupstyle({ P, store, perms, getMembers, votes, bus, 
       if (!b && m === 'GET') return send(res, 200, view(pid, me));
       if (me.role === 'agent') return fail(res, 403, 'a person changes how the group decides');
       if (!b && m === 'PUT') { const body = await readBody(req, 64 * 1024); set(pid, me, body); return send(res, 200, view(pid, me)); }
-      if (b === 'type' && m === 'POST') { const body = await readBody(req, 4 * 1024); setType(me, body && body.type); return send(res, 200, view(pid, me)); }
+      if (b === 'type' && m === 'POST') { const body = await readBody(req, 4 * 1024); setType(me, body && body.type, body && body.roles); return send(res, 200, view(pid, me)); }
       if (b === 'reset' && m === 'POST') { reset(pid, me); return send(res, 200, view(pid, me)); }
       if (b === 'ask' && m === 'POST') { const out = ask(pid, me, await readBody(req, 64 * 1024)); return send(res, 200, { ok: true, vote: out.message.id, channel: P.channelOf(pid || P.defaultId()), deciders: out.deciders, need: out.need, rule: out.rule }); }
       if (b === 'roles') {
