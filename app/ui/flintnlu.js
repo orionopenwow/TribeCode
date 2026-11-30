@@ -219,7 +219,7 @@
   // navigation: one intent per place (open X / X / where is X)
   const NAV = [
     ['home', 'home|dashboard|overview|start page|main page|front page|homepage of the app', 'Home'], ['chat', 'chat|general chat|general|messages|channel|group chat|team chat|the chat', 'Chat'], ['dms', 'dms|direct messages|private messages|my dms', 'Direct messages'],
-    ['inbox', 'inbox|notifications|alerts|notification center|mentions', 'Inbox'], ['files', 'files|docs|file list|file browser|folder|my files|doc list', 'Files'], ['tasks', 'tasks|task board|board|kanban|task list|task page|backlog|to do list', 'Task Board'],
+    ['inbox', 'inbox|notifications|alerts|notification center|mentions', 'Inbox'], ['files', 'files|docs|file list|file browser|folder|my files|doc list', 'Files'], ['tasks', 'tasks|task board|board|kanban|task list|task page|backlog|to do list', 'Board'],
     ['calendar', 'calendar|schedule|agenda|planner', 'Calendar'], ['website', 'website|site|site builder|website builder|web page', 'Website'], ['templates', 'website templates|site templates|templates|template gallery|template library', 'Website templates'],
     ['whiteboard', 'whiteboard|white board|board for drawing|sticky notes', 'Whiteboard'], ['design', 'design|canvas|design canvas|design editor|figma|editor|frames', 'Design'], ['preview', 'preview|live preview|the app preview|preview window', 'Preview'],
     ['agents', 'agents hub|agents|ai helpers|my agents|helpers', 'Agents & office'], ['mcp', 'mcp|mcp directory|connectors|integrations|mcp servers', 'MCP directory'], ['bugs', 'bugs|bug list|issues|bug tracker|bug reports', 'Bugs'],

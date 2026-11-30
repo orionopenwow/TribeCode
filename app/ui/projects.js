@@ -289,19 +289,20 @@ ${canEdit ? `        <section class="pj-context pj-files-slim${filesOpen ? ' ope
           <div class="pj-files-body" id="pj-ctx-body"${filesOpen ? '' : ' hidden'}><p class="pj-files-why">Flint and the AI helpers read them to understand this project.</p>${newFiles.length ? `<div class="pj-newfiles">${newFiles.slice(0, 4).map(x => `<button class="pj-nf" data-doc="${esc(x.ref)}" title="${esc(x.text)}">${ico('i-doc', 13)}${esc(String(x.text).replace(/^(Edited|Added|Created)\s+/i, '').slice(0, 26))}</button>`).join('')}</div>` : ''}</div></section>` : ''}<!-- feat/dash-layout: Add files is one slim row that opens on click or when a file is dragged over the page -->
         </div></div></div>
       <div id="pj-crit-slot"></div><!-- feat/dash-preview: the main project's preview, then Needs attention (dashband.js) -->
-      ${started ? `<nav class="pj-living pj-glance pj-glance-slim" id="pj-living" aria-label="At a glance">${tiles.map(t => `<button class="gl-tile gl-${t.k} ${t.hot ? 'hot' : ''} ${t.n ? '' : 'zero'}" data-go="${t.go}" style="--gc:${t.c}" title="${esc(t.act)}" aria-label="${t.label}: ${t.n} · ${esc(t.line)}. ${t.act}">${ico(t.icon, 14)}${t.n && t.k !== 'unread' ? `<b class="gl-num">${t.n}</b>` : ''}<span class="gl-line">${esc(t.k === 'company' ? `${t.label} · ${t.line}` : t.line)}</span>${t.hot ? '<i class="gl-dot" aria-hidden="true"></i>' : ''}</button>`).join('')}</nav>` : ''}<!-- p12: At a glance is one slim line of counts (the big tiles crowded the preview) -->
-      ${hero ? '' : '<div id="pj-next-slot"></div>'}<!-- feat/help-next: one next step on the way to a published link (nextstep.js); the setup steps above come first -->
       <div id="pj-req-slot"></div><!-- feat/requests: Requests and your Add to main / Ask to add (requests.js) -->
-      <div id="pj-share-slot"></div><!-- feat/real-tribe: Sharing and backup, one plain card in place of the header pills (sharecard.js) -->
-      <div id="pj-suggest-slot"></div><!-- the tribe's suggestions: the best two and the count (suggest.js) -->
-      <div id="pj-reco-slot"></div><!-- v0.27: recommended next for this project (reco.js) -->
-      ${canEdit ? '<div id="pj-board-slot"></div>' : ''}<!-- v0.25: the inspiration board (inspo.js) -->
+      ${started ? `<nav class="pj-living pj-glance pj-glance-slim" id="pj-living" aria-label="At a glance">${tiles.map(t => `<button class="gl-tile gl-${t.k} ${t.hot ? 'hot' : ''} ${t.n ? '' : 'zero'}" data-go="${t.go}" style="--gc:${t.c}" title="${esc(t.act)}" aria-label="${t.label}: ${t.n} · ${esc(t.line)}. ${t.act}">${ico(t.icon, 14)}${t.n && t.k !== 'unread' ? `<b class="gl-num">${t.n}</b>` : ''}<span class="gl-line">${esc(t.k === 'company' ? `${t.label} · ${t.line}` : t.line)}</span>${t.hot ? '<i class="gl-dot" aria-hidden="true"></i>' : ''}</button>`).join('')}</nav>` : ''}<!-- p12: At a glance is one slim line of counts (the big tiles crowded the preview) -->
       ${sec('pj-sec-stream', 'Recent changes and what’s next', `<div class="pj-grid">
         <section class="card" id="pj-recent"><h3>${ico('i-refresh', 16)}Recent changes</h3>
           ${d.recent.length ? d.recent.map(x => `<div class="pj-row-line" ${x.kind === 'doc' ? `data-doc="${esc(x.ref)}"` : x.kind === 'task' ? 'data-go="tasks"' : 'data-go="repo"'}>${ico(kindIco[x.kind] || 'i-doc', 14)}<span class="t">${esc(x.text)}</span><span class="faint">${esc(x.sub)} · ${ago(x.at)}</span></div>`).join('') : '<div class="pj-none">Nothing yet. Saved code, doc edits and task moves show up here.</div>'}</section>
         <section class="card" id="pj-upcoming"><h3>${ico('i-calendar', 16)}Up next</h3>
           ${openT.length ? openT.slice().sort((x, y) => (y.assignee === meId) - (x.assignee === meId) || (x.status === 'doing' ? -1 : 0)).slice(0, 4).map(t => `<div class="pj-row-line" data-go="tasks">${ico('i-check', 14)}<span class="t">${esc(t.title)}</span><span class="faint">${t.status === 'doing' ? 'in progress' : t.status === 'review' ? 'to review' : 'to do'}${t.assignee === meId ? ' · yours' : ''}</span></div>`).join('') : ''}
           ${d.upcoming.length ? d.upcoming.map(u => `<div class="pj-row-line" data-go="calendar">${ico(u.kind === 'task' ? 'i-check' : 'i-calendar', 14)}<span class="t">${esc(u.title)}</span><span class="faint ${u.overdue ? 'pj-over' : ''}">${u.overdue ? 'overdue' : esc(new Date(u.at).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' }))}</span></div>`).join('') : (openT.length ? '' : '<div class="pj-none">Nothing planned yet. Open tasks and calendar items show up here.</div>')}</section></div>`)}
+      <!-- simplicity pass: what needs you (Needs attention, Requests), then what changed; sharing and the optional ideas after -->
+      <div id="pj-share-slot"></div><!-- feat/real-tribe: Sharing and backup, one plain card in place of the header pills (sharecard.js) -->
+      ${hero ? '' : '<div id="pj-next-slot"></div>'}<!-- feat/help-next: one next step on the way to a published link (nextstep.js); the setup steps above come first -->
+      <div id="pj-suggest-slot"></div><!-- the tribe's suggestions: the best two and the count (suggest.js) -->
+      <div id="pj-reco-slot"></div><!-- v0.27: recommended next for this project (reco.js) -->
+      ${canEdit ? '<div id="pj-board-slot"></div>' : ''}<!-- v0.25: the inspiration board (inspo.js) -->
       <div id="pj-setup-slot"></div><!-- feat/setup-flow: role flows + Make the starter (setup.js) -->
       <div id="pj-insp-slot"></div>
       <details class="pj-more" id="pj-more"${moreOpen ? ' open' : ''}><summary>More about ${esc(p.name)}: people, AI helpers, code and standup</summary>
@@ -534,7 +535,7 @@ ${canEdit ? `        <section class="pj-context pj-files-slim${filesOpen ? ' ope
     const own = $('[data-ock-task]');
     if (own) own.onsubmit = async e => {
       e.preventDefault(); const inp = own.querySelector('input'), title = inp.value.trim(); if (!title) { inp.focus(); return; }
-      try { await C.api('/tasks', { method: 'POST', body: { title } }); toast(`Added “${title}” to the Task Board`, 'ok'); overview(); } catch (err) { toast(err.message, 'err'); }
+      try { await C.api('/tasks', { method: 'POST', body: { title } }); toast(`Added “${title}” to the Board`, 'ok'); overview(); } catch (err) { toast(err.message, 'err'); }
     };
     const list = $('#ock-sugg');
     if (list) (async () => {
@@ -546,7 +547,7 @@ ${canEdit ? `        <section class="pj-context pj-files-slim${filesOpen ? ' ope
       list.innerHTML = sg.slice(0, 4).map(x => `<button type="button" class="ock-sg" data-title="${esc(x.title)}" title="${esc(x.why || '')}"><span aria-hidden="true">＋</span>${esc(x.title)}</button>`).join('');
       list.querySelectorAll('.ock-sg').forEach(b => b.onclick = async () => {
         b.disabled = true;
-        try { await C.api('/tasks', { method: 'POST', body: { title: b.dataset.title } }); toast(`Added “${b.dataset.title}” to the Task Board`, 'ok'); overview(); } catch (err) { b.disabled = false; toast(err.message, 'err'); }
+        try { await C.api('/tasks', { method: 'POST', body: { title: b.dataset.title } }); toast(`Added “${b.dataset.title}” to the Board`, 'ok'); overview(); } catch (err) { b.disabled = false; toast(err.message, 'err'); }
       });
     })();
   }

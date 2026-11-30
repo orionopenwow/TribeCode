@@ -184,7 +184,8 @@
     });
     forMe.addEventListener('mousedown', e => e.preventDefault());
     forMe.addEventListener('click', () => { forMe.setAttribute('aria-pressed', String(forMe.getAttribute('aria-pressed') !== 'true')); inp.focus(); });
-    dueIn.addEventListener('change', () => dueIn.closest('.tk-pill').classList.toggle('is-on', !!dueIn.value));
+    dueIn.addEventListener('change', () => { dueIn.closest('.tk-pill').classList.toggle('is-on', !!dueIn.value); top.classList.toggle('has-text', !!(inp.value.trim() || dueIn.value)); });
+    inp.addEventListener('input', () => top.classList.toggle('has-text', !!(inp.value.trim() || dueIn.value)));
     inp.addEventListener('keydown', async e => {
       if (e.key === 'Enter' && inp.value.trim()) {
         const v = inp.value; inp.value = '';

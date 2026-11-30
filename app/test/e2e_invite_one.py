@@ -148,7 +148,7 @@ def main():
             assert pg.locator("#io-made").is_hidden() and pg.locator("#tl-box").is_visible()
             time.sleep(1.5); pg.screenshot(path=str(SHOTS / "invite-one.png"))
             sheet("friend", None, "sidebar row")
-            pg.click("#sf-claude"); sheet("agent", None, "sidebar agent row")
+            pg.evaluate("document.querySelector('#sf-claude').click()"); sheet("agent", None, "sidebar agent row")
             pg.evaluate("TribeHub.open('home')"); pg.wait_for_selector("#hub-instant", state="visible", timeout=10000)
             pg.click("#hub-instant"); sheet("friend", None, "Home's Invite a friend")
             pg.evaluate(f"TribeProjects.switchTo('{cur}', 'home')"); pg.wait_for_function(f"TribeProjects.current() === '{cur}' && !document.body.classList.contains('global')", timeout=10000)
@@ -242,7 +242,7 @@ def main():
             print("B ok: tribe link (QR, copy), one-time, project-only and guest pass all work end to end")
 
             # ================= C: one Claude per person =================
-            pg.click("#sf-claude"); pg.wait_for_selector("#ic-body .ic-kinds.ic-big"); pg.evaluate("document.querySelector(\"#ic-body .ic-kinds [data-ic-kind='code']\").click()"); pg.wait_for_selector("#ic-body [data-ic-text='code']")
+            pg.evaluate("document.querySelector('#sf-claude').click()"); pg.wait_for_selector("#ic-body .ic-kinds.ic-big"); pg.evaluate("document.querySelector(\"#ic-body .ic-kinds [data-ic-kind='code']\").click()"); pg.wait_for_selector("#ic-body [data-ic-text='code']")
             assert "••••" in pg.text_content("#cc-cmd") and "Nothing is made yet" in pg.text_content("#ic-status")
             pg.evaluate("document.querySelector(\"#ic-body .ic-kinds [data-ic-kind='desktop']\").click()"); assert "••••" in pg.text_content("#ic-body [data-ic-text='desktop']")
             pg.evaluate("document.querySelector(\"#ic-body .ic-kinds [data-ic-kind='web']\").click()")
@@ -442,7 +442,7 @@ def main():
             ucode = ap.text_content("#c-usercode").replace(" ", ""); assert re.match(r"^[A-Z2-9]{6}$", ucode), ucode
             assert ap.locator("#c-yes").is_hidden(), "nobody to approve here"
             assert api("/claude-auth?code=" + ucode, token=g["token"])[0] == 200 and api("/claude-auth", "POST", {"code": ucode}, token=g["token"])[0] == 403, "a guest can't approve"
-            pg.click("#sf-claude"); pg.wait_for_selector("#ic-body #ic-access"); pg.click("#ic-new"); pg.evaluate("document.querySelector(\"#ic-body .ic-kinds [data-ic-kind='web']\").click()")
+            pg.evaluate("document.querySelector('#sf-claude').click()"); pg.wait_for_selector("#ic-body #ic-access"); pg.click("#ic-new"); pg.evaluate("document.querySelector(\"#ic-body .ic-kinds [data-ic-kind='web']\").click()")
             pg.fill("#ic-code", "ZZZZZZ"); pg.click("#ic-code-go"); time.sleep(0.8); assert pg.locator("#ic-ask-yes").count() == 0, "a wrong code shows nothing to approve"
             pg.fill("#ic-code", ucode.lower()); pg.click("#ic-code-go"); pg.wait_for_selector("#ic-ask-yes")
             assert "Claude script" in pg.text_content("#ic-approve").replace("<", "").replace(">", "") and f"127.0.0.1:{PORT}" in pg.text_content("#ic-approve") and "Campw's Claude" in pg.text_content("#ic-approve")

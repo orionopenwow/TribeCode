@@ -53,12 +53,12 @@
     { key: 'brain-decisions', label: 'Decisions', icon: 'i-vote', kind: 'Go to', keys: 'decisions decided agreed brain files', run: () => window.TribeFilesBrain && window.TribeFilesBrain.go('decisions') },
     { key: 'brain-questions', label: 'Open questions', icon: 'i-help', kind: 'Go to', keys: 'questions open unanswered ask brain files', run: () => window.TribeFilesBrain && window.TribeFilesBrain.go('questions') },
     { key: 'academy', label: 'Skills lessons', tab: 'Skills', slug: 'academy', icon: 'i-spark', group: 'docs', keys: 'academy skills learn lessons course roles seat ceo cto design growth sales support ops finance legal founder basics pricing legal documents nda contract privacy policy terms offload free ai models gemini ollama', run: () => { const o = () => window.TribeAcademy && window.TribeAcademy.open(); if (window.TribeAcademy) o(); else addEventListener('load', o, { once: true }); } },   // v0.27 company: Role Academy, Legal, Offload (app/ui/academy.js)
-    { key: 'tasks', label: 'Board', tab: 'Board', slug: 'board', icon: 'i-check', group: 'tasks', keys: 'tasks todo kanban', run: () => App().show('tasks') },
+    { key: 'tasks', label: 'Tasks', tab: 'Board', slug: 'board', icon: 'i-check', group: 'tasks', keys: 'tasks todo kanban', run: () => App().show('tasks') },
     { key: 'bugs', label: 'Bugs', tab: 'Bugs', slug: 'bugs', icon: 'i-bug', group: 'tasks', keys: 'bug inbox issues', run: () => App().show('bugs') },
-    { key: 'board', label: 'Proposals & board', tab: 'Proposals', slug: 'proposals', icon: 'i-vote', group: 'tasks', keys: 'approval board vote vision', run: () => App().show('board') },
+    { key: 'board', label: 'Proposals', tab: 'Proposals', slug: 'proposals', icon: 'i-vote', group: 'tasks', keys: 'approval board vote vision', run: () => App().show('board') },
     { key: 'milestones', label: 'Milestones', tab: 'Milestones', slug: 'milestones', icon: 'i-flag', group: 'tasks', keys: 'roadmap goals', run: () => { App().show('board'); setTimeout(() => { const m = $('#ms-list'); m && m.closest('.card').scrollIntoView({ block: 'center' }); }, 120); } },
     { key: 'calendar', label: 'Calendar', tab: 'Calendar', slug: 'calendar', icon: 'i-calendar', group: 'tasks', keys: 'schedule week month events', run: () => App().show('calendar') },
-    { key: 'repo', label: 'Code repository', tab: 'Code repository', slug: 'repo', icon: 'i-git', group: 'tasks', keys: 'git branches code github', run: () => App().show('repo') },
+    { key: 'repo', label: 'Code', tab: 'Code', slug: 'repo', icon: 'i-git', group: 'tasks', keys: 'git branches code github', run: () => App().show('repo') },
     { key: 'visuals', label: 'Visuals & screenshots', tab: 'Visuals', slug: 'visuals', icon: 'i-photo', group: 'tasks', keys: 'screenshots compare diff images', run: () => App().show('visuals') },
     { key: 'roles', label: 'Roles', tab: 'Roles', slug: 'roles', icon: 'i-users', group: 'tasks', keys: 'people roles folders', when: flowOn, run: () => window.TribeFlow && window.TribeFlow.openRoles() },
     { key: 'requests', label: 'Requests', tab: 'Requests', slug: 'requests', icon: 'i-inbox', group: 'tasks', keys: 'approvals change requests waiting', when: () => !!counts.requests || (App() && App().view() === 'requests'), run: () => App().show('requests') },
@@ -127,6 +127,7 @@
   const TAB_ICO = { tasks: 'board', bugs: 'bug', board: 'vote', milestones: 'flag', calendar: 'calendar', repo: 'git', visuals: 'photo', roles: 'people', requests: 'inbox',
     agents: 'agent', 'agents-hub': 'plug', 'mcp-directory': 'link', ownership: 'map', conflicts: 'merge', handoffs: 'hand', reviews: 'eye', plan: 'sun', secretary: 'quill' };   // feat/shell-polish
   const HOT = { requests: 1, reviews: 1, handoffs: 1 };
+  const TASKS_MAIN = ['tasks', 'calendar'];   // simplicity pass: the Board's own tabs; the rest open from More (moreViews)
   function go(key) {
     const d = byKey(key); if (!d) return;
     closePop(); closeDrawer();
@@ -197,8 +198,12 @@
           return `<button role="tab" class="wt ${on ? 'on' : ''}" id="wt-${esc(k)}${m && m !== 'files' ? '-' + m : ''}" data-tab="${esc(k)}"${m ? ` data-cfseg="${m}"` : ''} aria-selected="${on}" tabindex="${on ? 0 : -1}">${window.TribeFilesView ? `<span class="wt-ic">${window.TribeFilesView.icon(ic, 14)}</span>` : ''}${esc(l)}</button>`; }).join('')}</div>`;   // feat/files-dash: small stroke icons, no emoji
         bar.classList.add('wt-files');
       } else { bar.classList.remove('wt-files');
-      bar.innerHTML = `<span class="eyebrow wt-eye">${esc(WS[w].label)}</span><div class="wt-row" role="tablist" aria-label="${esc(WS[w].label)}">${list.map(t => { const n = COUNT[t.key] && counts[t.key] ? counts[t.key] : 0;
-        return `<button role="tab" class="wt ${t.key === cur ? 'on' : ''}" id="wt-${esc(t.key)}" data-tab="${esc(t.key)}" aria-selected="${t.key === cur}" tabindex="${t.key === cur ? 0 : -1}">${tabIco(t.key)}${esc(t.tab)}${n ? `<span class="n ${HOT[t.key] ? 'hot' : ''}">${n > 99 ? '99+' : n}</span>` : ''}${ad ? ad.tabExtra(t.key) : ''}</button>`; }).join('')}${ad ? ad.plusHtml() : ''}</div>`; }
+      // simplicity pass: the Board shows Board and Calendar (plus the view on screen); every other view sits under More,
+      // two taps away. The lane chips under the title do the sorting, so the tab row stays one short line.
+      const extra = w === 'tasks' ? list.filter(t => !TASKS_MAIN.includes(t.key)) : [], shownT = w === 'tasks' ? list.filter(t => TASKS_MAIN.includes(t.key) || t.key === cur) : list;
+      const moreN = extra.filter(t => t.key !== cur).reduce((a, t) => a + (COUNT[t.key] && HOT[t.key] ? counts[t.key] || 0 : 0), 0);
+      bar.innerHTML = `${w === 'tasks' ? '' : `<span class="eyebrow wt-eye">${esc(WS[w].label)}</span>`}<div class="wt-row" role="tablist" aria-label="${esc(WS[w].label)}">${shownT.map(t => { const n = COUNT[t.key] && counts[t.key] ? counts[t.key] : 0;
+        return `<button role="tab" class="wt ${t.key === cur ? 'on' : ''}" id="wt-${esc(t.key)}" data-tab="${esc(t.key)}" aria-selected="${t.key === cur}" tabindex="${t.key === cur ? 0 : -1}">${tabIco(t.key)}${esc(t.tab)}${n ? `<span class="n ${HOT[t.key] ? 'hot' : ''}">${n > 99 ? '99+' : n}</span>` : ''}${ad ? ad.tabExtra(t.key) : ''}</button>`; }).join('')}${extra.length ? `<button type="button" class="wt wt-more" id="wt-more" aria-haspopup="menu" aria-expanded="false" title="More views">${TI ? `<span class="wt-ic">${TI.svg('more', 16)}</span>` : ''}More${moreN ? `<span class="n hot">${moreN > 99 ? '99+' : moreN}</span>` : ''}</button>` : ''}${ad ? ad.plusHtml() : ''}</div>`; }
     }
     // feat/p10-office: the Agents hub with nothing pinned had a bare "+" row under its title; with one tab or none there is no row
     // (the hub's own "More views" opens the same menu)
@@ -215,6 +220,14 @@
     const shown = crumb ? crumb.textContent : '', local = window.TribeI18n && window.TribeI18n.t ? window.TribeI18n.t(text) : text;
     if (crumb && shown !== text && shown !== local) crumb.textContent = text;
   }
+  // More views (the Board): Bugs inbox, Proposals, Milestones, Code, Visuals, Roles, Requests: a small menu under the button
+  function moreViews(anchor) {
+    const cur = current(), extra = tabsOf('tasks').filter(t => !TASKS_MAIN.includes(t.key));
+    const el = pop(anchor, `<div class="sh-menu" id="wt-more-menu">${extra.map(t => { const n = COUNT[t.key] && counts[t.key] ? counts[t.key] : 0;
+      return `<button data-dest="${esc(t.key)}" id="wm-${esc(t.key)}" class="${t.key === cur ? 'on' : ''}">${ico(t.icon)}<span>${esc(t.label)}</span>${n ? `<span class="n ${HOT[t.key] ? 'hot' : ''}">${n}</span>` : ''}</button>`; }).join('')}</div>`, { id: 'wt-more-pop', side: 'below' });
+    el.querySelectorAll('[data-dest]').forEach(b => b.onclick = () => go(b.dataset.dest));
+  }
+  document.addEventListener('click', e => { const m = e.target.closest && e.target.closest('#wt-more'); if (!m) return; e.preventDefault(); e.stopPropagation(); popEl && popEl.id === 'wt-more-pop' ? closePop() : moreViews(m); });
   document.addEventListener('click', e => { const t = e.target.closest && e.target.closest('#view-tabs [data-tab]'); if (t) { e.preventDefault(); go(t.dataset.tab); if (t.dataset.cfseg && window.TribeCodeFiles) setTimeout(() => window.TribeCodeFiles.set(t.dataset.cfseg), 0); } });
   window.addEventListener('tribe:cf', () => { tabsSig = ''; drawTabs(); });
   document.addEventListener('keydown', e => {   // arrow keys move along the tabs
@@ -276,7 +289,7 @@
 
   // ---------- a small popover we own (flat, 1px border, no shadow) ----------
   let popEl = null;
-  function closePop() { if (popEl) { popEl.remove(); popEl = null; document.querySelectorAll('#crumb-section, #pj-switch, #nest-switch, #side-switch, #ws-name, [data-nav-menu]').forEach(b => b.setAttribute('aria-expanded', 'false')); } }
+  function closePop() { if (popEl) { popEl.remove(); popEl = null; document.querySelectorAll('#crumb-section, #pj-switch, #nest-switch, #side-switch, #ws-name, [data-nav-menu], #wt-more').forEach(b => b.setAttribute('aria-expanded', 'false')); } }
   function pop(anchor, html, { id, side = 'right', cls = '' } = {}) {
     closePop();
     const el = document.createElement('div'); el.className = `sh-pop ${cls} ${isPhone() ? 'sheet' : ''}`; if (id) el.id = id; el.setAttribute('role', 'menu');
@@ -292,7 +305,7 @@
     const f = el.querySelector('button'); if (f && !isPhone()) f.focus({ preventScroll: true });
     return el;
   }
-  document.addEventListener('mousedown', e => { if (popEl && !popEl.contains(e.target) && !e.target.closest('#nest-switch, #side-switch, #ws-name, #crumb-section, #pj-switch, [data-nav-menu]')) closePop(); });
+  document.addEventListener('mousedown', e => { if (popEl && !popEl.contains(e.target) && !e.target.closest('#nest-switch, #side-switch, #ws-name, #crumb-section, #pj-switch, [data-nav-menu], #wt-more')) closePop(); });
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape' && popEl) { closePop(); e.stopPropagation(); }
     if (popEl && ['ArrowDown', 'ArrowUp'].includes(e.key)) { const all = [...popEl.querySelectorAll('button:not([disabled])')]; const i = all.indexOf(document.activeElement); const n = all[(i + (e.key === 'ArrowDown' ? 1 : -1) + all.length) % all.length]; if (n) { n.focus(); e.preventDefault(); } }
@@ -525,9 +538,9 @@
     const repo = $('#pin-repo');
     // Pinned links sit in the tool list as plain rows (no separate card): the code repository. Preview game / app and Website are
     // rows under the core ones now, shown only when they apply (feat/sidebar-widgets, app/ui/widgets.js).
-    if (repo) repo.innerHTML = p && p.hasRepo ? `<button class="nest-row pin-row" data-nav="repo" data-pnav="repo" title="The project’s code repository: versions, saved changes, autopilot">${ico('i-git')}<span>Code <code id="pin-repo-branch">${esc(repoBranch[p.id] || '')}</code></span></button>` : '';
+    if (repo) repo.innerHTML = p && p.hasRepo ? `<button class="nest-row pin-row" data-nav="repo" data-pnav="repo" title="The project’s code: versions and saved changes">${ico('i-git')}<span>Code</span></button>` : '';
     setTimeout(markActive, 0);   // re-drawn rows keep the lit state
-    if (p && p.hasRepo && repoBranch[p.id] === undefined) { repoBranch[p.id] = ''; C.api(`/projects/${encodeURIComponent(p.id)}/workspace`).then(w => { const b = w.branch && w.branch.exists ? w.branch.branch : (w.repo ? (w.repo.remote ? w.repo.remote.replace(/^https?:\/\/(www\.)?/, '').replace(/\.git$/, '') : 'local repo') : ''); repoBranch[p.id] = b; const el = $('#pin-repo-branch'); if (el) el.textContent = b; }).catch(() => {}); }
+    if (p && p.hasRepo && repoBranch[p.id] === undefined) { repoBranch[p.id] = ''; C.api(`/projects/${encodeURIComponent(p.id)}/workspace`).then(w => { const b = w.branch && w.branch.exists ? w.branch.branch : (w.repo ? (w.repo.remote ? w.repo.remote.replace(/^https?:\/\/(www\.)?/, '').replace(/\.git$/, '') : 'local repo') : ''); repoBranch[p.id] = b; const el = $('#pin-repo [data-pnav]'); if (el && b) el.title = `The project’s code (${b === 'local repo' ? 'on this computer' : b})`; }).catch(() => {}); }
     const chats = $('#pin-chats'), strip = $('#pin-strip'), m = strip && !strip.classList.contains('hidden') && /(\d+) pinned/.exec(strip.textContent);
     if (chats) chats.innerHTML = m ? `<button class="nest-row small" id="pin-chat-open">${ico('i-pin')}<span>${m[1]} pinned in chat</span></button>` : '';
     const pc = $('#pin-chat-open'); if (pc) pc.onclick = () => { App().show('chat'); const s = $('#pin-strip'); if (s && !s.classList.contains('open')) { const hb = s.querySelector('.pin-head'); hb && hb.click(); } };

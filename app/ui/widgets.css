@@ -100,9 +100,9 @@ body.global #nest-extra { display: none; }
 /* Home's panel shares the readable sizes */
 #tour-room .home-me .what { font-size: 13px; }
 /* + Add: below the Repo row, a bordered rounded rectangle */
-.nest-add-slot { padding: 4px 10px 6px; }
+.nest-add-slot { padding: 2px 0 6px; }   /* simplicity pass: "+ Add" is a quiet row like the others, not a loose outlined button */
 .nest-add-slot:empty { display: none; }
-.nest-add-slot .wg-add { width: 100%; justify-content: flex-start; border: 1px solid var(--edge); border-radius: 10px; background: transparent; color: var(--muted); }
+.nest-add-slot .wg-add { width: 100%; justify-content: flex-start; border: 1px solid transparent; border-radius: 10px; padding: 0 10px; background: transparent; color: var(--muted); }
 .nest-add-slot .wg-add svg.i { color: var(--muted); }
 .nest-add-slot .wg-add:hover { border-color: var(--edge-pop, var(--edge)); background: var(--hover, var(--surface)); color: var(--text); }
 .nest-add-slot .wg-add:hover svg.i { color: var(--text); }

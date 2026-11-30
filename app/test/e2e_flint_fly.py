@@ -76,7 +76,7 @@ def main():
 
             # 1. open the task board: he flies to the row, then to the board
             ask("open the task board", "Opened")
-            saw("Opening"); saw("Task Board"); goes_home()
+            saw("Opening"); saw("Board"); goes_home()
             # 2. add a task: the card on the board gets the outline
             page.evaluate("window.__ff = []")
             ask("add a task: label the ginger batch", "Added to Tasks")

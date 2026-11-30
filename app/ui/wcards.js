@@ -85,7 +85,7 @@
 
   const V = {
     mytasks(d) {
-      if (!d.length) return empty('Nothing on your plate.', 'go:ws-tasks', 'Open the Task Board');
+      if (!d.length) return empty('Nothing on your plate.', 'go:ws-tasks', 'Open the Board');
       return `<ul class="wgc-list">${d.slice(0, 6).map(t => `<li><span class="wgc-txt" title="${esc(t.title)}">${esc(t.title)}</span>${t.accept === 'pending' ? `<button type="button" class="btn sm primary" data-wgc-accept="${esc(t.id)}">Accept</button>` : `<span class="wgc-tag">${esc(t.status)}</span>`}</li>`).join('')}</ul>`;
     },
     presence(d) {

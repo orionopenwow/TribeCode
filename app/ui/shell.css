@@ -412,6 +412,12 @@ body.huddle-live .cb-btn[data-cb="huddle"]::after { content: ''; position: absol
 .wt.on::after { content: ''; position: absolute; left: 8px; right: 8px; bottom: 0; height: 2px; border-radius: 2px; background: var(--accent); }
 .wt .n { font-family: var(--mono); font-size: 12px; color: var(--muted); }
 .wt .n.hot { color: #fff; background: var(--accent); border-radius: 9px; padding: 0 6px; line-height: 18px; }
+/* simplicity pass: on the Board the tab row is the title (Linear-style), so each view's own h1 ("Board", "Bug inbox",
+   "Approval board", "Code repository"...) would only repeat it; the counts and the actions beside it stay */
+body.ws-tabbed :is(#view-tasks, #view-bugs, #view-board, #view-calendar, #view-repo, #view-visuals, #view-requests, #view-flow-roles) .view-head h1 { display: none; }
+body.ws-tabbed :is(#view-tasks, #view-bugs, #view-board, #view-calendar, #view-repo, #view-visuals, #view-requests, #view-flow-roles) .view-head { min-height: 40px; }
+.wt-more { margin-left: auto; }
+.wt-more[aria-expanded="true"] { color: var(--text); background: var(--hover); }
 body.ws-tabbed #coord-tabs, body.ws-tabbed #view-coord > #coord-root > .view-head, body.ws-tabbed #coord-root > .view-head { display: none; }   /* the workspace tabs replace the Coordinate view's own */
 @media (max-width: 820px) {
   .view-tabs { margin: 0 -14px 18px; padding: 0 14px; gap: 6px; }
@@ -542,3 +548,4 @@ body.has-userbar .nest-foot #nest-settings { display: none; }   /* Settings is t
 
 /* pass 3: the user bar's gear and bell get 36px hit areas on phones */
 @media (max-width: 820px) { .userbar .ub-acts .ub-gear, .userbar .ub-acts .nf-bell { position: relative; } .userbar .ub-acts .ub-gear::after, .userbar .ub-acts .nf-bell::after { content: ''; position: absolute; left: 50%; top: 50%; width: 36px; height: 36px; transform: translate(-50%, -50%); } }
+.nest-row[hidden] { display: none; }   /* simplicity pass: Invite your agent is the Invite sheet's "An AI helper" choice (and Agents & office); its old row stays for links */

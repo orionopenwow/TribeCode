@@ -258,7 +258,7 @@
   .m2-ft { flex: 1; min-width: 0; line-height: 1.4; }
   .m2-ft b { display: block; font-size: 14px; font-weight: 550; overflow-wrap: anywhere; }
   .m2-ft small { display: block; font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
-  .m2-fi time { font: 11px var(--mono); color: var(--faint); white-space: nowrap; margin-top: 2px; }
+  .m2-fi time { font: 12px var(--mono); color: var(--faint); white-space: nowrap; margin-top: 2px; }
 
   /* ---------- Docs hub ---------- */
   .m2-hub { margin-bottom: 4px; }

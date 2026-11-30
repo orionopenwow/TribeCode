@@ -39,34 +39,34 @@
     if (!d) { card.innerHTML = ''; card.hidden = true; return; }
     card.hidden = false;
     const rq = d.request && ['pending', 'shipping'].includes(d.request.status) ? d.request : null;
-    const turbo = d.turbo && d.turbo.on ? `<span class="sh-turbo" title="${esc(d.turbo.state || 'Watching for a calm moment')}">⚡ Turbo is on</span>` : '';
-    const head = `<div class="sh-head"><h3>🚀 Ready to go live</h3>${turbo}<span class="sh-sp"></span><button class="btn sm" id="ship-share" type="button" title="Copy a progress summary, the GitHub link and an invite link">📤 Share progress</button></div>`;
+    const turbo = d.turbo && d.turbo.on ? `<span class="sh-turbo" title="${esc(d.turbo.state || 'Watching for a calm moment')}">Turbo is on</span>` : '';
+    const head = `<div class="sh-head"><h3>Ready to go live</h3>${turbo}<span class="sh-sp"></span><button class="btn sm" id="ship-share" type="button" title="Copy a progress summary, the GitHub link and an invite link">Share progress</button></div>`;
     if (!d.enabled) { card.innerHTML = `${head}<p class="sh-note">${esc(d.blocker)}</p>`; bind(card); return; }
-    const sub = d.count ? `<b>${plural(d.count, 'saved change')}</b> · ${plural(d.fileCount, 'file')}${lines(d.stat)} since the last push to GitHub`
+    const sub = d.count ? `<b>${plural(d.count, 'saved change')}</b> · ${plural(d.fileCount, 'file')}${lines(d.stat)} since the last backup on GitHub`
       : '';
     const block = d.blocker ? `<p class="sh-note ${d.count ? 'warn' : 'ok'}">${d.count ? SI('flag') : SI('check')} ${esc(d.blocker)}${d.lastShip && !d.count ? ` <span class="faint">Last shipped ${esc(ago(d.lastShip.at))}.</span>` : ''}</p>` : '';
     const commits = (d.commits || []).slice(0, 6).map(c => `<div class="sh-commit"><span class="sh-ci">${c.kind === 'agent' ? SI('agent') : SI('git')}</span><span class="sh-cs">${esc(c.subject)}</span><span class="faint">${esc(c.author)} · ${esc(ago(c.at))}</span></div>`).join('');
     const more = d.count > 6 ? `<div class="faint sh-more">+${d.count - 6} more saved changes</div>` : '';
     const files = (d.files || []).slice(0, 10).map(f => `<code>${esc(f)}</code>`).join('') + (d.fileCount > 10 ? `<span class="faint">+${d.fileCount - 10} more</span>` : '');
     const tasks = (d.tasks || []).slice(0, 5).map(t => `<span class="sh-task">${t.status === 'done' ? SI('check') : SI('eye')} ${esc(t.title)}${t.who ? ` <span class="faint">· ${t.agent ? SI('agent', 12) + ' ' : ''}${esc(t.who)}</span>` : ''}</span>`).join('');
-    const waiting = (d.waiting || []).length ? `<p class="sh-wait">🌿 ${plural(d.waiting.length, 'branch', 'branches')} still waiting to merge first: ${d.waiting.slice(0, 3).map(b => `<code>${esc(b.branch)}</code>${b.author ? ` (${esc(b.author)})` : ''}`).join(', ')}. They join through Integrations below.</p>` : '';
+    const waiting = (d.waiting || []).length ? `<p class="sh-wait">${plural(d.waiting.length, 'copy', 'copies')} still waiting to be added first: ${d.waiting.slice(0, 3).map(b => `<code>${esc(b.branch)}</code>${b.author ? ` (${esc(b.author)})` : ''}`).join(', ')}. They join through Integrations below.</p>` : '';
     let action = '';
     if (rq) {
       const t = rq.tally, myVote = (rq.votes || []).find(v => v.id === me().id);
-      const voteList = (rq.votes || []).map(v => `<span class="sh-vote ${v.v}">${v.v === 'yes' ? '👍' : '👎'} ${esc(v.name)}${v.comment ? `: “${esc(v.comment)}”` : ''}</span>`).join('');
+      const voteList = (rq.votes || []).map(v => `<span class="sh-vote ${v.v}">${v.v === 'yes' ? 'Yes' : 'No'} · ${esc(v.name)}${v.comment ? `: “${esc(v.comment)}”` : ''}</span>`).join('');
       const comments = (rq.comments || []).slice(-3).map(c => `<div class="sh-cmt"><b>${esc(c.byName || '')}</b> ${esc(c.text)}</div>`).join('');
-      action = `<div class="sh-req"><div class="sh-req-h">🗳️ <b>${esc(rq.byName)}</b> asked to ship ${plural(rq.count, 'saved change')} <code>${esc(rq.short)}</code> · ${esc(rq.modeText)}</div>
+      action = `<div class="sh-req"><div class="sh-req-h"><b>${esc(rq.byName)}</b> asked to go live with ${plural(rq.count, 'saved change')} <code>${esc(rq.short)}</code> · ${esc(rq.modeText)}</div>
         ${rq.status === 'shipping' ? '<p class="sh-note">Shipping now…</p>' : `<div class="sh-tally"><span class="sh-bar"><i style="width:${Math.min(100, Math.round(t.yes / Math.max(1, t.needed) * 100))}%"></i></span><span>${t.yes} of ${t.needed} yes${t.waitingOn.length ? ` · waiting on ${esc(t.waitingOn.slice(0, 3).join(', '))}` : ''}</span></div>`}
         ${voteList ? `<div class="sh-votes">${voteList}</div>` : ''}${comments}
-        ${rq.status === 'pending' && canAct() && !myVote ? `<form class="sh-act" data-sh-form><input class="input" maxlength="300" placeholder="Add a comment (optional)" aria-label="Comment" value="${esc(draft)}"><button class="btn sh-yes" type="button" data-sh="yes">✓ Approve</button><button class="btn sh-no" type="button" data-sh="no">✕ Deny</button></form>` : ''}
+        ${rq.status === 'pending' && canAct() && !myVote ? `<form class="sh-act" data-sh-form><input class="input" maxlength="300" placeholder="Add a comment (optional)" aria-label="Comment" value="${esc(draft)}"><button class="btn sh-yes" type="button" data-sh="yes">Approve</button><button class="btn sh-no" type="button" data-sh="no">Deny</button></form>` : ''}
         ${rq.status === 'pending' && (rq.by === me().id || isHost()) ? '<button class="linkish sh-cancel" data-sh="cancel" type="button">Cancel this request</button>' : ''}</div>`;
     } else if (d.canShip && canAct()) {
       action = `<form class="sh-act" data-sh-form><input class="input" maxlength="300" placeholder="${isHost() && d.mode === 'host' ? 'Note for the tribe (optional)' : 'What’s in it and why it’s ready (optional)'}" aria-label="Note" value="${esc(draft)}">
-        ${isHost() && d.mode === 'host' ? '<button class="btn primary" type="button" data-sh="ship">🚀 Ship it</button>' : '<button class="btn primary" type="button" data-sh="ask">🙋 Ask to ship</button>'}</form>
+        ${isHost() && d.mode === 'host' ? '<button class="btn primary" type="button" data-sh="ship">Go live</button>' : '<button class="btn primary" type="button" data-sh="ask">Ask to go live</button>'}</form>
         <p class="sh-how faint">${esc(d.modeText)}. Only the saved changes above go out, exactly as you see them. Nothing is ever forced.</p>`;
     }
-    const settings = isHost() ? `<div class="sh-set"><span class="sh-k">Who decides</span><div class="sh-seg" role="radiogroup" aria-label="Who decides">${[['host', '👑 Host'], ['majority', '🙌 Majority'], ['everyone', '🤝 Everyone']].map(([k, l]) => `<button type="button" role="radio" aria-checked="${d.mode === k}" data-sh-mode="${k}">${l}</button>`).join('')}</div>
-        <button type="button" data-mode-min="advanced" class="sh-tg ${d.turbo && d.turbo.on ? 'on' : ''}" data-sh="turbo" role="switch" aria-checked="${!!(d.turbo && d.turbo.on)}" title="Ships approved work on main by itself at calm moments: no unsaved edits, a quiet ${d.turbo ? d.turbo.quietMin : 10} min, checks passing, never during a vote, at most ${d.turbo ? d.turbo.maxPerHour : 4} times an hour"><i></i>⚡ Turbo</button>
+    const settings = isHost() ? `<div class="sh-set"><span class="sh-k">Who decides</span><div class="sh-seg" role="radiogroup" aria-label="Who decides">${[['host', 'Owner'], ['majority', 'Majority'], ['everyone', 'Everyone']].map(([k, l]) => `<button type="button" role="radio" aria-checked="${d.mode === k}" data-sh-mode="${k}">${l}</button>`).join('')}</div>
+        <button type="button" data-mode-min="advanced" class="sh-tg ${d.turbo && d.turbo.on ? 'on' : ''}" data-sh="turbo" role="switch" aria-checked="${!!(d.turbo && d.turbo.on)}" title="Ships approved work on main by itself at calm moments: no unsaved edits, a quiet ${d.turbo ? d.turbo.quietMin : 10} min, checks passing, never during a vote, at most ${d.turbo ? d.turbo.maxPerHour : 4} times an hour"><i></i>Turbo</button>
         ${d.turbo && d.turbo.on && d.turbo.state ? `<span class="faint sh-tstate">${esc(d.turbo.state)}</span>` : ''}</div>` : '';
     const log = (d.log || []).slice(0, 3).map(x => `<div class="sh-log"><span>${esc(x.text)}</span><span class="faint">${esc(ago(x.at))}</span></div>`).join('');
     card.innerHTML = `${head}
@@ -90,10 +90,10 @@
     try {
       if (k === 'ship' || k === 'ask') {
         const r = (await C.api('/ship/request', { method: 'POST', body: { note } })).request;
-        draft = ''; toast(r.status === 'shipped' || r.status === 'shipping' ? '🚀 Shipping to GitHub…' : `Asked the tribe. ${r.modeText}.`, 'ok');
+        draft = ''; toast(r.status === 'shipped' || r.status === 'shipping' ? 'Going live on GitHub…' : `Asked the tribe. ${r.modeText}.`, 'ok');
       } else if (k === 'yes' || k === 'no') {
         const r = (await C.api(`/ship/${data.request.id}/vote`, { method: 'POST', body: { vote: k, comment: note } })).request;
-        draft = ''; toast(r.status === 'denied' ? 'Not shipping this time.' : r.status === 'shipping' || r.status === 'shipped' ? '🚀 Approved. Shipping…' : 'Vote counted.', k === 'yes' ? 'ok' : 'info');
+        draft = ''; toast(r.status === 'denied' ? 'Not shipping this time.' : r.status === 'shipping' || r.status === 'shipped' ? 'Approved. Going live…' : 'Vote counted.', k === 'yes' ? 'ok' : 'info');
       } else if (k === 'cancel') { await C.api(`/ship/${data.request.id}/cancel`, { method: 'POST' }); toast('Request cancelled.', 'info'); }
       else if (k === 'turbo') { const on = !(data.turbo && data.turbo.on); await C.api('/ship/settings', { method: 'PUT', body: { turbo: { on } } }); toast(on ? '⚡ Turbo is on: approved work ships by itself at calm moments.' : 'Turbo is off.', on ? 'ok' : 'info'); }
     } catch (e) { toast(e.message, 'err'); }
@@ -118,7 +118,7 @@
     try {
       const s = await C.api('/ship/share'), link = await inviteLink();
       const text = s.text + (link ? `\n\nJoin us: ${link}` : '');
-      try { await navigator.clipboard.writeText(text); toast('📤 Copied: progress, the GitHub link and an invite. Paste it in a chat or a text.', 'ok'); }
+      try { await navigator.clipboard.writeText(text); toast('Copied: progress, the GitHub link and an invite. Paste it in a chat or a text.', 'ok'); }
       catch { window.prompt('Copy this and send it:', text); }
       return text;
     } catch (e) { toast(e.message, 'err'); return null; }

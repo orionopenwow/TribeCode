@@ -85,7 +85,7 @@
       <figcaption><b>${esc(it.title || '')}</b><small>${it.kind === 'link' ? esc(it.site || '') : it.kind === 'font' ? 'font' : 'picture'}</small>${(it.colors || []).length ? `<span class="ib-dots">${it.colors.slice(0, 5).map(c => `<i style="background:${esc(c)}"></i>`).join('')}</span>` : ''}</figcaption>
       <button class="ib-x" data-ib-x="${esc(it.id)}" title="Take it off the board" aria-label="Remove">×</button></figure>`;
     return `<section class="card ib-card" id="pj-board" aria-label="Inspiration board">
-      <div class="ib-head"><div><span class="eyebrow">🎨 Inspiration board</span><h3>Show what you like. Flint dresses up ${esc(((C().state().projects || []).find(p => p.id === pid()) || {}).name || 'the project')}.</h3></div>
+      <div class="ib-head"><div><span class="eyebrow">Inspiration board</span><h3>Show what you like. Flint dresses up ${esc(((C().state().projects || []).find(p => p.id === pid()) || {}).name || 'the project')}.</h3></div>
         ${items.length ? `<span class="ib-n">${items.length} on the board</span>` : ''}</div>
       <div class="ib-drop ${busy ? 'busy' : ''}" id="ib-drop" tabindex="0" role="button" aria-label="Drop pictures, or paste a link">
         <span class="ib-drop-ic" aria-hidden="true">${busy ? '⏳' : '📌'}</span>

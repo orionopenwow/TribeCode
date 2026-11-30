@@ -310,7 +310,7 @@ def ui_host(b, host, orion, maya, pq, b1):
         for label in ["Messages", "Files", "Board", "Agents & office"]:   # Settings: the gear in the bottom-left user bar
             wait_text(host, "#tour-side", label)
         host.click("#nest-ws-tasks"); host.wait_for_selector("#view-tabs:not(.hidden)")
-        for label in ["Board", "Bugs", "Proposals", "Milestones", "Calendar", "Code repository", "Visuals"]: wait_text(host, "#view-tabs", label)
+        for label in ["Board", "Calendar", "More"]: wait_text(host, "#view-tabs", label)   # simplicity pass: Bugs inbox, Proposals, Milestones, Code, Visuals under More
         # Agents Hub: one dashboard (feat/agents-dash); deep views open as temporary tabs or pinned from "+"
         # Agents & office (v0.46): one page; the tab row only shows once a deep view is pinned (e2e_nav covers it)
         host.click("#nest-ws-agents")
@@ -330,7 +330,7 @@ def ui_host(b, host, orion, maya, pq, b1):
         # agents also show in the right panel
         wait_text(host, "#room-agents", "Claude · Orion")
         # bugs board: columns, ⋯ menu, copy as Markdown, preview of the attachment
-        host.click("#nest-ws-tasks"); host.click("#wt-bugs")
+        host.click("#nest-ws-tasks"); host.click("#wt-more"); host.click("#wt-more-pop #wm-bugs")   # Bugs inbox sits under More
         host.wait_for_selector("#view-bugs:not(.hidden) .bug-col")
         wait_text(host, "#bug-list", "Player falls through the bridge")
         for col in ["New", "Confirmed", "In progress", "Fixed"]: wait_text(host, "#bug-list", col)

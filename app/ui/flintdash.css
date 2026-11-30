@@ -36,6 +36,7 @@
   .fd-sum { display: none; }
   .fd-sug { padding: 8px 6px 8px 10px; }
   .fd-go, .fd-x { min-height: 36px; }
+  .fd-x { min-width: 36px; }
 }
 
 /* the step inside Flint's card is one row, not a big card */

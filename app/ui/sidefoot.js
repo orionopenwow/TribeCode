@@ -28,7 +28,7 @@
       : `<span class="sf-add">${window.TribeIcons ? window.TribeIcons.svg('plus', 16) : '+'}</span>`;
     if (box.__h === html) return; box.__h = html; box.innerHTML = html;
     box.dataset.n = String(others.length);
-    const row = $('#tour-invite'); if (row) row.title = others.length ? `Invite friends: ${others.length} other${others.length === 1 ? '' : 's'} here so far` : 'Invite friends: it\'s just you so far';
+    const row = $('#tour-invite'); if (row) row.title = others.length ? `Invite: ${others.length} other${others.length === 1 ? '' : 's'} here so far` : 'Invite friends: it\'s just you so far';
   }
 
   // ---------- Preview: the latest picture ----------

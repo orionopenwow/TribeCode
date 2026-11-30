@@ -72,7 +72,7 @@ def main():
             assert pg.locator("#fls ol li").count() >= 2
             pg.click("#fls [data-fls='show']")
             w, h, tip = ring_on(pg)
-            assert w > 20 and h > 10 and "Task Board" in tip, (w, h, tip)
+            assert w > 20 and h > 10 and "Board" in tip, (w, h, tip)
 
             # ---- "how do i make a website": the designer lesson, Show me opens it
             pg.evaluate("TribeFlint.ask('how do i make a website')")

@@ -30,7 +30,7 @@
   const LEVELS = [['new', '🌱', 'Never, I’m new'], ['some', '🌿', 'A little'], ['lots', '🌳', 'Yes, lots']];
   const HOW = [
     ['💡', 'Say the idea', 'One or two sentences: what it is and who it’s for. That’s your vision.', 'Everyone reads the vision, AI helpers included, so their suggestions fit what you want.'],
-    ['📝', 'Split it into small tasks', 'Small jobs like “add a title screen”. Each one goes on the Task Board.', 'Small tasks mean small changes: quick to review and easy to undo.'],
+    ['📝', 'Split it into small tasks', 'Small jobs like “add a title screen”. Each one goes on the Board.', 'Small tasks mean small changes: quick to review and easy to undo.'],
     ['🤖', 'AI helpers do the typing', 'Each friend connects their own AI. It picks up a task, writes the code and reports back.', 'Each helper works on its own branch, in its own part of the code, so nobody collides.'],
     ['👀', 'Try it together', 'The preview updates as code lands. Say what looks wrong and it gets fixed.', 'A person approves each change before it joins the main version.'],
     ['🚀', 'Share it', 'Send a link, put it online, or publish it.', 'It all lives in your GitHub code repository, so it’s yours to keep.'],

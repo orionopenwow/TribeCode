@@ -80,3 +80,5 @@
 @media (prefers-reduced-motion: reduce) { .ao-pick { transition: none; } }
 /* p12: the Backup on GitHub card fills its card (ghconnect.css draws it) */
 .ao-card.ao-card-backup { display: block; }
+/* simplicity pass: while the Next step card offers "Add an AI helper", the head does not offer it a second time */
+.ao-wrap:has(.ao-add[data-state="connect"]) .ao-head-acts [data-ao="add"], #view-agents-hub:has(.ao-add[data-state="connect"]) .ao-head-acts [data-ao="add"], #view-coord:has(.ao-add[data-state="connect"]) .ao-head-acts [data-ao="add"] { display: none; }

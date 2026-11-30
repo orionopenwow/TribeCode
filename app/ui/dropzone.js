@@ -733,7 +733,7 @@
     async todos(set, R) {
       const list = R.key.todoList.slice(0, 25); if (!list.length) return say0('No TODOs to turn into tasks.');
       const title = x => `${(x.text || x.tag).replace(/^[:\s-]+/, '').slice(0, 100) || x.tag} (${x.path.split('/').pop()}:${x.line})`;
-      if (connected()) { let n = 0; for (const x of list) { try { await C.api('/tasks', { method: 'POST', body: { title: title(x), notes: `From ${R.name}/${x.path}:${x.line} (${x.tag})` } }); n++; } catch {} } return say0(`Made ${plural(n, 'task')} from the TODOs in ${R.name}.`, [{ label: 'Open the Task Board', act: 'nav', arg: 'tasks' }]); }
+      if (connected()) { let n = 0; for (const x of list) { try { await C.api('/tasks', { method: 'POST', body: { title: title(x), notes: `From ${R.name}/${x.path}:${x.line} (${x.tag})` } }); n++; } catch {} } return say0(`Made ${plural(n, 'task')} from the TODOs in ${R.name}.`, [{ label: 'Open the Board', act: 'nav', arg: 'tasks' }]); }
       await newDoc(`TODOs in ${R.name}`, `# TODOs in ${R.name}\n\n${list.map(x => `- [ ] ${title(x)}`).join('\n')}\n`); return say0(`Wrote ${plural(list.length, 'TODO')} as a checklist in Files on this device.`);
     },
     async readme(set, R) {

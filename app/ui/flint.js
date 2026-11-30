@@ -275,11 +275,11 @@
     if ((m = RX.note.exec(t))) return note(text.slice(text.length - m[1].length).trim());
     // Setup steps by name: Flint does them (and shows where they live) instead of explaining
     if ((m = RX.doStep.exec(t))) { const k = /task/.test(t) ? 'newtask' : /vision/.test(t) ? 'vision' : /repo/.test(t) ? 'repo' : 'claude';
-      if (window.TribeProjects && window.TribeProjects.step) { window.TribeProjects.step(k); return say(k === 'newtask' ? 'Opened the Task Board with a new task ready. Give it a short name.' : k === 'vision' ? 'Opened it. Say what you’re making in a sentence or two.' : k === 'repo' ? 'Making the code repository: a home for the code, right on the host.' : 'Here’s how to connect your AI. Pick your tool and copy one line.'); } }
+      if (window.TribeProjects && window.TribeProjects.step) { window.TribeProjects.step(k); return say(k === 'newtask' ? 'Opened the Board with a new task ready. Give it a short name.' : k === 'vision' ? 'Opened it. Say what you’re making in a sentence or two.' : k === 'repo' ? 'Setting up the code: a home for it on the tribe’s computer.' : 'Here’s how to connect your AI. Pick your tool and copy one line.'); } }
     if ((m = RX.nav.exec(t))) { const map = { files: 'docs', docs: 'docs', documents: 'docs', code: 'docs', tasks: 'tasks', 'task board': 'tasks', board: 'tasks', chat: 'chat', messages: 'chat', home: 'hub', dashboard: 'home', overview: 'home', repo: 'repo', guide: 'guide', settings: 'settings', calendar: 'calendar', 'agents hub': 'agents', agents: 'agents', mcp: 'mcp', bugs: 'bugs', website: 'website', whiteboard: 'whiteboard', 'white board': 'whiteboard' }, v = map[m[1]];
       // Flint flies to the place in the sidebar first, so you learn where it lives, then opens it
       const ROW = { docs: '#nest-docs', tasks: '#nest-ws-tasks', chat: '#nest-chat', hub: '#rail-logo', home: '#nest-home', agents: '#nest-ws-agents', repo: '#pin-repo .nest-row', settings: '#ub-gear', calendar: '#nest-extra [data-wkey="calendar"]', bugs: '#nest-extra [data-wkey="bugs"]', website: '#nest-extra [data-wkey="website"]', whiteboard: '#wg-whiteboard' }, row = ROW[v] && document.querySelector(ROW[v]);
-      const NAME = { docs: 'Files', tasks: 'Task Board', chat: 'Messages', hub: 'Home', home: 'The Dashboard', agents: 'Agents & office', repo: 'Code repository', settings: 'Settings', calendar: 'Calendar', mcp: 'The MCP page', bugs: 'Bugs', website: 'Website', whiteboard: 'The whiteboard' };
+      const NAME = { docs: 'Files', tasks: 'Board', chat: 'Messages', hub: 'Home', home: 'The Dashboard', agents: 'Agents & office', repo: 'Code', settings: 'Settings', calendar: 'Calendar', mcp: 'The MCP page', bugs: 'Bugs', website: 'Website', whiteboard: 'The whiteboard' };
       if (v === 'agents' || v === 'mcp') { if (FF()) { if (seen(row)) FF().done(row, 'Opening'); } else if (row && row.offsetParent && window.TribeFlintGuide && !matchMedia('(max-width: 820px)').matches) window.TribeFlintGuide.point(row, `${NAME[v]} lives here. Opening it for you.`, { next: 'Thanks' });
         if (v === 'mcp' && window.TribeMcpDir && window.TribeMcpDir.open) window.TribeMcpDir.open(); else { const inTribe = !!(C && C.hasToken && C.hasToken() && C.project && C.project()); if (inTribe && window.TribeShell) window.TribeShell.go('ws-agents'); else if (window.TribeAgentsHub) window.TribeAgentsHub.open({ global: true }); }   // feat/agents-free: never a dead end (no tribe: the Agent fleet)
         return say(`Opened ${NAME[v].replace(/^The /, 'the ')}.`); }
@@ -370,7 +370,7 @@
   function invite() { ACTS.invite(); if (FF()) later(300, () => { const ib = seen('#invite-body'); if (ib) FF().done(ib, 'Invite ready'); }); return say(connected() ? 'Here\'s your invite. Send the link to a friend: they tap it, type a name, and they\'re in.' : 'Invites come from a tribe. Host one on this computer first, then invite friends.', [act('Open invite again', 'invite'), act('How invites work', 'guide', 'projects-and-invites')]); }
   function hosting(t) {
     const desk = !!(window.TribeHost && window.TribeHost.isDesktop);
-    if (/\b(stop|turn off|end)\b/.test(t)) return desk ? say('Stop hosting on this computer? Friends lose the room until you start again. Nothing is deleted.', [act('Stop hosting', 'stophost')]) : say('Hosting runs in the desktop app on the host\'s computer. Stop it there.', [act('About hosting', 'guide', 'hosting')]);
+    if (/\b(stop|turn off|end)\b/.test(t)) return desk ? say('Stop sharing from this computer? Friends lose the room until you start again. Nothing is deleted.', [act('Stop sharing', 'stophost')]) : say('Sharing runs in the desktop app on the tribe’s computer. Stop it there.', [act('How sharing works', 'guide', 'hosting')]);
     if (connected() && C.hasToken()) return say('You\'re already in a tribe. Want to invite someone?', [act('Invite a friend', 'invite')]);
     if (desk) { ACTS.host(); return say('Starting your tribe on this computer…', [act('About hosting', 'guide', 'hosting')]); }
     return say('Hosting runs in the TribeCode desktop app. On a phone or browser, join a friend\'s tribe with their link.', [act('About hosting', 'guide', 'hosting')]);
@@ -378,18 +378,18 @@
   async function helper(t) {
     const off = /\b(stop|off|disable)\b|turn\s+off|switch\s+off/.test(t), on = !off;
     if (/secretary/.test(t)) {
-      if (!connected()) return say('The Secretary runs on the tribe host. Start or join a tribe first.', [act('Host or join', 'invite')]);
+      if (!connected()) return say('The Secretary runs on the tribe’s computer. Start or join a tribe first.', [act('Start or join', 'invite')]);
       try { await C.api('/secretary/config', { method: 'PUT', body: { enabled: on } }); return say(on ? 'The Secretary is on. It turns chat, voice notes and files into a journal and ideas.' : 'The Secretary is off.', [act('Open Secretary', 'secretary')]); }
-      catch (e) { ACTS.secretary(); return say(e.status === 403 ? 'Only the host can switch the Secretary. I opened it so you can see what it does.' : 'I could not switch the Secretary: ' + e.message, [act('Open Secretary', 'secretary')]); }
+      catch (e) { ACTS.secretary(); return say(e.status === 403 ? 'Only the tribe’s owner can switch the Secretary. I opened it so you can see what it does.' : 'I could not switch the Secretary: ' + e.message, [act('Open Secretary', 'secretary')]); }
     }
     if (/auto-?pilot/.test(t)) {
-      if (!connected()) return say('Autopilot runs on the tribe host. Start or join a tribe first.', [act('Host or join', 'invite')]);
-      try { await C.api('/repo/settings', { method: 'PUT', body: { autopilot: { enabled: on } } }); return say(on ? 'Autopilot is on. Every change it makes is listed under Code repository.' : 'Autopilot is off.', [act('Open the code repository', 'repo')]); }
-      catch (e) { return say(e.status === 403 ? 'Only the host can switch autopilot.' : 'Autopilot needs a project with a code repository: ' + e.message, [act('Open the code repository', 'repo')]); }
+      if (!connected()) return say('Autopilot runs on the tribe’s computer. Start or join a tribe first.', [act('Start or join', 'invite')]);
+      try { await C.api('/repo/settings', { method: 'PUT', body: { autopilot: { enabled: on } } }); return say(on ? 'Autopilot is on. Every change it makes is listed under Code.' : 'Autopilot is off.', [act('Open Code', 'repo')]); }
+      catch (e) { return say(e.status === 403 ? 'Only the tribe’s owner can switch autopilot.' : 'Autopilot needs a project with code: ' + e.message, [act('Open Code', 'repo')]); }
     }
     await refreshModel();
     if (model.online) return say(off ? `I think with ${model.via || model.model}. Pick None in Flint's brain to drop back to basic mode.` : `I already think with ${model.via || model.model}. I use it for anything I don't know by heart.`, [act('Flint\'s brain', 'brain')]);
-    return say('A brain makes me smarter: the built-in model in your browser, Ollama on the host, or a cloud model with the host\'s own key. Pick one in Flint\'s brain.', [act('Give Flint a brain', 'brain')]);
+    return say('A brain makes me smarter: the built-in model in your browser, Ollama on the tribe’s computer, or a cloud model with the owner\'s own key. Pick one in Flint\'s brain.', [act('Give Flint a brain', 'brain')]);
   }
   async function status() {
     const r = await room();
@@ -402,7 +402,7 @@
     return say(who + ag + tk + cm, [act('Open Tasks', 'nav', 'tasks'), act('Open chat', 'nav', 'chat')]);
   }
   async function summarize() {   // feat/flint-runthrough: works with no AI (extractive, aibasics-core.js); an AI refines it in place
-    if (!connected()) return say('There\'s no chat yet: host or join a tribe first.');
+    if (!connected()) return say('There\'s no chat yet: start or join a tribe first.');
     let msgs = [];
     try { msgs = ((await C.api('/chat/' + encodeURIComponent((window.TribeChannels && window.TribeChannels.current && window.TribeChannels.current()) || 'general'))).messages || []).filter(x => x.by !== 'tribecode' && x.text).slice(-80); } catch {}
     if (!msgs.length) try { msgs = ((await C.api('/chat/general')).messages || []).filter(x => x.by !== 'tribecode' && x.text).slice(-80); } catch {}
@@ -471,7 +471,7 @@
       const S = window.TribeStore, tok = (S.get().server || {}).token || '', pid = C.project && C.project();
       const res = await fetch(C.base() + '/api/flint/ask', { method: 'POST', headers: { 'Content-Type': 'application/json', ...(tok ? { Authorization: 'Bearer ' + tok } : {}), ...(pid ? { 'X-Project': pid } : {}) },
         body: JSON.stringify({ text, history, room: (r ? roomText(r) : '') + (extra ? `\n\nRecent chat:\n${extra}` : '') }) });
-      if (res.status === 403 || res.status === 429) { const j = await res.json().catch(() => ({})); msg.text = (j.error || 'The host\'s AI is not available to you right now.') + ' I can still do notes, tasks and the Guide, or use the built-in model.'; msg.acts = [act('Flint\'s brain', 'brain')]; delete msg.streaming; save(); draw(); return; }
+      if (res.status === 403 || res.status === 429) { const j = await res.json().catch(() => ({})); msg.text = (j.error || 'The tribe\'s AI is not available to you right now.') + ' I can still do notes, tasks and the Guide, or use the built-in model.'; msg.acts = [act('Flint\'s brain', 'brain')]; delete msg.streaming; save(); draw(); return; }
       if (res.status === 402) {   // feat/auth3-pay: out of AI credits. Once per session: a calm line and the plans; after that the basic answer, quietly.
         const j = await res.json().catch(() => ({})); let told = false; try { told = sessionStorage.getItem('tribecode.flint.402') === '1'; sessionStorage.setItem('tribecode.flint.402', '1'); } catch {}
         if (j.need === 'credits' && !told) {
@@ -510,7 +510,7 @@
   // pass 4 polish: the header agrees with the badge on each reply. A model on this device (flintllm.js) counts even when
   // the tribe has no brain set, because the creators' Flint uses it to choose commands.
   const deviceModel = () => { const L = window.TribeFlintLLM; try { return L && L.ready && L.ready() ? ((L.config && L.config().backend) === 'browser' ? 'browser' : 'computer') : ''; } catch { return ''; } };
-  const statusLine = () => { if (model.online) return `ready · ${model.browser ? 'built in' : model.cloud ? 'the host\'s AI' : 'local model on'}`; const d = deviceModel(); return d === 'browser' ? 'ready · in this browser' : d === 'computer' ? 'ready · on this computer' : 'basic mode · no model'; };
+  const statusLine = () => { if (model.online) return `ready · ${model.browser ? 'built in' : model.cloud ? 'the tribe\'s AI' : 'local model on'}`; const d = deviceModel(); return d === 'browser' ? 'ready · in this browser' : d === 'computer' ? 'ready · on this computer' : 'basic mode · no model'; };
   const privLine = () => {   // qa-pass: say where words actually go (a friend's words go to the host; a cloud model sees what you ask)
     const host = !(window.TribeClient && window.TribeClient.state && window.TribeClient.state().me) || window.TribeClient.state().me.role === 'host';
     if (model.online && model.cloud) return `Flint uses ${model.via || model.model} through the host's key, so what you ask goes to that service. The key never leaves the host.`;
@@ -518,7 +518,7 @@
     return host ? '🔒 Nothing you type here leaves it.' : '🔒 What you type stays in this tribe.';
   };
   // Early on Flint keeps it simple: a short hello and the next setup steps as nudges. He shows more as the tribe grows.
-  const NUDGE = { vision: ['Say what you’re making', 'vision'], task: ['Add a first task', 'newtask'], agent: ['Connect my AI', 'claude'], repo: ['Create the code repository', 'repo'] };   // feat/setup-flow: the four setup steps
+  const NUDGE = { vision: ['Say what you’re making', 'vision'], task: ['Add a first task', 'newtask'], agent: ['Connect my AI', 'claude'], repo: ['Set up the code', 'repo'] };   // feat/setup-flow: the four setup steps
   function emptyHtml() {
     const G = window.TribeFlintGreet; if (G && G.on()) return `<div class="fl-empty">${G.html('thread')}</div>`;   // p15: Flint says hello (flintgreet.js)
     const S = window.TribeStage, lv = S ? S.level() : 'going', st = S ? S.steps() : null;
@@ -572,7 +572,7 @@
       ['🤖', 'Prompt for my AI helper', 'Keeps it in your part of the code', () => go('copy a prompt for my ai')],
       ['📰', "What's new?", 'A quick catch-up on the project', () => go("what's new?")],
       ['📝', 'Take a note', 'Saved for the whole tribe', () => fill('note: ')],
-      ['✅', 'Make a task', 'Straight onto the Task Board', () => fill('task: ')],
+      ['✅', 'Make a task', 'Straight onto the Board', () => fill('task: ')],
       ['📄', 'Write a doc', 'A page, plan or write-up in Files', () => fill('write a doc about ')],
       ['📊', 'Make a sheet', 'A table with working formulas', () => fill('make a sheet for ')],
       ['🎞️', 'Make slides', 'A deck you can present', () => fill('make slides about ')],

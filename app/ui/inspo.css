@@ -1,7 +1,7 @@
 /* the inspiration board (app/ui/inspo.js) */
-.ib-card { padding: 18px; border-top: 3px solid #E879F9; background: color-mix(in srgb, #E879F9 4%, var(--surface)); }
+.ib-card { padding: 18px; }   /* simplicity pass: a plain card; the one hero is the preview at the top */
 .ib-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
-.ib-head .eyebrow { color: #F0ABFC; } .ib-head h3 { margin: 4px 0 0; font-size: 17px; line-height: 1.35; }
+.ib-head .eyebrow { color: var(--faint); } .ib-head h3 { margin: 4px 0 0; font-size: 17px; line-height: 1.35; }
 .ib-n { flex: none; font: 600 12px/1 var(--mono); color: var(--muted); padding: 5px 9px; border: 1px solid var(--edge); border-radius: 999px; }
 .ib-drop { display: grid; grid-template-columns: 52px 1fr; gap: 6px 14px; align-items: center; padding: 16px; border: 2px dashed color-mix(in srgb, #E879F9 45%, var(--edge)); border-radius: 14px; background: var(--canvas); transition: border-color .15s, background-color .15s; }
 .ib-drop.over { border-color: #E879F9; background: color-mix(in srgb, #E879F9 10%, var(--canvas)); }

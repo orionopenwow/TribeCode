@@ -143,7 +143,7 @@ def main():
             for k in ["h", "pl", "fs", "fw", "ff", "rad", "bw", "bg", "color"]:
                 assert inv_[k] == ref[k] and pv[k] == ref[k], (k, ref, inv_, pv)
             assert abs(inv_["w"] - ref["w"]) <= 2 and abs(pv["w"] - ref["w"]) <= 2, (ref, inv_, pv)
-            assert pg.text_content("#nest-preview > span").strip() in ("Preview", "Preview game") and pg.text_content("#tour-invite > span").strip() == "Invite friends", (pg.inner_text("#nest-preview"), pg.inner_text("#tour-invite"))
+            assert pg.text_content("#nest-preview > span").strip() in ("Preview", "Preview game") and pg.text_content("#tour-invite > span").strip() == "Invite", (pg.inner_text("#nest-preview"), pg.inner_text("#tour-invite"))
             assert pg.locator("#nest-preview .sf-pv svg").count() == 1, "no picture yet: the stroke icon"
             pg.route("**/api/thumb", lambda r: r.fulfill(status=200, content_type="application/json", body=json.dumps({"thumb": {"kind": "screenshot", "src": PNG, "initials": "PQ", "color": "#38C6B1", "name": "Pixel Quest"}})))
             pg.evaluate("TribeSideFoot.refresh()"); pg.wait_for_selector("#nest-preview .sf-pv.has-img img", timeout=8000)

@@ -113,8 +113,8 @@ def main():
             on_pick = lambda k: pg.wait_for_selector(f"#invite-modal:not(.hidden) #ic-body [data-ic-kind='{k}'].on", timeout=10000)
 
             # ---------- the sheet from the sidebar row ----------
-            assert "Invite your agent" in pg.text_content("#sf-claude")
-            pg.click("#sf-claude"); opened()
+            assert "Invite your agent" in pg.text_content("#sf-claude")   # simplicity pass: the row is folded into Invite; links that click it still work
+            pg.evaluate("document.querySelector('#sf-claude').click()"); opened()
             assert pg.evaluate("TribeInvite.state().who") == "agent" and "An AI helper" in pg.text_content("#io-who-agent")
             assert pg.text_content("#ic-body .ic-qt") == "Which AI do you already use?" and pg.locator("#ic-body [data-ic-kind].on").count() == 0, "a first-timer gets the question, with nothing chosen"
             pg.evaluate("document.querySelector(\"#ic-body .ic-kinds [data-ic-kind='code']\").click()"); pg.wait_for_selector("#ic-body [data-ic-text='code']")

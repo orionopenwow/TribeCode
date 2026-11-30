@@ -397,3 +397,13 @@
 .tkd-md { font-size: 14px; line-height: 1.6; color: var(--text); max-width: 65ch; }
 .tkd-md > :first-child { margin-top: 0; } .tkd-md > :last-child { margin-bottom: 0; }
 @media (prefers-reduced-motion: reduce) { .tkp-mode { transition: none; } }
+
+/* simplicity pass: on desktop the kind and For me / Due chips show while you type a task (the add line has focus or text),
+   so the page reads add line → list; How work is shared and Plan this week stay in view */
+@media (min-width: 821px) {
+  #board.tkb .tk-top:not(:focus-within):not(.has-text) :is(.tk-grp--kinds, .tk-grp--for) { display: none; }
+  #board.tkb .tk-top:not(:focus-within):not(.has-text) .tk-grp--mode::before { content: none; }
+}
+/* simplicity pass: with the tab row as the title, the count line takes the title's place, left of List | Board and New task */
+body.ws-tabbed #view-tasks .view-head { grid-template-areas: "s v n"; }
+@media (max-width: 820px) { body.ws-tabbed #view-tasks .view-head { grid-template-areas: "s n"; } }

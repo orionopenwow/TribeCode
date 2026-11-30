@@ -57,16 +57,16 @@
 
   const TABS = [
     { id: 'profile', label: 'Profile & look', icon: 'user', eyebrow: 'You' },
-    { id: 'account', label: 'Account & sign-in', icon: 'key', eyebrow: 'Account' },
-    { id: 'ai', label: 'Plan & AI', icon: 'sparkle', eyebrow: 'Plan and AI' },
-    { id: 'notifications', label: 'Notifications', icon: 'bell', eyebrow: 'Notifications' },
-    { id: 'privacy', label: 'Privacy & presence', icon: 'eye', eyebrow: 'Privacy' },
-    { id: 'workspace', label: 'Workspace', icon: 'sliders', eyebrow: 'Workspace' },
-    { id: 'projects', label: 'Projects and backup', icon: 'cloud', eyebrow: 'Projects' },
-    { id: 'admin', label: 'Tribe & admin', icon: 'shield', eyebrow: 'Host and admins', admin: true },
-    { id: 'a11y', label: 'Accessibility', icon: 'hand', eyebrow: 'Accessibility' },
-    { id: 'storage', label: 'Storage & data', icon: 'device', eyebrow: 'Storage' },
-    { id: 'about', label: 'About & help', icon: 'help', eyebrow: 'About' },
+    { id: 'account', label: 'Account & sign-in', icon: 'key', eyebrow: 'You' },
+    { id: 'ai', label: 'Plan & AI', icon: 'sparkle', eyebrow: 'Helpers' },
+    { id: 'notifications', label: 'Notifications', icon: 'bell', eyebrow: 'You' },
+    { id: 'privacy', label: 'Privacy & presence', icon: 'eye', eyebrow: 'You' },
+    { id: 'workspace', label: 'Workspace', icon: 'sliders', eyebrow: 'This app' },
+    { id: 'projects', label: 'Projects and backup', icon: 'cloud', eyebrow: 'Your tribe' },
+    { id: 'admin', label: 'Tribe & admin', icon: 'shield', eyebrow: 'Your tribe', admin: true },
+    { id: 'a11y', label: 'Accessibility', icon: 'hand', eyebrow: 'This app' },
+    { id: 'storage', label: 'Storage & data', icon: 'device', eyebrow: 'This device' },
+    { id: 'about', label: 'About & help', icon: 'help', eyebrow: 'TribeCode' },
   ];
   // Rows other features add to Settings by themselves (accounts.js, auth2.js, presence.js, moderation.js, pwa.js): the tab each one lives in.
   // They land anywhere in #settings-body; place() moves each into its slot. Ids are the rows' own ids.
@@ -136,7 +136,7 @@
     const initial = esc(((st.name || 'Me').trim()[0] || 'M').toUpperCase());
     const pv = `<div class="set-pv" aria-hidden="true"><div class="set-pv-who"><span class="set-pv-av" style="background:${esc(st.color)}">${initial}</span><span><b style="color:${esc(st.color)}">${esc(st.name || 'You')}</b><small>${esc(window.TribeThemes ? (window.TribeThemes.byId(window.TribeThemes.resolve(st)) || {}).name || '' : '')} · ${den === 'compact' ? 'Compact' : 'Comfortable'}</small></span></div>
       <div class="set-pv-msgs"><span class="set-pv-b other">Saved the new title screen.</span><span class="set-pv-b mine">Looks great. Let’s share it.</span></div><span class="btn primary sm">Share it</span></div>`;
-    return sec('Your profile', `${pv}
+    return sec('How others see you', `${pv}
       ${on() && window.TribeProfiles ? row('Profile', '<button class="btn" id="set-profile">Edit profile</button>', 'Avatar, name color, bio, status and your profile icon.', { keys: 'avatar bio status picture photo' }) : ''}
       ${row('Name', `<input class="input" id="set-name" maxlength="32" value="${esc(st.name)}" autocomplete="off" aria-label="Name">`, 'What your tribe sees.', { id: 'set-name-row' })}
       ${row('Color', `<div class="swatches">${COLORS.map(c => `<button class="swatch ${c === st.color ? 'on' : ''}" data-color="${c}" style="background:${c}" aria-label="Color ${c}" aria-pressed="${c === st.color}"></button>`).join('')}</div>`, 'Your name color in chat and on the rail.', { id: 'set-color-row', keys: 'name color' })}

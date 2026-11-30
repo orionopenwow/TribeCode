@@ -37,7 +37,7 @@
     const branch = `tribe/${slug(name)}/${slug(t && t.title)}`;
     return [
       `You are ${name}'s AI helper in the TribeCode project "${d.project ? d.project.name : 'this project'}".`,
-      t ? `Task: ${t.title}${t.body ? `\nDetails: ${String(t.body).slice(0, 600)}` : ''}` : 'Ask me which task to take, or pick the top unassigned one on the Task Board.',
+      t ? `Task: ${t.title}${t.body ? `\nDetails: ${String(t.body).slice(0, 600)}` : ''}` : 'Ask me which task to take, or pick the top unassigned one on the Board.',
       d.lanes.length ? `Stay in my part of the code: ${d.lanes.join(', ')}. Don't edit files outside it.` : 'Before editing, claim the files you will change (TribeCode tool: claim) so others know.',
       d.others.length ? `Others are working on these, so leave them alone: ${d.others.map(o => `${o.area} (${o.who})`).join('; ')}.` : '',
       `Work on a branch named ${branch}, save small changes often, and post a short update in TribeCode when something works.`,

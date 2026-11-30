@@ -307,8 +307,12 @@
   let foldFor = {};
   function fold(pid, on) { const was = !!foldFor[pid]; foldFor[pid] = !!on; if (was !== !!on && S.pj.pid === pid && S.pj.crits) drawCrit(); }
   function gaps(pid) { return S.pj.pid === pid && foldFor[pid] && S.pj.crits ? (S.pj.crits.items || []).filter(isGap) : []; }
+  // simplicity pass: a change request the Requests card right below already shows (with Approve) is not listed twice
+  const reqText = () => { const r = document.getElementById('pj-req-slot'); return r ? r.textContent.replace(/\s+/g, ' ') : ''; };
+  const shownBelow = (x, rt) => x && x.k === 'approval' && /^Approve: /.test(x.title || '') && rt.includes(String(x.title).slice(9).trim());
   function clientCrits(list) {
     list = foldFor[S.pj.pid] ? list.filter(x => !isGap(x)) : list.slice();
+    { const rt = reqText(); if (rt) list = list.filter(x => !shownBelow(x, rt)); }
     const st = (window.TribeStore && window.TribeStore.get()) || {}, me = (C().state().me || {});
     if (st.hostOff && window.TribeHost && window.TribeHost.isDesktop && me.role === 'host') list.push({ k: 'setup', rank: 72, title: 'Hosting is off', sub: 'Friends can’t reach the tribe while this computer isn’t hosting it.', act: 'Turn it on', go: 'host' });
     return list.sort((a, b) => a.rank - b.rank);
@@ -342,13 +346,14 @@
   }
   function drawCrit() {
     const slot = $('#pj-crit-slot'); if (!slot) return;
-    const sig = JSON.stringify([S.pj.crits, S.pj.all, !!foldFor[S.pj.pid]]);
+    const sig = JSON.stringify([S.pj.crits, S.pj.all, !!foldFor[S.pj.pid], clientCrits((S.pj.crits && S.pj.crits.items) || []).length]);
     try { dispatchEvent(new CustomEvent('tribe:dash-gaps', { detail: { pid: S.pj.pid } })); } catch {}
     if (S.pj.crit && S.pj.crit.__sig === sig) { if (S.pj.crit.parentNode !== slot) slot.replaceChildren(S.pj.crit); return; }
     const box = document.createElement('div'); box.className = 'db-crit-wrap'; box.innerHTML = critHtml(S.pj.crits, S.pj.all); box.__sig = sig;
     bindCrit(box, S.pj.crits); S.pj.crit = box; slot.replaceChildren(box);
   }
 
+  setInterval(() => { if (document.body.dataset.view === 'home' && S.pj.crits && document.getElementById('pj-crit-slot')) { const k = reqText(); if (k !== drawCrit.rk) { drawCrit.rk = k; drawCrit(); } } }, 1200);
   // ---------- mounting ----------
   async function paint(where, slot, raw, focus) {
     const b = view(raw), st = S[where], sig = JSON.stringify([b, sentence(b) ? !!(window.TribeFirstLook && window.TribeFirstLook.draft) : 0]);

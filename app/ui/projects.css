@@ -104,7 +104,7 @@
 .pj-repo-card { margin: 0 0 16px; }
 
 /* ---------- requests ---------- */
-.pj-req { display: grid; gap: 16px; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start; }
+.pj-req { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); align-items: start; max-width: 760px; }   /* simplicity pass: one calm column (four cards in three columns squeezed Approvals to one word a line) */
 .pj-req-row { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-top: 1px solid var(--stroke); font-size: 13.5px; cursor: pointer; }
 .pj-req-row:first-of-type { border-top: 0; }
 .pj-req-row > div:first-child { flex: 1; min-width: 0; }
@@ -344,3 +344,6 @@ button.linkish.pj-h-act { font-size: 13px; }
 .pj-vmatch { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 6px; font-size: 13.5px; color: var(--muted); }
 @media (hover: none) { .pj-vis .pj-vis-pen { opacity: 1; } }
 @media (max-width: 820px) { .pj-vis-edit .pj-vis-acts .btn.sm, .pj-vmatch .btn.sm { min-height: 40px; height: 40px; } }
+/* simplicity pass: what needs you (Needs attention, then Requests) reads as one block with even gaps before the counts */
+#pj-crit-slot:not(:empty) { margin-top: 16px; }
+#pj-req-slot:not(:empty) { margin-bottom: 20px; }

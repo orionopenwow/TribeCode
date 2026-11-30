@@ -483,7 +483,7 @@
       if (D()) { const t = (db().tasks[PID] || []).find(x => x.status === 'doing') || (db().tasks[PID] || [])[0]; if (t) D().gist(t.id, t.assignee && member(t.assignee) && member(t.assignee).role === 'agent' ? t.assignee : 'claude-maya', 1); }
       if (!phone()) await move('maya', $('#chat-list'), 800, { dx: 0.5, dy: 0.85 });
     } },
-    { id: 'tasks', title: 'Task Board', flint: ["#nest-ws-tasks, #tabbar [data-nav=\"tasks\"]", "Click Task Board to see the plan as cards."], after: "A new task went on the board, an AI helper picked one up, and Maya checked it and moved it to Done.", cap: 'Make a task. An agent picks it up, a friend reviews, it’s done.', dur: 14000, pdur: 14000, async run() {
+    { id: 'tasks', title: 'Board', flint: ["#nest-ws-tasks, #tabbar [data-nav=\"tasks\"]", "Click Board to see the plan as cards."], after: "A new task went on the board, an AI helper picked one up, and Maya checked it and moved it to Done.", cap: 'Make a task. An agent picks it up, a friend reviews, it’s done.', dur: 14000, pdur: 14000, async run() {
       dropCursor('jay');
       await go('tasks');
       await settle('#board [data-col]', 'board open');

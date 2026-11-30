@@ -22,3 +22,11 @@
   .lh-btn { flex: 1 1 auto; justify-content: center; }
 }
 .share-card:has(> #sc-link:not([hidden])) { flex-wrap: wrap; }
+/* simplicity pass: in the Sharing card the link is one quiet row (link · Copy · QR) under the sentence; the card's title
+   already says what it is, so no second eyebrow */
+.share-card .lh-compact { grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px 10px; padding: 10px 12px; }
+.share-card .lh-compact .lh-eye { display: none; }
+.share-card .lh-compact .lh-box { padding: 0; border: 0; background: none; }
+.share-card .lh-compact .lh-link { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal; }
+.share-card .lh-compact .lh-btn { min-height: 36px; }
+.share-card .lh-compact :is(.lh-qr, .lh-note) { grid-column: 1 / -1; }

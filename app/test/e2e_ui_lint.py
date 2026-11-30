@@ -1,7 +1,7 @@
 """UI consistency lint (feat/ui-consistent): the shared rules in app/ui/uikit.css stay true on the main places.
 
 Walks the main destinations of a hosted tribe at 1280 and at 390 and fails on:
-  * text under the floor: 11px for mono uppercase labels (eyebrows, tags), 12px for everything else;
+  * text under the floor: 11px for uppercase labels (eyebrows, tags), 12px for everything else;
   * on the phone, tap targets (buttons, links, things with a click role) under 36px in both directions.
 Deliberate exceptions live in ALLOW below, each with its reason.
   --report prints everything it finds and never fails (used to take a baseline).
@@ -66,7 +66,8 @@ MEASURE = r"""
     if (['SCRIPT', 'STYLE', 'NOSCRIPT', 'OPTION', 'TITLE'].includes(e.tagName)) continue;
     if (!vis(e)) continue;
     const cs = getComputedStyle(e), px = parseFloat(cs.fontSize);
-    const label = cs.textTransform === 'uppercase' && /mono|Mono|Silkscreen/.test(cs.fontFamily);
+    // labels (eyebrows, tags) are uppercase; since 2026-11-30 they use the sans (--mono maps to it), so the case is the tell
+    const label = cs.textTransform === 'uppercase';
     const floor = label ? 11 : 12;
     if (px + 0.01 < floor) { const c = chain(e); if (!allowed(c, allow)) out.text.push({ px: Math.round(px * 10) / 10, floor, sig: c.slice(0, 3).join(' < '), t: t.slice(0, 40) }); }
   }
