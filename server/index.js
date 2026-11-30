@@ -851,6 +851,10 @@ const netHub = require('./network')({ base: baseStore, P, getMembers: () => memb
   saveMembers, pushPresence, pushProjects: () => rooms.pushProjects(), tribe, share, lanUrls, cloud: !!CLOUD, id,
   backupOn: me => P.visibleTo(me).some(p => { try { const st = syncHub.load(p.id).settings; return !!st.repo && st.mode === 'auto' && !st.paused; } catch { return false; } }) });
 // p16 members: the Members page, leaving, handing over ownership, invite controls, the plain role grid, activity (server/team.js)
+const chatSense = require('./chatsense')({ P, base: baseStore, getMembers: () => members, perms, dms: { isDm: ch => dms.isDm(ch), canRead: (ch, me) => dms.canRead(ch, me) && true, canSee: (me, ch) => canSeeCh(me, ch) },
+  readChannel: (ch, n) => store.readJSONL(`chat/${ch === 'general' ? P.channelOf(P.current() || P.defaultId()) : ch}.jsonl`, n), canSeeChannel: canSeeCh,
+  createTask: o => createTask(o), saveTask: t => saveTask(t), taskFlow, bugs, plan, askai: () => askai, approvals, llm, suggest: () => suggestEngine, groupStyle: () => groupStyle,
+  company: () => company, sense: () => sense, bus, nameOf, str, log: m => console.error('  ' + m) });   // feat/chatsense: suggestion chips under chat messages (server/chatsense.js)
 const teamHub = require('./team')({ P, base: baseStore, perms, tribe, saveTribe: () => baseStore.writeJSON('.tribe/tribe.json', tribe), getMembers: () => members, saveMembers, invites: () => invites, saveInvites, code, linkFor,
   dropDevices: ids => { store.writeJSON('.tribe/devices.json', (store.readJSON('.tribe/devices.json', []) || []).filter(d => !ids.includes(d.member))); devices.reload(); },
   kick: ids => { for (const x of ids) { const o = online.get(x); if (o) for (const s of [...o.sockets]) { try { s.send({ type: 'team-removed' }); s.close(4003); } catch {} } } },
@@ -1307,6 +1311,7 @@ async function apiInProject(req, res, url) {
   if (a === 'projects' && (c === 'ledger' || c === 'ledger.csv')) return ledger.route(req, res, ctx());   // v0.27 company: Money (server/ledger.js)
   if (a === 'projects' && c === 'seatpilot') return seatpilot.route(req, res, ctx());   // v0.27 company: seat autopilot (server/seatpilot.js)
   if (a === 'projects' && c === 'sense') return sense.route(req, res, ctx());
+  if (a === 'chatsense') return chatSense.route(req, res, ctx());   // feat/chatsense
   if (a === 'projects' && c === 'suggest') return suggestEngine.route(req, res, ctx());   // the tribe's suggestions (server/suggest.js)
   if (a === 'site-designer' || (a === 'projects' && (c === 'site-config' || c === 'site-autofill' || c === 'site-comments' || c === 'site-proposals' || c === 'site-suggestions' || c === 'brand'))) return siteDesign.route(req, res, { ...ctx(), d: parts[3] });
   if (a === 'projects' && c === 'launchkit') return launchKit.route(req, res, ctx());   // Launch kit (server/launchkit.js)
