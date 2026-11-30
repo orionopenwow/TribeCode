@@ -121,7 +121,7 @@
   }
 
   // nav + views (the shell: app/ui/shell.js renders the nest, breadcrumbs and menus around these)
-  const VIEWS = { hub: 'Home', home: 'Dashboard', chat: 'Messages', requests: 'Requests', docs: 'Files', tasks: 'Task Board', board: 'Board', bugs: 'Bugs', repo: 'Code repository', calendar: 'Calendar', visuals: 'Visuals', coord: 'Coordinate' };
+  const VIEWS = { hub: 'Home', home: 'Dashboard', chat: 'Messages', requests: 'Requests', docs: 'Files', tasks: 'Board', board: 'Proposals', bugs: 'Bugs', repo: 'Code repository', calendar: 'Calendar', visuals: 'Visuals', coord: 'Coordinate' };
   const ALIAS = { overview: 'home', inbox: 'home' };
   let current = 'home';
   function show(view) {
@@ -136,7 +136,7 @@
     document.querySelectorAll('[data-go]').forEach(b => b.classList.toggle('on', b.dataset.go === view && !b.textContent.includes('Milestones')));
     const crumb = $('#crumb-label'); if (crumb) crumb.textContent = VIEWS[view];
     document.body.dataset.view = view;
-    if (view === 'tasks') window.TribeTasks.load();
+    if (view === 'tasks') { window.TribeTasks.load(); if (window.TribeLanes) window.TribeLanes.load(); }   // feat/board: the lanes over the tasks
     if (view === 'board') window.TribeBoard.load();
     if (view === 'docs') window.TribeDocs.load();
     if (view === 'bugs') window.TribeBugs.load();

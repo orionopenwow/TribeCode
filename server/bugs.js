@@ -165,5 +165,5 @@ module.exports = function bugs({ store, id, str, broadcast, postChat, brain, cre
     return null;
   }
 
-  return { route, report, onTask, markdown, STATUSES };
+  return { route, report, onTask, markdown, STATUSES, all };
 };
