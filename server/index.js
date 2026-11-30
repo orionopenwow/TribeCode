@@ -79,6 +79,9 @@ catch (e) {   // one plain line the desktop app can show (app.js hostProblem), i
   throw e;
 }
 const tribe = baseStore.readJSON('.tribe/tribe.json', null) || (() => { const t = { name: args.name || 'My Tribe', created: new Date().toISOString() }; baseStore.writeJSON('.tribe/tribe.json', t); return t; })();
+// feat/stablelinks: the tribe's id. Made once, kept in the tribe folder, the same across restarts and address changes, so a
+// device can tell "this answer is my tribe" at any address. Not a secret: it is in invite links and /api/health.
+if (!/^[a-z0-9]{6,40}$/i.test(String(tribe.id || ''))) { tribe.id = require('node:crypto').randomBytes(8).toString('hex'); baseStore.writeJSON('.tribe/tribe.json', tribe); }
 // Project rooms (server/projects.js): every module gets a project-aware view of the tribe folder.
 const P = makeProjects({ store: baseStore, tribe, slug, defaultRepo: REPO });
 const store = P.scopedStore();
@@ -112,6 +115,26 @@ function agentEndpoints(req, token) {
   const urls = { anywhere: mcpUrl(pub), wifi: mcpUrl(lan), here: mcpUrl(`http://localhost:${PORT}`) };
   const best = urls.anywhere || (isLocal(req) ? urls.here : urls.wifi || urls.here);
   return { url: best, command: cmd(best), commands: { anywhere: cmd(urls.anywhere), wifi: cmd(urls.wifi), here: cmd(urls.here) }, urls, public: !!pub, remove: 'claude mcp remove tribecode' };
+}
+// feat/stablelinks: every address this tribe answers at right now, best first: the internet link, Tailscale, same Wi-Fi,
+// this computer. changes: true marks a quick-tunnel address that is new each time it starts. Members and this computer only.
+const testAddrs = [];   // TRIBE_TEST only: POST /api/tribe/test-address (app/test/e2e_stable_links.py)
+function tribeAddresses() {
+  const out = [], seen = new Set(), add = a => { const u = String(a.url || '').replace(/\/+$/, ''); if (!u || seen.has(u)) return; seen.add(u); out.push({ ...a, url: u }); };
+  const arg = args['public-url'] || process.env.TRIBE_PUBLIC_URL;
+  if (arg) add({ url: arg, kind: 'public' });
+  share.addresses().forEach(add); testAddrs.forEach(add);
+  for (const l of lanUrls()) if (l.kind !== 'virtual') add({ url: l.url, kind: l.kind === 'tailscale' ? 'tailscale' : 'wifi' });
+  add({ url: `http://localhost:${PORT}`, kind: 'here' });
+  return out;
+}
+// The other addresses an invite link carries after its main one (site.joinLink keeps 2): another https address first.
+const inviteMore = base => tribeAddresses().filter(a => a.kind !== 'here' && a.url !== base).sort((x, y) => (/^https:/.test(y.url) ? 1 : 0) - (/^https:/.test(x.url) ? 1 : 0)).map(a => a.url);
+let addrSig = '';
+function addressesChanged() {   // tunnel restarted, Funnel turned on, new Wi-Fi: friends who are connected hear it now
+  const list = tribeAddresses(), sig = JSON.stringify(list);
+  if (sig === addrSig) return; const first = !addrSig; addrSig = sig;
+  if (!first) broadcast({ type: 'addresses', tribeId: tribe.id, addresses: list });
 }
 function lanUrls() {
   const out = [];
@@ -266,7 +289,7 @@ const online = new Map(); // memberId -> { sockets:Set, where, since, project }
 // Project rooms: data events reach only sockets that are in the event's project (and can see it); other
 // sockets of the same person get a tiny 'project-pulse' so the sidebar badges stay live. Project chat
 // channels are delivered as `general`, which is what the chat UI shows for the current project.
-const UNSCOPED = new Set(['presence', 'huddle', 'captions', 'dev-reload', 'projects', 'hello', 'workshop', 'perms', 'packs']);   // perms: feat/roles; packs: feat/captures
+const UNSCOPED = new Set(['addresses', 'presence', 'huddle', 'captions', 'dev-reload', 'projects', 'hello', 'workshop', 'perms', 'packs']);   // perms: feat/roles; packs: feat/captures
 const SOFT = new Set(['approval', 'claims']);   // everyone who can see the project, whatever room they are in
 const PULSE = new Set(['chat', 'task', 'proposal', 'change', 'approval', 'doc', 'bug']);
 const memberById = mid => members.find(x => x.id === mid);
@@ -466,7 +489,8 @@ const claims = makeClaims({ store, id, broadcast, nameOf, project: () => P.curre
 const stampHtml = (file, data) => (path.extname(file) === '.html' ? Buffer.from(String(data).replace(/<meta name="tribe-version" content="[^"]*">/, `<meta name="tribe-version" content="${VERSION}">`)) : data);
 const devices = makeDevices({ store, id, hash, str, getMembers: () => members, publicMember, tribe, stamp: stampHtml });
 const media = require('./media')({ dir: DIR, getMembers: () => members, deviceTokens: mid => devices.list().filter(d => d.member === mid).flatMap(d => d.tokens) });   // fix/security-2: signed media links
-const share = makeShare({ port: PORT });
+const share = makeShare({ port: PORT, onChange: () => setTimeout(addressesChanged, 0) });
+setTimeout(addressesChanged, 0); setInterval(addressesChanged, 20_000).unref();   // feat/stablelinks: network changes too
 const site = require('./site')({ args, root: path.join(__dirname, '..'), log: m => console.log(m) });
 // Repo autopilot, change requests, TRIBE_CONTEXT.md and the master integrator (server/repo.js): one hub
 // per project, each bound to its project's repo and files (--repo is the first project's repo).
@@ -688,7 +712,7 @@ function makeInvite({ by, project, hours = 72, maxUses = 10 }) {
 function linkFor(c) {
   const pub = share.publicUrl(), lan = lanUrls().find(u => u.kind === 'lan') || lanUrls()[0];
   const base = (pub || (lan || {}).url || `http://localhost:${PORT}`).replace(/\/+$/, '');
-  return { link: site.joinLink(base, c), kind: pub ? 'public' : lan ? (lan.kind === 'tailscale' ? 'tailscale' : 'wifi') : 'local' };
+  return { link: site.joinLink(base, c, { tribeId: tribe.id, more: inviteMore(base) }), kind: pub ? 'public' : lan ? (lan.kind === 'tailscale' ? 'tailscale' : 'wifi') : 'local' };
 }
 // v0.26 Tribe link: every tribe gets one permanent, memorable link, like a Discord server's: <host>/t/<name>.
 // It is a long-lived reusable invite (builder role) behind a name the host can change, turn off or renew. No AI needed.
@@ -965,10 +989,28 @@ async function apiInProject(req, res, url) {
   }
   // a website's own contact form posting into its project (server/sitedesign.js form): the visitor has no sign-in
   if (a === 'site-form' && b && m === 'POST') { if (limited(req, 6)) { res.writeHead(429, { 'Content-Type': 'text/plain; charset=utf-8' }); return res.end('Too many messages just now. Please try again in a while.'); } return siteDesign.form(req, res, b, { send, postInProject: (pid, text) => P.inProject(pid, () => postChat('general', 'tribecode', text)) }); }
-  if (a === 'health') return send(res, 200, { ok: true, cloud: CLOUD, cloudSave: cloudsave.enabled, version: VERSION, build: BUILD, uiBuild: uiBuild(), pid: isLocal(req) ? process.pid : undefined, tribe: tribe.name, members: members.length, startedAt: new Date(makePeople.STARTED).toISOString(), uptime: Math.round((Date.now() - makePeople.STARTED) / 1000), site: site.url(),
-    ...(me || isLocal(req) ? { lan: [...share.lanEntry(), ...lanUrls()] } : {}),   // fix/security-review: home network and Tailscale addresses only for members and this machine
+  if (a === 'health') return send(res, 200, { ok: true, cloud: CLOUD, cloudSave: cloudsave.enabled, version: VERSION, build: BUILD, uiBuild: uiBuild(), pid: isLocal(req) ? process.pid : undefined, tribe: tribe.name, tribeId: tribe.id, members: members.length, startedAt: new Date(makePeople.STARTED).toISOString(), uptime: Math.round((Date.now() - makePeople.STARTED) / 1000), site: site.url(),
+    ...(me || isLocal(req) ? { lan: [...share.lanEntry(), ...lanUrls()], addresses: tribeAddresses() } : {}),   // fix/security-review: home network and Tailscale addresses only for members and this machine
     ...(isLocal(req) ? { user: (() => { try { return os.userInfo().username; } catch { return undefined; } })() } : {}) });   // the OS user name, only for this machine (zero-step setup)
 
+  // feat/stablelinks: "are you my tribe?" before a device sends its key to an address it hasn't used yet (app/ui/addrbook.js).
+  // The device sends a random n and k = sha256('kid:' + sha256(key)) cut to 16; only the real tribe knows sha256(key) and
+  // can answer proof = sha256(sha256(key) + ':' + n + ':' + tribeId). The key itself never leaves the device here.
+  if (a === 'tribe' && b === 'proof' && m === 'GET') {
+    if (limited(req, 30)) return fail(res, 429, 'slow down');
+    const n = String(url.searchParams.get('n') || ''), k = String(url.searchParams.get('k') || '');
+    let proof = null;
+    if (/^[a-f0-9]{16,64}$/.test(n) && /^[a-f0-9]{16}$/.test(k)) {
+      const ths = [...members.map(x => x.tokenHash), ...((devices && devices.list ? devices.list() : []).flatMap(d => d.tokens || []))].filter(Boolean);
+      const th = ths.find(t => hash('kid:' + t).slice(0, 16) === k);
+      if (th) proof = hash(th + ':' + n + ':' + tribe.id);
+    }
+    return send(res, 200, { tribeId: tribe.id, name: tribe.name, proof });
+  }
+  if (a === 'tribe' && b === 'test-address' && m === 'POST' && process.env.TRIBE_TEST && isLocal(req)) {   // tests only: pretend a new address came up
+    const body = await readBody(req); testAddrs.length = 0; if (body && body.url) testAddrs.push({ url: String(body.url), kind: 'public', ...(body.changes ? { changes: true } : {}) });
+    addressesChanged(); return send(res, 200, { addresses: tribeAddresses() });
+  }
   if (a === 'media' && b === 'key' && m === 'GET') { const th = tokenHashOf(req); return me && th ? send(res, 200, media.issue(me, th)) : fail(res, 401, 'not a member of this tribe'); }   // fix/security-2: key for signed media links (app/ui/media.js)
   if (a === 'guide') return guide.route(req, res, ctx());   // feat/vision-guide: public, read-only how-to pages (server/guide.js)
   // feat/flint-ai: no tribe yet, on this computer: Flint's how-to answers and your own inspiration board still work (a local you)
@@ -1012,7 +1054,7 @@ async function apiInProject(req, res, url) {
     const inv = { code: code(8), by: host.id, role: 'builder', maxUses: 3, uses: 0, created: new Date().toISOString(), expires: new Date(Date.now() + 48 * 3600_000).toISOString(), ...(project ? { project: project.id } : {}) };
     invites.push(inv); saveInvites();
     const base = (share.publicUrl() || (lanUrls().find(u => u.kind === 'lan') || lanUrls()[0] || {}).url || `http://localhost:${PORT}`).replace(/\/+$/, '');
-    return send(res, 200, { join: site.joinLink(base, inv.code), project: project && { id: project.id, name: project.name, repo: project.repo }, agentCommand, public: !!share.publicUrl(), provider: shared && shared.provider, approveUrl: shared && shared.approveUrl || null,
+    return send(res, 200, { join: site.joinLink(base, inv.code, { tribeId: tribe.id, more: inviteMore(base) }), project: project && { id: project.id, name: project.name, repo: project.repo }, agentCommand, public: !!share.publicUrl(), provider: shared && shared.provider, approveUrl: shared && shared.approveUrl || null,
       tailscale: !!(shared && shared.available && shared.available.tailscale), shareMessage: shared && shared.status !== 'on' ? (shared.message || '') : '',
       hostOpen, host: host.name, tribe: tribe.name, expires: inv.expires });
   }
@@ -1107,7 +1149,7 @@ async function apiInProject(req, res, url) {
     if (!inv || inv.revoked) return fail(res, 404, 'invite not found');
     if (Date.parse(inv.expires) < Date.now() || inv.uses >= inv.maxUses) return fail(res, 410, 'invite expired');
     const by = members.find(x => x.id === inv.by), proj = inv.project && P.get(inv.project);
-    return send(res, 200, { tribe: tribe.name, invitedBy: by ? by.name : 'someone', role: inv.role, expires: inv.expires,
+    return send(res, 200, { tribe: tribe.name, tribeId: tribe.id, invitedBy: by ? by.name : 'someone', role: inv.role, expires: inv.expires,
       project: proj ? { name: proj.name, emoji: proj.emoji } : null,
       members: (proj ? members.filter(x => proj.members[x.id]) : members).slice(0, 6).map(x => ({ name: x.name, color: x.color })) });
   }
@@ -1587,7 +1629,7 @@ server.on('upgrade', (req, sock) => {
   netHub.touch(me, req);
   dashboard.seen(me.id, s.project);
   pocket.attach(me, s);   // idle/away tracking for notifications
-  s.send({ type: 'hello', member: publicMember(me), tribe, members: presenceFor(me), version: VERSION, build: BUILD, huddle: !seesHuddle(me) ? [] : huddleState(), huddleDm: seesHuddle(me) ? huddleDm : null, project: s.project, projects: rooms.listFor(me), places: places.snapshot(me) });
+  s.send({ type: 'hello', addresses: tribeAddresses(), member: publicMember(me), tribe, members: presenceFor(me), version: VERSION, build: BUILD, huddle: !seesHuddle(me) ? [] : huddleState(), huddleDm: seesHuddle(me) ? huddleDm : null, project: s.project, projects: rooms.listFor(me), places: places.snapshot(me) });
   pushPresence();
   s.on('message', msg => P.inProject(s.project || P.defaultId(), () => onMessage(msg)));
   function onMessage(msg) {

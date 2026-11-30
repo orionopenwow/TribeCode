@@ -95,8 +95,10 @@ const INSTALL = {
   cloudflared: 'Cloudflare quick tunnel (no account): Windows "winget install --id Cloudflare.cloudflared", macOS "brew install cloudflared", Linux: https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/downloads/',
 };
 
-module.exports = function makeShare({ port, log = console.log }) {
+module.exports = function makeShare({ port, log = console.log, onChange = () => {} }) {
   let state = { status: 'off', provider: null, url: null, message: '' };
+  // feat/stablelinks: the tribe's address list follows (server/index.js broadcasts it to friends right away)
+  const changed = () => { try { onChange(); } catch {} };
   let child = null, detected = null, detectedAt = 0, fetching = null;
   const bins = {};
   // First candidate that runs (PATH, the usual install folders, or our own ~/.tribecode/bin copy).
@@ -208,7 +210,7 @@ module.exports = function makeShare({ port, log = console.log }) {
       p.stdout.on('data', onData); p.stderr.on('data', onData);
       p.on('error', e => finish({ ok: false, message: 'cloudflared could not start: ' + e.message }));
       p.on('exit', code => {
-        if (child === p) { child = null; if (state.provider === 'cloudflare') { state = { status: 'off', provider: null, url: null, message: 'The Cloudflare tunnel stopped.' }; log('  Public:   Cloudflare tunnel stopped'); } }
+        if (child === p) { child = null; if (state.provider === 'cloudflare') { state = { status: 'off', provider: null, url: null, message: 'The Cloudflare tunnel stopped.' }; log('  Public:   Cloudflare tunnel stopped'); changed(); } }
         finish({ ok: false, message: `cloudflared exited (code ${code}). ${buf.trim().split('\n').slice(-2).join(' ').slice(0, 240)}` });
       });
     });
@@ -222,7 +224,7 @@ module.exports = function makeShare({ port, log = console.log }) {
     const tried = []; let approveUrl = null;
     if (provider !== 'cloudflare' && d.tailscale && d.tailscaleReady) {
       const r = await startTailscale(d);
-      if (r.ok) { if (child) { try { child.kill(); } catch {} child = null; } state = { status: 'on', provider: 'tailscale', url: r.url, message: 'Tailscale Funnel is on. This address stays the same.' }; log(`  Public:   ${r.url} (Tailscale Funnel)`); return status(); }
+      if (r.ok) { if (child) { try { child.kill(); } catch {} child = null; } state = { status: 'on', provider: 'tailscale', url: r.url, message: 'Tailscale Funnel is on. This address stays the same.' }; log(`  Public:   ${r.url} (Tailscale Funnel)`); changed(); return status(); }
       tried.push(r.message); approveUrl = r.approveUrl || null;
       if (upgrade) return { ...status(), approveUrl };   // keep the Cloudflare address running
     }
@@ -232,7 +234,7 @@ module.exports = function makeShare({ port, log = console.log }) {
     if (provider !== 'tailscale' && d.cloudflared) {
       state = { status: 'starting', provider: 'cloudflare', url: null, message: 'Starting a Cloudflare tunnel…' };
       const r = await startCloudflare();
-      if (r.ok) { state = { status: 'on', provider: 'cloudflare', url: r.url, message: 'Cloudflare quick tunnel is on. The address changes each time it starts.' }; log(`  Public:   ${r.url} (Cloudflare quick tunnel)`); return { ...status(), approveUrl }; }
+      if (r.ok) { state = { status: 'on', provider: 'cloudflare', url: r.url, message: 'Cloudflare quick tunnel is on. The address changes each time it starts.' }; log(`  Public:   ${r.url} (Cloudflare quick tunnel)`); changed(); return { ...status(), approveUrl }; }
       tried.push(r.message);
     }
     state = { status: 'off', provider: null, url: null, message: '' };
@@ -246,14 +248,43 @@ module.exports = function makeShare({ port, log = console.log }) {
       // Turn off only what we turned on; older CLIs use the second form.
       if (!run('tailscale', ['funnel', '--bg', String(port), 'off'], 8000).ok) run('tailscale', ['funnel', '--https=443', 'off'], 8000);
     }
+    const was = state.status === 'on';
     state = { status: 'off', provider: null, url: null, message: '' };
+    if (was) changed();
     return status();
   }
 
   // For /api/health: the public address goes first in `lan`, so invites and QR codes use it.
   const lanEntry = () => (state.status === 'on' && state.url ? [{ url: state.url, kind: 'public', name: state.provider }] : []);
 
+  // feat/stablelinks: the 3-step "permanent link" guide (app/ui/permalink.js). Where is this computer on the way to a
+  // Tailscale Funnel address? 1 install, 2 sign in, 3 allow Funnel; done once Funnel is on. POST also tries to turn it on.
+  async function permanent(tryStart) {
+    if (state.status === 'on' && state.provider === 'tailscale') return { done: true, url: state.url, step: 4 };
+    if (CLOUD_URL) return { done: true, url: CLOUD_URL, step: 4 };
+    const d = detect(true);
+    if (!d.tailscale) return { done: false, step: 1 };
+    if (!d.tailscaleReady) return { done: false, step: 2 };
+    if (!tryStart) return { done: false, step: 3 };
+    const r = await start('tailscale');
+    if (r.status === 'on' && r.provider === 'tailscale') return { done: true, url: r.url, step: 4 };
+    return { done: false, step: 3, approveUrl: r.approveUrl || null };
+  }
+  // This computer's public addresses for the tribe's address list. changes: a quick tunnel's address is new each start.
+  function addresses() {
+    const out = [];
+    if (CLOUD_URL) out.push({ url: CLOUD_URL, kind: 'public' });
+    if (state.status === 'on' && state.url && state.url !== CLOUD_URL) out.push({ url: state.url, kind: 'public', ...(state.provider === 'cloudflare' ? { changes: true } : {}) });
+    return out;
+  }
+
   async function route(req, res, { b, m, me, readBody, send, fail }) {
+    if (b === 'permanent') {
+      if (!me) return fail(res, 401, 'not a member of this tribe');
+      if (me.role !== 'host') return fail(res, 403, 'only the tribe\'s computer can set up its permanent link');
+      if (m === 'GET' || m === 'POST') return send(res, 200, await permanent(m === 'POST'));
+      return null;
+    }
     if (b !== 'public') return null;
     if (!me) return fail(res, 401, 'not a member of this tribe');
     if (m === 'GET') return send(res, 200, status());
@@ -267,7 +298,7 @@ module.exports = function makeShare({ port, log = console.log }) {
 
   const CLOUD_URL = String(process.env.TRIBE_PUBLIC_URL || process.env.RENDER_EXTERNAL_URL || '').replace(/\/+$/, '');   // cloud mode: the host's own public address
   const publicUrl = () => CLOUD_URL || (state.status === 'on' && state.url) || null;   // cheap: no CLI calls
-  return { route, status, start, stop, lanEntry, publicUrl, INSTALL };
+  return { route, status, start, stop, lanEntry, publicUrl, addresses, permanent, INSTALL };
 };
 module.exports.verifiedDownload = verifiedDownload;   // fix/security-2: tests (app/test/security3_test.py)
 module.exports.publishedSha = publishedSha;

@@ -44,6 +44,13 @@ module.exports = function makeSite({ args = {}, root, log = () => {} }) {
   if (process.env.TRIBE_TEST_SITE) site = process.env.TRIBE_TEST_SITE;   // tests point at a local copy
   else if (candidate && !process.env.TRIBE_TEST) { probe(); setInterval(probe, 10 * 60_000).unref(); }
   // Only public https hosts go through the site: a Wi-Fi address gains nothing from the extra hop.
-  const joinLink = (base, code) => (site && /^https:/.test(base) ? `${site}/app/go.html#s=${encodeURIComponent(base)}&c=${encodeURIComponent(code)}` : `${base}/join/${code}`);
+  // feat/stablelinks: the link also carries the tribe's id and up to 2 more addresses (s= repeats, the first is the main
+  // one, so an older go.html still works). go.html tries them in order and uses the first that answers as this tribe.
+  const joinLink = (base, code, o = {}) => {
+    if (!(site && /^https:/.test(base))) return `${base}/join/${code}`;
+    const more = (o.more || []).filter(u => u && u !== base).slice(0, 2).map(u => `&s=${encodeURIComponent(u)}`).join('');
+    const t = o.tribeId && /^[a-z0-9]{6,40}$/i.test(o.tribeId) ? `&t=${o.tribeId}` : '';
+    return `${site}/app/go.html#s=${encodeURIComponent(base)}${more}${t}&c=${encodeURIComponent(code)}`;
+  };
   return { url: () => site, candidate, joinLink };
 };

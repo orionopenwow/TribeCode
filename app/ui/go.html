@@ -47,6 +47,7 @@
 </main>
 <script src="themes.js"></script>
 <script src="inapp.js"></script>
+<script src="addrbook.js"></script>
 <script>
 (function () {
   'use strict';
@@ -57,10 +58,15 @@
   const phone = ['iphone', 'ipad', 'android'].includes(OS);
   const RELEASES = 'https://github.com/orionopenwow/TribeCode/releases/latest';
 
-  const h = new URLSearchParams(location.hash.slice(1));
-  const server = (h.get('s') || '').replace(/\/+$/, ''), code = h.get('c') || '';
-  const valid = /^https?:\/\/[^/\s]+$/.test(server) && /^[A-Za-z0-9]{3,16}$/.test(code);
-  const target = valid ? `${server}/join/${encodeURIComponent(code)}` : '';
+  // feat/stablelinks: a link may carry up to 3 addresses (s= repeats) and the tribe's id (t=). Each is tried in order;
+  // the first that answers as this tribe wins. Old links have one address and no id.
+  const A = window.TribeAddr;
+  const inv = A ? A.parseInvite(location.hash) : (() => { const q = new URLSearchParams(location.hash.slice(1)), u = (q.get('s') || '').replace(/\/+$/, ''), c = q.get('c') || ''; return { servers: /^https?:\/\/[^/\s]+$/.test(u) ? [u] : [], tribeId: '', code: c, valid: /^https?:\/\/[^/\s]+$/.test(u) && /^[A-Za-z0-9]{3,16}$/.test(c) }; })();
+  const code = inv.code, valid = inv.valid, servers = inv.servers;
+  let server = servers[0] || '';
+  const targetOf = s => `${s}/join/${encodeURIComponent(code)}`;
+  let target = valid ? targetOf(server) : '';
+  const plan = A ? A.planInvite(servers, location.protocol === 'https:') : { check: location.protocol === 'https:' ? servers.filter(u => /^https:/.test(u)) : servers, blind: location.protocol === 'https:' ? servers.filter(u => !/^https:/.test(u)) : [] };
 
   const nextSteps = () => OS === 'iphone' || OS === 'ipad'
     ? `<ol><li>Pick a name → <b>Join</b></li><li><b>Share → Add to Home Screen</b> <small>(signed in, opens like an app)</small></li><li>Open it from your Home Screen and tap <b>Turn on notifications</b></li></ol>`
@@ -73,7 +79,7 @@
 
   // p13: the tribe's computer is off. Remember the link (this browser) and keep checking; join as soon as it's back.
   const PEND = 'tribecode.pendingJoin';
-  const remember = () => { try { localStorage.setItem(PEND, JSON.stringify({ server, code, at: Date.now() })); } catch {} };
+  const remember = () => { try { localStorage.setItem(PEND, JSON.stringify({ server, servers, tribeId: inv.tribeId, code, at: Date.now() })); } catch {} };
   const forget = () => { try { localStorage.removeItem(PEND); } catch {} };
   let retryT = null;
   function offline(reason) {
@@ -82,18 +88,34 @@
       <p>You'll join as soon as it's back. We'll remember this link and keep checking while this page is open.</p>
       <p class="faint">Nothing is lost while it's off: everyone keeps their copy and catches up when it's back.</p>
       <div class="row faint"><span class="dot wait"></span><span>${esc(reason)}</span></div>
-      <button class="btn" id="retry">Try again now</button>`);
+      <button class="btn" id="retry">Try again now</button>
+      ${plan.blind.length && plan.check.length ? `<a class="btn sec" id="home-addr" href="${esc(targetOf(plan.blind[0]))}">On the same Wi-Fi? Open the home address</a>` : ''}`);
     $('#retry').onclick = () => { show('<div class="row"><span class="dot wait"></span><span>Checking the link…</span></div>'); check(); };
     clearTimeout(retryT); retryT = setTimeout(check, 15000);
   }
 
-  async function check() {
-    // A public https host can be checked from here; a plain http (same Wi-Fi) host can't (mixed content), so go straight there.
-    if (location.protocol === 'https:' && !/^https:/.test(server)) return go();
+  // Ask one address about the invite. Resolves { s, r } when it answers as this tribe, else null.
+  async function ask(s) {
     const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 7000);
     try {
-      const r = await fetch(`${server}/api/invites/${encodeURIComponent(code)}`, { signal: ctl.signal, cache: 'no-store' });
+      const r = await fetch(`${s}/api/invites/${encodeURIComponent(code)}`, { signal: ctl.signal, cache: 'no-store' });
       clearTimeout(t);
+      if (inv.tribeId && r.ok) { const j = await r.clone().json().catch(() => ({})); if (j.tribeId && j.tribeId !== inv.tribeId) return null; }   // another tribe lives there now
+      if (!r.ok && r.status !== 404 && r.status !== 410 && r.status !== 429) return null;
+      if (inv.tribeId && !r.ok) { const h = await fetch(`${s}/api/health`, { cache: 'no-store' }).then(x => x.json()).catch(() => ({})); if (h.tribeId && h.tribeId !== inv.tribeId) return null; }
+      return { s, r };
+    } catch (e) { clearTimeout(t); return e.name === 'AbortError' ? { s, timeout: true } : null; }
+  }
+
+  async function check() {
+    // A public https host can be checked from here; a plain http (same Wi-Fi) host can't (mixed content), so go straight there.
+    if (!plan.check.length) { target = targetOf(plan.blind[0]); return go(); }
+    try {
+      const answers = await Promise.all(plan.check.map(ask));
+      const hit = answers.find(x => x && x.r);
+      if (!hit) throw Object.assign(new Error('no answer'), { name: answers.some(x => x && x.timeout) ? 'AbortError' : 'Error' });
+      server = hit.s; target = targetOf(server);
+      const r = hit.r;
       if (r.status === 404 || r.status === 410) {
         forget();
         show(`<div class="k">Link unavailable</div><h1>${r.status === 410 ? 'This link has expired' : "This link doesn't work"}</h1><p>Ask your friend for a new one. In TribeCode it takes one tap: <b>Invite</b>.</p>`);
@@ -101,9 +123,9 @@
       }
       if (r.status === 429) { show(`<div class="k">Invite</div><h1>Too many tries</h1><p>Wait a minute, then try again.</p><button class="btn" id="retry">Try again</button>`); $('#retry').onclick = () => check(); return; }
       if (!r.ok) return offline(`The tribe answered with an error (${r.status}).`);
-      const inv = await r.json(); forget();
-      const dots = (inv.members || []).slice(0, 5).map(m => `<span style="background:${esc(m.color || '#6C7CFF')}">${esc((m.name || '?')[0].toUpperCase())}</span>`).join('');
-      show(`<div class="k">${esc(inv.invitedBy)} invited you</div><h1>Join ${inv.project ? `${esc(inv.project.emoji || '')} ${esc(inv.project.name)}` : esc(inv.tribe)}</h1>
+      const iv = await r.json(); forget();
+      const dots = (iv.members || []).slice(0, 5).map(m => `<span style="background:${esc(m.color || '#6C7CFF')}">${esc((m.name || '?')[0].toUpperCase())}</span>`).join('');
+      show(`<div class="k">${esc(iv.invitedBy)} invited you</div><h1>Join ${iv.project ? `${esc(iv.project.emoji || '')} ${esc(iv.project.name)}` : esc(iv.tribe)}</h1>
         ${dots ? `<div class="members">${dots}</div>` : ''}
         <div class="row"><span class="dot"></span><span>The tribe is on. Pick a name next.</span></div>
         ${nextSteps()}
@@ -112,7 +134,6 @@
       // (Not inside Messenger/Instagram: the banner above explains how to get to a real browser first.)
       if (phone && !(window.TribeInApp && window.TribeInApp.inApp)) setTimeout(go, 900);
     } catch (e) {
-      clearTimeout(t);
       offline(e.name === 'AbortError' ? 'No answer after 7 seconds. Checking again soon.' : 'No answer yet. Checking again soon.');
     }
   }
@@ -120,7 +141,7 @@
   addEventListener('hashchange', () => location.reload());
   if (!valid) {
     let pend = null; try { pend = JSON.parse(localStorage.getItem(PEND) || 'null'); } catch {}
-    const again = pend && pend.server && pend.code ? `<a class="btn" href="#s=${encodeURIComponent(pend.server)}&c=${encodeURIComponent(pend.code)}">Try the link you opened before</a>` : '';
+    const again = pend && pend.server && pend.code ? `<a class="btn" href="#${(pend.servers && pend.servers.length ? pend.servers : [pend.server]).map(u => 's=' + encodeURIComponent(u)).join('&')}${pend.tribeId ? '&t=' + encodeURIComponent(pend.tribeId) : ''}&c=${encodeURIComponent(pend.code)}">Try the link you opened before</a>` : '';
     show(`<div class="k">TribeCode</div><h1>This link is missing a piece</h1><p>Ask your friend to copy the invite link again.</p>
       ${again}<a class="btn sec" href="./">What is TribeCode?</a>`);
   } else check();

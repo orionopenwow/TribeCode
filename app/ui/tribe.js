@@ -10,7 +10,8 @@
     // A page served by a TribeCode server talks to that server. The Windows desktop app's own page is also http
     // (http://tauri.localhost), but that origin is the app's bundled files, not a server: every API call there came
     // back as index.html, so sign-in silently failed. The desktop app uses its saved server (its own on :4747).
-    if (/^https?:$/.test(location.protocol) && !/(^|\.)tauri\.localhost$/i.test(location.hostname)) return location.origin;
+    // feat/stablelinks: a page whose own address stopped answering may have switched to another address of the same tribe.
+    if (/^https?:$/.test(location.protocol) && !/(^|\.)tauri\.localhost$/i.test(location.hostname)) { const o = window.TribeAddr && window.TribeAddr.override(); return o ? o.to : location.origin; }
     return (S.get().server && S.get().server.url) || 'http://localhost:4747';
   }
   const token = () => (S.get().server && S.get().server.token) || '';
@@ -110,6 +111,37 @@
     waiting = false; const el = document.getElementById('cloud-note'); if (el) el.remove();
   }
 
+  // ---------- feat/stablelinks: the address book (addrbook.js) ----------
+  // While connected, remember the tribe's addresses. When this one stops answering, quietly try the others and move to
+  // the first that proves it is the same tribe. The outbox and the room you were in come along.
+  const A = () => window.TribeAddr;
+  let failing = false, lastFailover = 0;
+  function learnAddresses(tribe, addresses) {
+    const id = tribe && tribe.id; if (!A() || !id) return;
+    A().learn(id, { name: tribe.name, addresses, good: base() });
+    state.tribeId = id; emit('addresses', addresses || []);
+  }
+  function moveTo(u) {
+    const items = ob().slice(); let pj = ''; try { pj = localStorage.getItem(projKey()) || ''; } catch {}
+    const oldOb = OB(), from = base();
+    A().use(u, state.tribeId || (A().entry(null, from) || {}).tribeId, S);
+    if (base() === from) return false;
+    outbox = null; const here = ob(), ids = new Set(here.map(x => x.id));
+    items.forEach(x => { if (!ids.has(x.id)) here.push(x); }); obSave();
+    try { if (oldOb !== OB()) localStorage.removeItem(oldOb); if (pj) localStorage.setItem(projKey(), pj); } catch {}
+    emit('address-switched', { from, to: base() });
+    return true;
+  }
+  function tryOtherAddresses(me) {
+    if (!A() || failing || cloud || Date.now() - lastFailover < 8000) return;
+    failing = true;
+    A().failover(base(), token(), state.tribeId).then(u => {
+      failing = false; lastFailover = Date.now();
+      if (u && state.status !== 'online' && token() && moveTo(u)) { retry = 0; connect(); }
+      else emit('status', state);   // the words may change (moved to a new address)
+    }).catch(() => { failing = false; lastFailover = Date.now(); });
+  }
+
   function connect() {
     clearTimeout(retryTimer); retryTimer = null;
     // Replacing a socket: detach it first, or its close event would schedule yet another connect()
@@ -125,7 +157,8 @@
     sock.onmessage = e => {
       let m; try { m = JSON.parse(e.data); } catch { return; }
       emit('ws', m);   // every message, for feature modules (captions, typing, DMs…)
-      if (m.type === 'hello') { setProject(m.project, m.projects); }
+      if (m.type === 'hello') { setProject(m.project, m.projects); learnAddresses(m.tribe, m.addresses); }
+      if (m.type === 'addresses' && m.tribeId) learnAddresses({ ...(state.tribe || {}), id: m.tribeId }, m.addresses);
       if (m.type === 'chat' && m.message && m.message.cid) document.querySelectorAll(`.msg.pending[data-cid="${CSS.escape(m.message.cid)}"]`).forEach(el => el.remove());   // the outbox's instant bubble -> the real one
       if (m.type === 'hello') cloudJoined();   // cloud save: add this device's copy, then keep it fresh
       else if (cloud && (m.type === 'chat' || m.type === 'task' || m.type === 'doc' || m.type === 'presence')) cloudSoon();
@@ -169,6 +202,7 @@
           try { window.dispatchEvent(new CustomEvent('tribe-signed-out')); } catch {}
         }).catch(() => {});
       }
+      if (retry >= 2) tryOtherAddresses(me);   // feat/stablelinks
       const wait = Math.min(15000, 500 * 2 ** retry++);
       retryTimer = setTimeout(() => (cloud ? cloudRevive().then(r => (r === 'empty' ? waitForTribe() : null)) : Promise.resolve()).finally(connect), wait);   // cloud: the host may have napped
     };
@@ -247,5 +281,6 @@
     queue, outbox: () => ob().slice(), flush, newId: cid,
     announce(text) { if (sock && sock.readyState === 1) sock.send(JSON.stringify({ type: 'announce', text })); },
     async probe() { try { return await api('/health'); } catch { return null; } },
+    moved: () => !!(A() && state.status !== 'online' && A().moved(state.tribeId, base())),   // feat/stablelinks
   };
 })();
