@@ -32,13 +32,13 @@
 .rt > .rt-q { border-left: 2px solid var(--edge); padding-left: 14px; color: var(--muted); margin: 0; }
 .rt > .rt-hr { padding: .7em 0; cursor: default; user-select: none; }
 .rt > .rt-hr hr { margin: 0; border: 0; border-top: 1px solid var(--edge); }
-.rt > .rt-code { margin: .3em 0; padding: 10px 12px; background: var(--surface-2); border: 1px solid var(--edge); border-radius: 8px; font: 13.5px/1.6 var(--mono); color: var(--text);
+.rt > .rt-code { margin: .3em 0; padding: 10px 12px; background: var(--surface-2); border: 1px solid var(--edge); border-radius: 8px; font: 13.5px/1.6 var(--code); color: var(--text);
   white-space: pre-wrap; overflow-wrap: anywhere; tab-size: 2; }
 .rt > .rt-table { margin: .3em 0; max-width: 100%; overflow-x: auto; }
 .rt > .rt-table table { margin: 0; border-collapse: collapse; font-size: 14px; }
 .rt > .rt-table th, .rt > .rt-table td { min-width: 4em; border: 1px solid var(--edge); padding: 6px 10px; text-align: left; vertical-align: top; white-space: pre-wrap; }
 .rt > .rt-table th { background: var(--surface-2); font-weight: 600; }
-.rt code { font-family: var(--mono); font-size: .86em; background: var(--surface-2); border: 1px solid var(--edge); border-radius: 4px; padding: 1px 5px; }
+.rt code { font-family: var(--code); font-size: .86em; background: var(--surface-2); border: 1px solid var(--edge); border-radius: 4px; padding: 1px 5px; }
 .rt a { color: var(--accent-ink); text-underline-offset: 2px; cursor: text; }
 .rt u { text-underline-offset: 3px; }
 @media (max-width: 820px) {

@@ -27,7 +27,7 @@
 .sp-menu[hidden] { display: none; }
 .sp-menu button { display: flex; justify-content: space-between; align-items: center; gap: 16px; text-align: left; padding: 8px 10px; border: 0; border-radius: var(--r-sm); background: none; color: var(--text); font: 500 13px var(--font); cursor: pointer; }
 .sp-menu button:hover, .sp-menu button:focus-visible { background: var(--surface-2); outline: 0; }
-.sp-menu kbd { font: 400 11px var(--mono); color: var(--faint); }
+.sp-menu kbd { font: 400 11px var(--code); color: var(--faint); }
 .sp-menu hr { border: 0; border-top: 1px solid var(--border); margin: 4px 0; width: 100%; }
 .sp-said:empty { display: none; }
 .sp-said { display: grid; gap: 6px; border-top: 1px solid var(--border); padding-top: 8px; margin-top: 4px; }

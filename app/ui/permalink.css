@@ -19,7 +19,7 @@
 .pl-step[data-state="now"] .pl-num { border-color: var(--accent); color: var(--accent); }
 .pl-step[data-state="done"] .pl-num { border-color: var(--live); color: var(--live); }
 .pl-url { margin: 0; display: flex; flex-direction: column; gap: 4px; }
-.pl-url code { font: 13px var(--mono); color: var(--text); word-break: break-all; }
+.pl-url code { font: 13px var(--code); color: var(--text); word-break: break-all; }
 .pl-msg { margin: 0; font-size: 13px; color: var(--text); }
 .pl-acts { display: flex; gap: 8px; }
 .pl-acts .btn { min-height: 40px; }

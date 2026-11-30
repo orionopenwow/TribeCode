@@ -138,7 +138,7 @@ body.mk-page-on #view-market.hidden { display: block !important; }   /* phone co
 .mk-does { border: 1px solid var(--edge); border-radius: var(--r-sm); background: var(--canvas); padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; }
 .mk-does h6, .mk-picker h6 { font-family: var(--mono); font-size: 11.5px; font-weight: 500; letter-spacing: .1em; text-transform: uppercase; color: var(--faint); margin: 0; }
 .mk-does p { margin: 0; font-size: 13.5px; line-height: 1.55; color: var(--text); }
-.mk-code { margin: 4px 0 0; padding: 10px 12px; border: 1px solid var(--edge); border-radius: var(--r-sm); background: var(--surface); font-family: var(--mono); font-size: 12px; line-height: 1.5; color: var(--muted); white-space: pre-wrap; overflow-wrap: anywhere; max-height: 220px; overflow: auto; }
+.mk-code { margin: 4px 0 0; padding: 10px 12px; border: 1px solid var(--edge); border-radius: var(--r-sm); background: var(--surface); font-family: var(--code); font-size: 12px; line-height: 1.5; color: var(--muted); white-space: pre-wrap; overflow-wrap: anywhere; max-height: 220px; overflow: auto; }
 .mk-links { display: flex; flex-wrap: wrap; gap: 8px; }
 .mk-links .btn { text-decoration: none; }
 .mk-meta { display: grid; grid-template-columns: max-content 1fr; gap: 8px 16px; font-size: 13.5px; margin: 0; padding: 14px 0; border-top: 1px solid var(--edge); border-bottom: 1px solid var(--edge); }
@@ -272,7 +272,7 @@ body.mk-page-on #view-market.hidden { display: block !important; }   /* phone co
 .ma .ma-t { fill: var(--text); font-size: 14px; font-weight: 650; }
 .ma .ma-b { fill: var(--text); font-size: 12px; }
 .ma .ma-m { fill: var(--muted); font-family: var(--mono); font-size: 11px; }
-.ma .ma-code { fill: currentColor; font-family: var(--mono); font-size: 12px; }
+.ma .ma-code { fill: currentColor; font-family: var(--code); font-size: 12px; }
 .ma .ma-dim { fill: var(--muted); }
 .ma .ma-sm { font-size: 10.5px; }
 .ma .ma-inv { fill: var(--surface); }

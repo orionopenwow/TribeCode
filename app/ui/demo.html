@@ -25,7 +25,8 @@
 :root { --c: #12151A; --s: #1B2028; --s2: #222833; --s3: #2A313C; --b: #2A313C; --o: #F26B1D; --t: #38C6B1; --i: #6C7CFF; --w: #F8FAFC; --m: #94A3B8;
   --txt: #E2E8F0; --ok: #3BD16F; --no: #FF6F8E; --rail: #0F1216; --nest: #151920;
   --tline: rgba(56,198,177,.45); --ttint: rgba(56,198,177,.08);
-  --mono: 'JetBrains Mono', 'Cascadia Code', 'SF Mono', ui-monospace, Menlo, Consolas, monospace;
+  --code: 'JetBrains Mono', 'Cascadia Code', 'SF Mono', ui-monospace, Menlo, Consolas, monospace;
+  --mono: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;   /* labels use the app's sans; monospace only for code (--code) */
   --sat: env(safe-area-inset-top); --sab: env(safe-area-inset-bottom); --sal: env(safe-area-inset-left); --sar: env(safe-area-inset-right); }
 html, body { margin: 0; background: var(--c); color: var(--m); font: 15px/1.45 Inter, system-ui, -apple-system, 'Segoe UI', sans-serif; -webkit-font-smoothing: antialiased; -webkit-text-size-adjust: 100%; }
 html, body { overflow-x: hidden; }
@@ -166,7 +167,7 @@ h1.hi { margin: 0 0 6px; color: var(--w); font: 800 26px/1.15 'Inter Display', I
 .row.me:not(.head) .bub { border-top-right-radius: 6px; }
 .row.me:not(.tail) .bub { border-bottom-right-radius: 6px; }
 .row.claude .bub { border-color: var(--tline); }
-.bub code { font: 13px var(--mono); background: var(--s2); border: 1px solid var(--b); border-radius: 6px; padding: 1px 5px; white-space: nowrap; }
+.bub code { font: 13px var(--code); background: var(--s2); border: 1px solid var(--b); border-radius: 6px; padding: 1px 5px; white-space: nowrap; }
 .bub b { color: var(--w); font-weight: 600; }
 .row.me .bub b { color: #fff; }
 .bub.media { padding: 0; overflow: hidden; background: var(--s2); line-height: 0; }
@@ -258,7 +259,7 @@ h1.hi { margin: 0 0 6px; color: var(--w); font: 800 26px/1.15 'Inter Display', I
 .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .thumb img.px { image-rendering: pixelated; object-fit: contain; padding: 14px; }
 .thumb .docp { width: 70%; display: grid; gap: 6px; } .thumb .docp i { display: block; height: 5px; border-radius: 3px; background: var(--s3); } .thumb .docp i:first-child { width: 60%; background: #475569; }
-.thumb .codep { font: 10px/1.5 var(--mono); color: var(--m); white-space: pre; padding: 10px; width: 100%; height: 100%; text-align: left; }
+.thumb .codep { font: 10px/1.5 var(--code); color: var(--m); white-space: pre; padding: 10px; width: 100%; height: 100%; text-align: left; }
 .thumb .codep .kw { color: var(--o); } .thumb .codep .fn { color: var(--t); }
 .thumb .wave i { background: var(--t); }
 .fmeta { padding: 8px 10px; display: flex; gap: 8px; align-items: center; min-width: 0; }
@@ -771,8 +772,8 @@ h1.hi { margin: 0 0 6px; color: var(--w); font: 800 26px/1.15 'Inter Display', I
 .pf-sw { width: 30px; height: 18px; border-radius: 9px; background: var(--b); position: relative; flex: none !important; }
 .pf-sw i { position: absolute; top: 3px; left: 3px; width: 12px; height: 12px; border-radius: 50%; background: var(--m); }
 .pf-sw.on { background: var(--t); } .pf-sw.on i { left: 15px; background: #fff; }
-.ctxp { padding: 12px; } .ctxp pre { margin: 8px 0 0; padding: 10px; border: 1px solid var(--b); border-radius: 8px; background: var(--c); font: 11.5px/1.6 var(--mono); color: var(--txt); white-space: pre-wrap; }
-.ccp code { display: block; margin: 8px 0 10px; padding: 10px; border: 1px solid var(--b); border-radius: 8px; background: var(--c); font: 11.5px/1.5 var(--mono); color: var(--t); overflow-wrap: anywhere; }
+.ctxp { padding: 12px; } .ctxp pre { margin: 8px 0 0; padding: 10px; border: 1px solid var(--b); border-radius: 8px; background: var(--c); font: 11.5px/1.6 var(--code); color: var(--txt); white-space: pre-wrap; }
+.ccp code { display: block; margin: 8px 0 10px; padding: 10px; border: 1px solid var(--b); border-radius: 8px; background: var(--c); font: 11.5px/1.5 var(--code); color: var(--t); overflow-wrap: anywhere; }
 /* right panel: in the room, or a person */
 .side { display: flex; flex-direction: column; min-height: 0; overflow-y: auto; background: var(--nest); border-left: 1px solid var(--b); }
 .pp-scrim { display: none; }
@@ -1038,7 +1039,7 @@ h1.hi { margin: 0 0 6px; color: var(--w); font: 800 26px/1.15 'Inter Display', I
 .ws-c { background: var(--s); border: 1px solid var(--b); border-radius: 12px; overflow: hidden; text-align: left; padding: 0; color: var(--m); }
 .ws-c .th { height: 110px; display: grid; place-items: center; background: var(--c); border-bottom: 1px solid var(--b); overflow: hidden; }
 .ws-c .th img { width: 56px; image-rendering: pixelated; }
-.ws-c .th pre { margin: 0; padding: 10px 12px; width: 100%; height: 100%; font: 10px/1.5 var(--mono); color: var(--m); text-align: left; white-space: pre; }
+.ws-c .th pre { margin: 0; padding: 10px 12px; width: 100%; height: 100%; font: 10px/1.5 var(--code); color: var(--m); text-align: left; white-space: pre; }
 .ws-c .th pre b { color: var(--t); font-weight: 400; }
 .ws-c .mt2 { padding: 9px 11px; line-height: 1.3; } .ws-c .mt2 b { display: block; color: var(--w); font-size: 13.5px; font-weight: 600; } .ws-c .mt2 small { font-size: 12px; }
 /* new project */

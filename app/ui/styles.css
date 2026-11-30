@@ -3,7 +3,8 @@
 :root {
   --font: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --display: 'Inter Display', 'Inter', system-ui, sans-serif;
-  --mono: 'JetBrains Mono', 'Cascadia Code', 'SF Mono', ui-monospace, Menlo, Consolas, monospace;
+  --code: 'JetBrains Mono', 'Cascadia Code', 'SF Mono', ui-monospace, Menlo, Consolas, monospace;   /* code, keys, paths: only where text is code */
+  --mono: var(--font);   /* labels and eyebrows: the app's own rounded sans (Camp: no monospace in the UI) */
   --accent: #F26B1D; --accent-2: #38C6B1; --peer: #6C7CFF; --ember: #FF6F8E; --amber: #FFB86B; --online: #3BD16F;
   --brand: var(--accent); --live: var(--accent-2); --alert: var(--ember);
   --r-sm: 8px; --r: 12px; --r-lg: 16px;
@@ -51,7 +52,7 @@ input, select { font: inherit; color: inherit; }
 ::-webkit-scrollbar-track { background: transparent; }
 svg.i { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 2;   /* the thicker phone-rack weight, on desktop too */ stroke-linecap: round; stroke-linejoin: round; flex: none; }
 .hidden { display: none !important; }
-kbd, .kbd { font-family: var(--mono); font-size: 12px; line-height: 1.5; padding: 0 5px; border-radius: 4px; border: 1px solid var(--edge); color: var(--muted); background: var(--surface-2); }
+kbd, .kbd { font-family: var(--code); font-size: 12px; line-height: 1.5; padding: 0 5px; border-radius: 4px; border: 1px solid var(--edge); color: var(--muted); background: var(--surface-2); }
 
 /* ---------- app shell: one flat window, edge-to-edge bento panels split by hairlines ---------- */
 .shell { position: relative; z-index: 1; height: 100vh; padding: 12px; }
@@ -166,7 +167,7 @@ kbd, .kbd { font-family: var(--mono); font-size: 12px; line-height: 1.5; padding
 .brain-status .ico { width: 34px; height: 34px; border-radius: var(--r-sm); display: grid; place-items: center; background: var(--chip); color: var(--accent-ink); flex: none; }
 .brain-status.ok .ico { background: var(--live-tint); color: var(--live-ink); }
 .brain-status small { display: block; color: var(--faint); font-size: 12px; margin-top: 2px; }
-.code { font-family: var(--mono); font-size: 12.5px; background: var(--canvas); border: 1px solid var(--edge); padding: 10px 12px; border-radius: var(--r-sm); color: var(--muted); }
+.code { font-family: var(--code); font-size: 12.5px; background: var(--canvas); border: 1px solid var(--edge); padding: 10px 12px; border-radius: var(--r-sm); color: var(--muted); }
 .radio { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: var(--r-sm); border: 1px solid var(--edge); margin-bottom: 8px; font-size: 13.5px; width: 100%; text-align: left; background: var(--canvas); transition: border-color .15s var(--ease); }
 .radio.on { border-color: var(--accent); background: var(--surface-2); }
 .radio .r { width: 16px; height: 16px; border-radius: 50%; border: 1.5px solid var(--faint); flex: none; }

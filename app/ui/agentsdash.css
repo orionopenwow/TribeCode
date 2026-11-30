@@ -58,7 +58,7 @@
 .ad-rows > * + * { border-top: 1px solid var(--stroke); }
 .ad-more { align-self: flex-start; font-size: 14px; }
 .ad-foot { margin: 0; font-size: 13px; color: var(--faint); }
-.ad-card code { font-family: var(--mono); font-size: 12.5px; color: var(--peer-ink); overflow-wrap: anywhere; }
+.ad-card code { font-family: var(--code); font-size: 12.5px; color: var(--peer-ink); overflow-wrap: anywhere; }
 
 /* tonal buttons for repeated actions (burnt rust stays for the one main action) */
 .ad-btn { height: 36px; padding: 0 14px; font-size: 14px; flex: none; }

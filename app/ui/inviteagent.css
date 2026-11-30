@@ -7,7 +7,7 @@
 .ic-check { color: var(--live); font-weight: 700; }
 .ic-steps li.done { color: var(--muted); text-decoration: line-through; }
 .ic-steps li.now b { color: var(--live); font-weight: 600; }
-.ic-steps code { font-family: var(--mono); font-size: 12.5px; }
+.ic-steps code { font-family: var(--code); font-size: 12.5px; }
 .ic-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 0 0 10px; }
 .ic-flex { flex: 1; }
 .ic-small { font-size: 12px; line-height: 1.5; }
@@ -46,7 +46,7 @@
 .ic-approve { margin: 10px 0 0; padding: 12px; border: 1px solid var(--edge); border-radius: var(--r-ctl, 8px); background: var(--surface); }
 .ic-approve .ic-row { margin: 0; }
 .ic-codelab, .ic-askline { display: block; margin: 0 0 8px; font-size: 13px; line-height: 1.5; color: var(--text); max-width: 65ch; }
-.ic-code { width: 130px; font-family: var(--mono); letter-spacing: .12em; text-transform: uppercase; }
+.ic-code { width: 130px; font-family: var(--code); letter-spacing: .12em; text-transform: uppercase; }
 .ic-other { margin: 14px 0 0; }
 /* the picker: one chip per agent, a small glyph, a dot when you already have one of that kind */
 .ic-kinds { margin: 0 0 14px; }

@@ -130,7 +130,7 @@ body.wl-on { overflow: hidden; }
 .wu-e { font-size: 30px; line-height: 1; margin-bottom: 6px; animation: wu-bob 2.4s ease-in-out infinite; animation-delay: calc(var(--i) * .35s + .5s); }
 @keyframes wu-bob { 0%, 100% { transform: none; } 50% { transform: translateY(-3px); } }
 .wu b { font-size: 15px; } .wu small { color: var(--muted); font-size: 13px; line-height: 1.35; }
-.wu-code { margin-top: 8px; min-height: 22px; padding: 3px 8px; border-radius: 6px; background: var(--raised, #1D2021); color: var(--teal, #38C6B1); font: 12px/16px var(--mono); }
+.wu-code { margin-top: 8px; min-height: 22px; padding: 3px 8px; border-radius: 6px; background: var(--raised, #1D2021); color: var(--teal, #38C6B1); font: 12px/16px var(--code); }
 .wu-code::after { content: ''; display: inline-block; width: 6px; height: 12px; margin-left: 2px; vertical-align: -1px; background: currentColor; animation: wu-blink 1s steps(1) infinite; }
 @keyframes wu-blink { 50% { opacity: 0; } }
 .wu-ai { display: inline-flex; align-items: center; gap: 4px; margin-top: 8px; }

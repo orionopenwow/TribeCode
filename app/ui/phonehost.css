@@ -28,7 +28,7 @@
 .ph-steps { margin: 0; padding: 0 0 0 22px; display: grid; gap: 10px; font-size: 14px; line-height: 1.5; color: var(--text); }
 .ph-steps li::marker { color: var(--faint); font: 600 12px var(--mono); }
 .ph-code { display: flex; align-items: center; gap: 8px; margin-top: 8px; padding: 8px 8px 8px 10px; border: 1px solid var(--edge); border-radius: 10px; background: var(--canvas); }
-.ph-code code { flex: 1; min-width: 0; font: 12px/1.45 var(--mono); color: var(--muted); word-break: break-all; }
+.ph-code code { flex: 1; min-width: 0; font: 12px/1.45 var(--code); color: var(--muted); word-break: break-all; }
 .ph-note { margin: 12px 0 0; font-size: 12.5px; line-height: 1.5; color: var(--muted); }
 .ph-lead { margin: 0 2px 12px; font-size: 13px; color: var(--muted); }
 .ph-lab { display: block; margin: 10px 2px 6px; font-size: 13px; font-weight: 600; }

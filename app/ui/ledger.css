@@ -105,7 +105,7 @@
 .lg-way p { margin: 6px 0 0; font-size: 13.5px; line-height: 1.6; color: var(--muted); max-width: 65ch; }
 .lg-way .eyebrow { margin: 0; }
 .lg-way a { color: var(--accent-ink); }
-.lg-code { display: block; margin-top: 8px; padding: 9px 11px; border: 1px solid var(--edge); border-radius: var(--r-sm); background: var(--canvas); font: 500 12px/1.5 var(--mono); color: var(--text); overflow-wrap: anywhere; user-select: all; }
+.lg-code { display: block; margin-top: 8px; padding: 9px 11px; border: 1px solid var(--edge); border-radius: var(--r-sm); background: var(--canvas); font: 500 12px/1.5 var(--code); color: var(--text); overflow-wrap: anywhere; user-select: all; }
 .lg-keyform, .lg-row-acts { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; } .lg-keyform .input { flex: 1 1 200px; min-width: 0; font-family: var(--mono); }
 
 /* seat autopilot */

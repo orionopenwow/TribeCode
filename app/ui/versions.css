@@ -33,7 +33,7 @@
 .vr-files { margin: 0 0 10px; padding: 0; list-style: none; display: grid; gap: 2px; }
 .vr-files li { display: flex; align-items: center; gap: 10px; padding: 4px 6px; border-radius: 6px; font-size: 12.5px; }
 .vr-files li:hover { background: var(--surface-2); }
-.vr-files code { flex: 1; min-width: 0; font: 12px var(--mono); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vr-files code { flex: 1; min-width: 0; font: 12px var(--code); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .vr-n i { font: 500 11px var(--mono); font-style: normal; }
 .vr-n .add, .vr-diff .add { color: var(--live-ink); }
 .vr-n .del, .vr-diff .del { color: var(--alert); }
@@ -41,7 +41,7 @@
 .vr-acts .btn svg { margin-right: 4px; }
 .vr-tagf { display: flex; gap: 4px; }
 .vr-tagf .input { width: 170px; }
-.vr-diff { margin: 8px 0 0; padding: 10px; max-height: 340px; overflow: auto; border: 1px solid var(--edge); border-radius: var(--r-sm, 8px); background: var(--canvas); font: 12px/1.5 var(--mono); white-space: pre; }
+.vr-diff { margin: 8px 0 0; padding: 10px; max-height: 340px; overflow: auto; border: 1px solid var(--edge); border-radius: var(--r-sm, 8px); background: var(--canvas); font: 12px/1.5 var(--code); white-space: pre; }
 .vr-diff .hunk { color: var(--peer-ink, var(--muted)); }
 .vr-diff .meta { color: var(--faint); }
 @media (max-width: 820px) { .vr-body { grid-template-columns: 1fr; } .vr-list, .vr-detail { max-height: 40dvh; } }
@@ -52,7 +52,7 @@
 .vr-who { display: flex; align-items: center; gap: 6px; }
 .vr-who .input { min-height: 32px; height: 32px; padding: 2px 8px; font-size: 12.5px; width: auto; max-width: 200px; }
 .vr-path { display: flex; align-items: center; gap: 6px; }
-.vr-path code { font: 12px var(--mono); }
+.vr-path code { font: 12px var(--code); }
 .vr-path .linkish { min-height: 32px; font-size: 12.5px; }
 .vr-av { flex: none; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: var(--av, var(--peer)); color: var(--canvas); font: 700 11px/1 var(--mono); }
 .vr-av.ai { border-radius: 6px; }

@@ -22,7 +22,7 @@
     },
     "mono": {
       "$type": "fontFamily",
-      "$value": "'JetBrains Mono', 'Cascadia Code', 'SF Mono', ui-monospace, Menlo, Consolas, monospace",
+      "$value": "var(--font)",
       "css": "var(--mono)"
     }
   },

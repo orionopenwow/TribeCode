@@ -7,7 +7,7 @@
 - **Zero-gloss flat matte surfaces.** Every element (brand mark, cards, buttons) is unshaded solid geometry: no specular highlights, no drop-shadow bloat. Depth comes only from **background luminance steps** and **crisp 1px borders**. A barely visible matte grain on the canvas is allowed; glowing radial gradients are not.
 - **Faceted geometric silhouette.** Icons (the flame, the brackets) use sharp, intentional angular cuts that suggest structure and code, with no internal 3D facets. Organic warmth (the campfire) meets the rigid precision of syntax.
 - **Editorial spot illustrations.** Flat, minimalist mid-century/editorial vector: people and objects built from clean, overlapping matte shapes. No tech renders, no 3D, no gradients.
-- **Utilitarian bento architecture.** A disciplined modular bento grid with hairline borders, a geometric + monospaced type pairing, and generous negative space. It should feel like a native desktop IDE.
+- **Utilitarian bento architecture.** A disciplined modular bento grid with hairline borders, one rounded sans (Inter) everywhere, monospace only for code, and generous negative space. It should feel like a native desktop IDE.
 
 ## 2. Palette: "Warm Hearth in a Dark Terminal"
 
@@ -43,7 +43,7 @@ Light mode mirrors the same rules: paper canvas `#F4F5F7`, white cards, `#DADFE6
   - Primary button or badge: solid `#F26B1D` fill + `#FFFFFF` text.
   - Secondary button (e.g. "Read Docs"): `#1B2028` fill + `#2A313C` border + white text.
   - Live pill: `#1B2028` fill + teal dot/text.
-- **Typography:** headlines in Stark White (Inter Display ExtraBold, tight tracking); body in Cool Slate (Inter); labels, eyebrows, stats, paths and code in monospace (`JetBrains Mono`, `Cascadia Code`, `SF Mono`, `ui-monospace`). Ember Orange in text is reserved for the brand compound word ("Code") and active inline links.
+- **Typography:** headlines in Stark White (Inter Display ExtraBold, tight tracking); body in Cool Slate (Inter); labels, eyebrows and stats in the same sans (Camp, 2026-11-30: no monospace or pixel-looking text in the UI); only code, keyboard keys and file paths use monospace (`--code`: `JetBrains Mono`, `Cascadia Code`, `SF Mono`, `ui-monospace`). The old `--mono` token now points at the sans, so existing labels follow. Ember Orange in text is reserved for the brand compound word ("Code") and active inline links.
 - **Radii:** 8px controls, 12px cards, 16px panels/windows. Corners on the brand mark stay sharp.
 - **Motion:** short and functional (120–220 ms ease-out), opacity/translate only. Respect `prefers-reduced-motion`. A speaking indicator is a solid teal ring, not a halo.
 - **Icons:** 1.6px line icons (Lucide style); only status dots, avatars and the flame are filled.
@@ -52,7 +52,7 @@ Light mode mirrors the same rules: paper canvas `#F4F5F7`, white cards, `#DADFE6
 
 Every screen reads top to bottom as a few clear sections, not a wall of cards.
 
-- **Each section gets a mono eyebrow and a clear title.** The eyebrow (`.eyebrow`: monospace, 10.5px, uppercase, `.08em` tracking, faint) says what kind of thing it is ("Needs you", "Living notes", "Suggested"); the title (`.sec-head h2`: Inter Display, bold) says what it is ("1 approval", "The project journal", "Up next"). Never repeat the same word in both, or in the screen's header.
+- **Each section gets an eyebrow and a clear title.** The eyebrow (`.eyebrow`: the sans, 10.5px, uppercase, `.08em` tracking, faint) says what kind of thing it is ("Needs you", "Living notes", "Suggested"); the title (`.sec-head h2`: Inter Display, bold) says what it is ("1 approval", "The project journal", "Up next"). Never repeat the same word in both, or in the screen's header.
 - **One hero card per screen.** Only the single most important thing gets the raised surface (`#1E242D`), the 1px border and the 3px Ember edge (`.hero-card`): the approvals that need you on Updates, the pinned repo on Docs, today's focus on Home. Everything else is a plain surface card or a list.
 - **Long text gets a reading layout.** Line-height 1.6, about 65 characters per line (`max-width: 65ch`), its own calm space. Docs, journals, approval details and standups use it.
 - **Spacing: generous on desktop, tight on phones.** Sections sit 40px apart on desktop and 26–28px on phones; phones drop page headers and repeated labels so content starts near the top.
@@ -88,7 +88,7 @@ Tokens live in [`app/ui/tokens.css`](../app/ui/tokens.css) (app) and at the top 
 ## 8. Navigation
 
 - **Left sidebar = communication and core only.** Under the project header (the workspace switcher: tribe, the project's views Overview · Board · Repo · Timeline, pinned projects, collaborative rooms, personal scratchpad, new project, paste an invite link) sit four rows: **Chat & Streams** (#general, #agents and DMs fold out under it), **Docs & Files**, **Tasks & Board**, **Agents Hub**. Settings and Invite friends sit at the bottom. Nothing else gets a row: Updates live in the bell, the huddle in the chat header's call button (the sidebar shows it only while live, the call button gets a Teal dot), Capture to notes in the profile menu.
-- **Workspaces are tabbed.** Tasks & Board (Board · Bugs · Proposals · Milestones · Calendar · Repo · Visuals, plus Roles and Requests when they apply) and Agents Hub (Agents · Your agents · Ownership · Conflicts · Hand-offs · Reviews · Daily plan · Secretary) open on their last tab. The tab bar is a mono eyebrow over a flat row with a 2px Ember underline on the current tab. Deep links: `#/tasks/bugs`, `#/agents/conflicts`. Breadcrumbs read View › Tab.
+- **Workspaces are tabbed.** Tasks & Board (Board · Bugs · Proposals · Milestones · Calendar · Repo · Visuals, plus Roles and Requests when they apply) and Agents Hub (Agents · Your agents · Ownership · Conflicts · Hand-offs · Reviews · Daily plan · Secretary) open on their last tab. The tab bar is an eyebrow over a flat row with a 2px Ember underline on the current tab. Deep links: `#/tasks/bugs`, `#/agents/conflicts`. Breadcrumbs read View › Tab.
 - **No project selected:** the Global Hub (`#/hub`) is the main screen and the four rows become Hub · Global docs · All repos · Agent fleet.
 - **The right panel is contextual.** "In the room" lists people, agents and helpers (Secretary, local model, repo autopilot) and the private scratchpad; clicking an agent opens its detail there (task, hand-offs, conflicts, reviews, recent timeline). It hides with the X in its own corner and comes back from a slim tab on the main column's right edge.
 - **The Guide is tucked away** (`app/ui/guide.js`, pages in `docs/guide/`): no row, no floating button. It opens from the profile menu (phones: the profile sheet), Ctrl K and the "? Guide" link at the bottom of Settings, as a reading layer like the Workshop.

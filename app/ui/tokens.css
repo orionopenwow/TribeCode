@@ -11,6 +11,7 @@
   --body: #94A3B8;     /* Cool Slate */
   --online: #3BD16F;
   --alert: #FF6F8E;
-  --mono: 'JetBrains Mono', 'Cascadia Code', 'SF Mono', ui-monospace, Menlo, Consolas, monospace;
+  --code: 'JetBrains Mono', 'Cascadia Code', 'SF Mono', ui-monospace, Menlo, Consolas, monospace;
+  --mono: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;   /* labels use the app's sans; monospace only for code (--code) */
   --r-ctl: 8px; --r-card: 12px; --r-panel: 16px;
 }

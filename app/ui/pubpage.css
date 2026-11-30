@@ -13,7 +13,7 @@ p, li { max-width: 65ch; }
 ul, ol { padding-left: 20px; }
 li { margin: 4px 0; }
 a { color: var(--brand); }
-code { font: 14px var(--mono); color: var(--white); }
+code { font: 14px var(--code); color: var(--white); }
 .meta { font: 12.5px var(--mono); color: var(--body); }
 .small { font-size: 13.5px; }
 footer { margin-top: 40px; border-top: 1px solid var(--border); padding-top: 14px; font-size: 14px; }

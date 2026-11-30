@@ -49,7 +49,7 @@ body.dz-on .fx-drop, body.dz-on .dc-drop { display: none !important; }
 .dz-secrets { padding: 12px 14px; border: 1px solid var(--alert); border-radius: var(--r); background: var(--surface-2); font-size: 13.5px; }
 .dz-secrets > b { color: var(--ember-ink); }
 .dz-secrets ul { margin: 6px 0; padding-left: 18px; color: var(--muted); }
-.dz-secrets code { font-family: var(--mono); font-size: 12px; }
+.dz-secrets code { font-family: var(--code); font-size: 12px; }
 .dz-dups { display: grid; gap: 8px; font-size: 13.5px; }
 .dz-seg { display: inline-flex; border: 1px solid var(--border); border-radius: var(--r-sm); overflow: hidden; width: max-content; max-width: 100%; }
 .dz-seg button { min-height: 36px; padding: 0 14px; background: var(--surface); border: 0; border-right: 1px solid var(--border); color: var(--muted); font: inherit; font-size: 13px; cursor: pointer; }
@@ -79,7 +79,7 @@ body.dz-on .fx-drop, body.dz-on .dc-drop { display: none !important; }
 .dz-card { display: grid; gap: 6px; margin-top: 6px; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--r); background: var(--surface); font-size: 12.5px; color: var(--muted); }
 .dz-card p { margin: 0; }
 .dz-card small { color: var(--faint); font-family: var(--mono); font-size: 11px; text-transform: uppercase; letter-spacing: .06em; }
-.dz-card code { font-family: var(--mono); font-size: 12px; overflow-wrap: anywhere; }
+.dz-card code { font-family: var(--code); font-size: 12px; overflow-wrap: anywhere; }
 .dz-chips { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
 .dz-chips span { padding: 2px 8px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--border); font-family: var(--mono); font-size: 11px; color: var(--muted); }
 .dz-sw { width: 14px; height: 14px; border-radius: 4px; border: 1px solid var(--border); display: inline-block; }

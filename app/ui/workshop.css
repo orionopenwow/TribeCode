@@ -97,7 +97,7 @@
 .ws-th-cap { font-family: var(--mono); font-size: 12px; color: var(--faint); max-width: 90%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ws-code { place-items: stretch; display: flex; flex-direction: column; padding: 10px 12px; gap: 6px; }
 .ws-th-file { font-family: var(--mono); font-size: 12px; color: var(--live-ink); }
-.ws-code pre { flex: 1; margin: 0; font-family: var(--mono); font-size: 12px; line-height: 1.55; color: var(--muted); white-space: pre; overflow: hidden; }
+.ws-code pre { flex: 1; margin: 0; font-family: var(--code); font-size: 12px; line-height: 1.55; color: var(--muted); white-space: pre; overflow: hidden; }
 
 /* ---------- pending suggestions ---------- */
 .ws-pend { display: flex; flex-direction: column; border: 1px solid var(--edge); border-radius: var(--r); background: var(--surface); }
@@ -119,7 +119,7 @@
 /* ---------- empty ---------- */
 .ws-empty { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; padding: 26px 24px; border: 1px dashed var(--edge); border-radius: var(--r); color: var(--muted); font-size: 14px; line-height: 1.6; max-width: 72ch; }
 .ws-empty b { color: var(--text); font-size: 15px; }
-.ws-empty code, .ws-m-lead code { font-family: var(--mono); font-size: 12.5px; color: var(--text); background: var(--surface-2); padding: 1px 5px; border-radius: 4px; }
+.ws-empty code, .ws-m-lead code { font-family: var(--code); font-size: 12.5px; color: var(--text); background: var(--surface-2); padding: 1px 5px; border-radius: 4px; }
 .ws-rej { margin-top: 12px; font-size: 12.5px; }
 
 /* ---------- detail drawer ---------- */
@@ -147,7 +147,7 @@
 .ws-dl dd { color: var(--text); margin: 0; min-width: 0; overflow-wrap: anywhere; }
 .ws-tag { font-family: var(--mono); font-size: 12.5px; color: var(--muted); border: 1px solid var(--edge); border-radius: 5px; padding: 0 6px; }
 .ws-check { display: flex; flex-direction: column; gap: 6px; padding: 12px 14px; border: 1px solid var(--edge); border-radius: var(--r); background: var(--canvas); font-size: 13px; }
-.ws-check code { font-family: var(--mono); font-size: 12px; background: var(--surface-2); padding: 1px 6px; border-radius: 4px; }
+.ws-check code { font-family: var(--code); font-size: 12px; background: var(--surface-2); padding: 1px 6px; border-radius: 4px; }
 .ws-check p { color: var(--muted); }
 .ws-check .faint { font-size: 12px; }
 .ws-files { display: flex; flex-direction: column; }
@@ -186,7 +186,7 @@
 .ws-plan-files { display: flex; flex-direction: column; max-height: 200px; overflow-y: auto; border: 1px solid var(--edge); border-radius: var(--r-sm); }
 .ws-plan-files div { display: flex; justify-content: space-between; gap: 10px; padding: 6px 10px; font-size: 12.5px; color: var(--faint); }
 .ws-plan-files div + div { border-top: 1px solid var(--edge); }
-.ws-plan-files code { font-family: var(--mono); color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ws-plan-files code { font-family: var(--code); color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ws-plan-files .clash code { color: var(--amber-ink); }
 .ws-over { display: flex; gap: 8px; align-items: center; font-size: 13px; color: var(--amber-ink); }
 .ws-err { color: var(--ember-ink); font-size: 13px; }
@@ -210,7 +210,7 @@
 .ws-fn { flex: 1; font-family: var(--mono); font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ws-picked { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; min-height: 0; }
 .ws-picked:empty { display: none; }
-.ws-picked code, .ws-bundle code, .ws-upl code { font-family: var(--mono); font-size: 12.5px; color: var(--text); background: var(--surface-2); padding: 2px 6px; border-radius: 4px; }
+.ws-picked code, .ws-bundle code, .ws-upl code { font-family: var(--code); font-size: 12.5px; color: var(--text); background: var(--surface-2); padding: 2px 6px; border-radius: 4px; }
 .ws-drop { display: flex; flex-direction: column; gap: 6px; align-items: center; padding: 22px; border: 1px dashed var(--edge-pop); border-radius: var(--r); cursor: pointer; text-align: center; color: var(--text); font-size: 14px; font-weight: 600; }
 .ws-drop small { color: var(--faint); font-weight: 400; font-size: 12px; }
 .ws-drop input { position: absolute; width: 1px; height: 1px; opacity: 0; }
@@ -219,7 +219,7 @@
 .ws-bundle { display: flex; flex-direction: column; gap: 6px; padding: 12px; border: 1px solid var(--edge); border-radius: var(--r-sm); background: var(--canvas); }
 .ws-steps { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .ws-steps .faint { font-size: 12.5px; }
-.ws-instr { margin: 0; padding: 12px 14px; border-radius: var(--r-sm); background: var(--canvas); border: 1px solid var(--edge); font-family: var(--mono); font-size: 12.5px; line-height: 1.6; color: var(--muted); white-space: pre-wrap; overflow-wrap: anywhere; }
+.ws-instr { margin: 0; padding: 12px 14px; border-radius: var(--r-sm); background: var(--canvas); border: 1px solid var(--edge); font-family: var(--code); font-size: 12.5px; line-height: 1.6; color: var(--muted); white-space: pre-wrap; overflow-wrap: anywhere; }
 
 body.light .ws-scrim { background: rgba(18, 21, 26, .35); }
 

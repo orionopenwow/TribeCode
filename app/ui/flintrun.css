@@ -16,6 +16,6 @@ body.frun-on .toast { bottom: auto; top: 84px; }
 .frun-steps li[data-state="fail"] { background: var(--alert); border-color: var(--alert); }
 .frun-dl { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .frun-dl:not(:empty) { margin-top: 12px; }
-.frun-path { font: 12px/1.4 var(--mono); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+.frun-path { font: 12px/1.4 var(--code); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
 @media (max-width: 820px) { .frun { bottom: calc(72px + env(safe-area-inset-bottom)); padding: 10px 12px 12px; } .frun-cap { font-size: 14px; } }
 @media (prefers-reduced-motion: reduce) { .frun-steps li { transition: none; } }

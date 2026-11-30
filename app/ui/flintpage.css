@@ -30,7 +30,7 @@
 .fpg-acts { display: flex; gap: 6px; }
 .fpg-out { border-top: 1px solid var(--border); padding-top: 8px; font-size: 13px; overflow-x: auto; }
 .fpg-out p { margin: 6px 0 0; }
-.fpg-u code { font: 12px/1.4 var(--mono); }
+.fpg-u code { font: 12px/1.4 var(--code); }
 .fpg-safe { font-size: 12px; }
 .fpg-lessons { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px; }
 .fpg-lesson { text-align: left; display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--r-ctl, 8px); background: var(--surface); color: var(--text); cursor: pointer; font: inherit; transition: border-color var(--dur-quick) var(--ease-out); }
@@ -45,7 +45,7 @@ body.fpg-open { overflow: hidden; }
 .fm-sw small { margin-left: 6px; color: var(--faint); }
 .fm-t { border-collapse: collapse; font: 12px/1.4 var(--mono); }
 .fm-t th, .fm-t td { border: 1px solid var(--border); padding: 3px 8px; text-align: left; }
-.fm-pre { white-space: pre-wrap; font: 12px/1.5 var(--mono); margin: 6px 0 0; max-height: 220px; overflow: auto; }
+.fm-pre { white-space: pre-wrap; font: 12px/1.5 var(--code); margin: 6px 0 0; max-height: 220px; overflow: auto; }
 .fm-chart { width: 100%; max-width: 560px; height: auto; display: block; color: var(--muted); }
 .sx-chart { padding: 12px 16px; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
 .sx-chart[hidden] { display: none; }

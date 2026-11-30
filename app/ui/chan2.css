@@ -52,7 +52,7 @@
 .c2-em-list { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 2px; max-height: 40vh; overflow: auto; border-top: 1px solid var(--border); padding-top: 10px; }
 .c2-em-r { display: flex; align-items: center; gap: 10px; padding: 4px 2px; }
 .c2-em-r .c2-emo { width: 28px; height: 28px; }
-.c2-em-r code { font: 12.5px var(--mono); color: var(--text); }
+.c2-em-r code { font: 12.5px var(--code); color: var(--text); }
 .c2-em-r small { color: var(--faint); margin-left: auto; }
 
 /* ---------- the dialog (a sheet on phones) ---------- */

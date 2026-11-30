@@ -16,7 +16,7 @@
 .au-alt { margin: 16px 0 0; text-align: center; font-size: 13.5px; color: var(--muted); }
 .au-alt a { color: var(--text); }
 .au-row { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
-.au-code { font-family: var(--mono); font-size: 22px; letter-spacing: .3em; text-transform: uppercase; text-align: center; }
+.au-code { font-family: var(--code); font-size: 22px; letter-spacing: .3em; text-transform: uppercase; text-align: center; }
 .au-sent { padding: 14px 16px; border: 1px solid var(--edge); border-radius: var(--r); background: var(--surface-2); font-size: 14px; line-height: 1.55; color: var(--muted); }
 .au-sent b { color: var(--text); }
 .au-or { display: flex; align-items: center; gap: 10px; margin: 16px 0 10px; font-family: var(--mono); font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--faint); }
@@ -24,7 +24,7 @@
 
 /* "Return to TribeCode": the handoff page in the browser */
 .au-handoff { display: flex; flex-direction: column; gap: 14px; }
-.au-bigcode { font-family: var(--mono); font-size: 34px; font-weight: 700; letter-spacing: .32em; text-align: center; padding: 14px 10px; border: 1px solid var(--edge); border-radius: var(--r); background: var(--surface-2); color: var(--text); user-select: all; }
+.au-bigcode { font-family: var(--code); font-size: 34px; font-weight: 700; letter-spacing: .32em; text-align: center; padding: 14px 10px; border: 1px solid var(--edge); border-radius: var(--r); background: var(--surface-2); color: var(--text); user-select: all; }
 .au-handoff .btn { min-height: 46px; justify-content: center; text-decoration: none; }
 .au-timer { font-size: 12.5px; color: var(--faint); text-align: center; }
 

@@ -68,7 +68,7 @@
 .mcd-card { display: flex; flex-direction: column; gap: 8px; padding: 14px 16px; border: 1px solid var(--edge); border-radius: var(--r); background: var(--surface); min-width: 0; }
 .mcd-card-top { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .mcd-path { margin: 0; font-size: 12.5px; color: var(--muted); line-height: 1.5; overflow-wrap: anywhere; }
-.mcd-path code { font-family: var(--mono); font-size: 12.5px; color: var(--text); }
+.mcd-path code { font-family: var(--code); font-size: 12.5px; color: var(--text); }
 .mcd-lab { font-family: var(--mono); font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--faint); margin-top: 4px; }
 .mcd-field { display: flex; gap: 8px; min-width: 0; }
 .mcd-field .input, .mcd-two .input { flex: 1; min-width: 0; width: 100%; box-sizing: border-box; font-family: var(--mono); font-size: 12px; }

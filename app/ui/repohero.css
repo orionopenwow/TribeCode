@@ -20,7 +20,7 @@
 .rhx-t small { font: 11.5px var(--mono); color: var(--faint); }
 .rhx-n > svg { color: var(--faint); flex: none; }
 .rhx-c { display: flex; gap: 10px; align-items: flex-start; margin-top: 12px; padding: 10px 12px; background: var(--surface-2); border: 1px solid var(--edge); border-radius: 12px; }
-.rhx-c code { font: 11.5px var(--mono); color: var(--peer-ink); margin-top: 2px; flex: none; }
+.rhx-c code { font: 11.5px var(--code); color: var(--peer-ink); margin-top: 2px; flex: none; }
 .rhx-c span { min-width: 0; line-height: 1.4; }
 .rhx-c b { display: block; font-size: 14.5px; font-weight: 550; color: var(--text); overflow-wrap: anywhere; }
 .rhx-c small { font-size: 12px; color: var(--muted); }

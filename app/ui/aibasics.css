@@ -28,7 +28,7 @@
 .ab-check { display: flex; gap: 8px; align-items: flex-start; color: var(--text); } .ab-check em { color: var(--faint); font-style: normal; }
 .ab-big { margin: 0; font-size: 16px; color: var(--text); } .ab-big b { font-size: 20px; }
 .ab-md { max-height: 300px; overflow-y: auto; color: var(--text); } .ab-md h1, .ab-md h2 { font-size: 15px; margin: 8px 0 4px; }
-.ab-pre { margin: 0; white-space: pre-wrap; font: 13px/1.5 var(--mono); color: var(--text); background: var(--canvas); border: 1px solid var(--border); border-radius: var(--r-ctl); padding: 8px 10px; }
+.ab-pre { margin: 0; white-space: pre-wrap; font: 13px/1.5 var(--code); color: var(--text); background: var(--canvas); border: 1px solid var(--border); border-radius: var(--r-ctl); padding: 8px 10px; }
 .ab-files { display: flex; flex-direction: column; gap: 10px; } .ab-file { display: flex; flex-direction: column; gap: 3px; } .ab-file b { color: var(--text); font-size: 13.5px; }
 .ab-tags { display: flex; flex-wrap: wrap; gap: 4px; } .ab-tags i { font: 11px/1 var(--mono); font-style: normal; color: var(--muted); padding: 3px 6px; border: 1px solid var(--border); border-radius: 6px; background: var(--canvas); }
 .ab-dl { margin: 0; display: grid; grid-template-columns: max-content 1fr; gap: 4px 12px; } .ab-dl dt { font: 11px/1.6 var(--mono); text-transform: uppercase; letter-spacing: .06em; color: var(--faint); } .ab-dl dd { margin: 0; color: var(--text); }

@@ -76,7 +76,7 @@
 .pf-sec .eyebrow { display: block; margin-bottom: 6px; }
 .pf-bio { line-height: 1.55; overflow-wrap: anywhere; color: var(--text); }
 .pf-bio a, .pf-link { color: var(--people-ink, #9AA6FF); }
-.pf-bio code { font-family: var(--mono); font-size: 12px; background: var(--surface-2); border: 1px solid var(--edge); border-radius: 4px; padding: 0 4px; }
+.pf-bio code { font-family: var(--code); font-size: 12px; background: var(--surface-2); border: 1px solid var(--edge); border-radius: 4px; padding: 0 4px; }
 .pf-links { display: flex; flex-direction: column; gap: 6px; }
 .pf-link { display: inline-flex; align-items: center; gap: 7px; text-decoration: none; min-width: 0; }
 .pf-link span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

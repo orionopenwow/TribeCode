@@ -22,7 +22,7 @@
 .ib-result { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--edge); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; }
 .ib-pal { display: grid; gap: 6px; }
 .ib-sw { display: flex; align-items: center; gap: 10px; } .ib-sw i { width: 34px; height: 26px; border-radius: 7px; background: var(--c); border: 1px solid rgba(127,127,127,.35); flex: none; }
-.ib-sw span { display: flex; align-items: baseline; gap: 8px; } .ib-sw b { font-size: 13px; } .ib-sw code { font: 500 12px/1 var(--mono); color: var(--muted); }
+.ib-sw span { display: flex; align-items: baseline; gap: 8px; } .ib-sw b { font-size: 13px; } .ib-sw code { font: 500 12px/1 var(--code); color: var(--muted); }
 .ib-preview { display: grid; align-content: center; gap: 8px; padding: 18px; border-radius: 14px; background: var(--b); color: var(--t); border: 1px solid rgba(127,127,127,.25); }
 .ib-pv-h { font: 800 22px/1.15 Inter, sans-serif; color: var(--t); } .ib-pv-h.serif { font-family: Georgia, 'Times New Roman', serif; } .ib-pv-h.pixel { font-family: 'Press Start 2P', monospace; font-size: 15px; } .ib-pv-h.mono { font-family: var(--mono); }
 .ib-pv-p { font-size: 13px; opacity: .85; } .ib-pv-row { display: flex; gap: 8px; } .ib-pv-row i { font-style: normal; padding: 6px 14px; border-radius: 999px; background: var(--a); color: #fff; font-weight: 700; font-size: 12.5px; } .ib-pv-row em { font-style: normal; padding: 6px 14px; border-radius: 999px; border: 1.5px solid var(--a2); color: var(--a2); font-weight: 700; font-size: 12.5px; background: var(--s); }

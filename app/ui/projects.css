@@ -94,7 +94,7 @@
 .pj-gh.ok { color: var(--live-ink); }
 .pj-gh.ok b { color: var(--text); }
 .pj-branch { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid var(--edge); border-radius: var(--r-sm); background: var(--canvas); font-size: 12.5px; margin-bottom: 6px; }
-.pj-branch code, .pj-small code { font-family: var(--mono); font-size: 12px; color: var(--peer-ink); }
+.pj-branch code, .pj-small code { font-family: var(--code); font-size: 12px; color: var(--peer-ink); }
 .pj-small { font-size: 12px; line-height: 1.5; margin: 4px 0 8px; }
 .pj-actions { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0 2px; }
 .pj-actions .btn { height: 32px; font-size: 13px; }

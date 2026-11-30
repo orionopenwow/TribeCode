@@ -242,7 +242,7 @@ body.light .cal-col.today { background: #FAFBFC; }
 .dx-tpl-item svg.i { color: var(--accent-ink); margin-bottom: 6px; }
 .dx-tpl-item b { font-size: 14px; }
 .dx-tpl-item span { font-size: 12px; color: var(--faint); }
-.dx-tpl code, .lead code { font-family: var(--mono); font-size: 12px; background: var(--surface-2); border: 1px solid var(--edge); border-radius: 4px; padding: 0 4px; }
+.dx-tpl code, .lead code { font-family: var(--code); font-size: 12px; background: var(--surface-2); border: 1px solid var(--edge); border-radius: 4px; padding: 0 4px; }
 
 /* ---------- comments ---------- */
 .doc-pane.has-margin { max-width: 1120px; padding-right: 284px; }
@@ -252,7 +252,7 @@ body.light .cal-col.today { background: #FAFBFC; }
 .doc-margin.drawer { position: absolute; top: 46px; right: -8px; bottom: auto; width: 300px; background: var(--canvas); border-left: 1px solid var(--edge); padding: 0 0 12px 12px; min-height: 100%; }
 .doc-margin.sheet { position: fixed; left: 0; right: 0; bottom: 0; top: auto; width: auto; max-height: 70dvh; overflow: auto; z-index: 31; background: var(--surface); border-top: 1px solid var(--edge-pop); border-radius: var(--r-lg) var(--r-lg) 0 0; padding: 12px 14px calc(16px + env(safe-area-inset-bottom)); }
 .cm-top { display: flex; align-items: center; gap: 8px; padding: 2px 0 10px; }
-.cm-top h6 { font-family: var(--mono); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--faint); font-weight: 500; }
+.cm-top h6 { font-family: var(--code); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--faint); font-weight: 500; }
 .cm-top h6 span { color: var(--text); margin-left: 4px; }
 .cm-top .linkish { font-size: 12px; margin-left: auto; }
 .cm-top .fwin-btn { margin-left: auto; }
@@ -264,7 +264,7 @@ body.light .cal-col.today { background: #FAFBFC; }
 .cm-quote.orphan { text-decoration: line-through; border-left-color: var(--faint); }
 .cm-head { display: flex; align-items: center; gap: 6px; margin-bottom: 3px; }
 .cm-head b { font-size: 12.5px; font-weight: 600; }
-.cm-head time { font-family: var(--mono); font-size: 12px; color: var(--faint); margin-left: auto; }
+.cm-head time { font-family: var(--code); font-size: 12px; color: var(--faint); margin-left: auto; }
 .cm-head .dx-av { width: 18px; height: 18px; }
 .cm-body { font-size: 13px; line-height: 1.5; color: var(--text); word-wrap: break-word; }
 .cm-reply { margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--stroke); }
@@ -301,7 +301,7 @@ mark.cm-hl.resolved { background: none; border-bottom: 1px dashed var(--faint); 
 .dx-hist-bar .btn { margin-left: auto; height: 32px; font-size: 12.5px; }
 .dx-stat { font-family: var(--mono); font-size: 12.5px; }
 .dx-stat .add { color: var(--live-ink); } .dx-stat .del { color: var(--ember-ink); }
-.dx-diff { flex: 1; overflow: auto; margin: 0; background: var(--canvas); border: 1px solid var(--edge); border-radius: var(--r-sm); padding: 8px 0; font: 12.5px/1.6 var(--mono); }
+.dx-diff { flex: 1; overflow: auto; margin: 0; background: var(--canvas); border: 1px solid var(--edge); border-radius: var(--r-sm); padding: 8px 0; font: 12.5px/1.6 var(--code); }
 .dx-diff .dl { display: flex; padding: 0 12px 0 0; white-space: pre-wrap; word-break: break-word; color: var(--muted); }
 .dx-diff .dl i { width: 26px; flex: none; text-align: center; font-style: normal; color: var(--faint); user-select: none; }
 .dx-diff .dl.add { background: var(--live-tint); color: var(--text); } .dx-diff .dl.add i { color: var(--live-ink); }
@@ -323,7 +323,7 @@ mark.cm-hl.resolved { background: none; border-bottom: 1px dashed var(--faint); 
 .vis-drop { margin-top: 6px; border: 1px dashed var(--edge); border-radius: var(--r); padding: 16px 12px; text-align: center; color: var(--muted); font-size: 12.5px; display: flex; flex-direction: column; align-items: center; gap: 4px; }
 .vis-drop svg.i { color: var(--live-ink); width: 22px; height: 22px; }
 .vis-drop small { color: var(--faint); font-size: 12px; line-height: 1.4; }
-.vis-drop code { font-family: var(--mono); font-size: 12px; }
+.vis-drop code { font-family: var(--code); font-size: 12px; }
 .vis-main { border: 1px solid var(--edge); border-radius: var(--r); background: var(--surface); padding: 14px 16px 16px; min-width: 0; }
 .vis-empty { padding: 50px 20px; }
 .vis-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }

@@ -46,7 +46,7 @@
 .md li.todo { list-style: none; margin-left: -1.3em; } .md li.todo.done span { color: var(--faint); text-decoration: line-through; }
 .md li.todo input { accent-color: var(--accent-2); width: 15px; height: 15px; vertical-align: -2px; }
 .md blockquote { border-left: 2px solid var(--edge); padding-left: 14px; color: var(--muted); margin: .6em 0; }
-.md code { font-family: var(--mono); font-size: .86em; background: var(--surface-2); border: 1px solid var(--edge); border-radius: 4px; padding: 1px 5px; }
+.md code { font-family: var(--code); font-size: .86em; background: var(--surface-2); border: 1px solid var(--edge); border-radius: 4px; padding: 1px 5px; }
 .md pre { background: var(--surface); border: 1px solid var(--edge); border-radius: var(--r-sm); padding: 12px 14px; overflow: auto; margin: .7em 0; }
 .md pre code { background: none; border: 0; padding: 0; font-size: 13px; }
 .md hr { border: 0; border-top: 1px solid var(--edge); margin: 1.2em 0; }
