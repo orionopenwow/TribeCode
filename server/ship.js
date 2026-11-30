@@ -253,7 +253,7 @@ module.exports = function ship({ P, store, hubFor, approvals, getMembers, loadTa
   let ticking = false;
   async function tick() {
     if (ticking) return; ticking = true;
-    try { for (const p of P.all()) { if (!p.repo) continue; await P.inProject(p.id, () => (load().turbo.on ? turboCheck() : null)).catch(() => {}); } }
+    try { for (const p of P.all()) { if (!p.repo) continue; try { await P.inProject(p.id, () => (load().turbo.on ? turboCheck() : null)); } catch {} } }
     finally { ticking = false; }
   }
   const timer = setInterval(() => { tick(); }, TICK_MS); if (timer.unref) timer.unref();
