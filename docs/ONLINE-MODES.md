@@ -28,6 +28,7 @@ words, `app/test/tribestatus_test.js` checks them).
 | Connected, messages still sending | (same place) · **Sending 2…** | green |
 | A moment after a drop (under 8 s) | **Connecting…** | amber |
 | A napping free cloud server waking (about a minute) | **Free cloud · waking up** | amber |
+| Can't be reached, and this device writes through the tribe's GitHub copy (GITHUB-MAILBOX.md) | **Through GitHub · updates every minute** | amber |
 | Can't be reached | **Offline** or **Offline · 3 waiting**, with why: "Camp's computer is off or asleep", "The free cloud server isn't answering", "Your server isn't answering", or "Your tribe can't be reached right now" | red |
 
 The rule behind them: messages, tasks and edits made while offline **wait and send by themselves** when the tribe is

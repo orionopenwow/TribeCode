@@ -1,0 +1,24 @@
+/* Keep the tribe going on GitHub when everyone's offline + Publish to GitHub Pages (ghmailbox.js, inside the Backup on GitHub card) */
+.ghmb { display: grid; gap: 8px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--edge); min-width: 0; }
+.ghmb-row { display: flex; align-items: center; }
+.ghmb-sw { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 36px; cursor: pointer; }
+.ghmb-t { flex: 1; min-width: 0; font-size: 14px; font-weight: 600; color: var(--text); line-height: 1.4; }
+.ghmb-sw input { flex: none; width: 18px; height: 18px; accent-color: var(--accent); }
+.ghmb-sw input:disabled { cursor: default; }
+.ghmb-lines { margin: 0; padding-left: 18px; display: grid; gap: 3px; font-size: 12.5px; line-height: 1.5; color: var(--muted); max-width: 65ch; }
+.ghmb[data-on="1"] .ghmb-lines li::marker { color: var(--live); }
+.ghmb-why { margin: 0; font-size: 12.5px; line-height: 1.5; }
+.ghmb-dev-row { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; font-size: 12.5px; }
+.ghmb-dev-row .btn { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; }
+.ghmb-ok { display: inline-flex; align-items: center; gap: 6px; color: var(--live); font-weight: 600; }
+.ghmb-pub { display: grid; gap: 6px; margin-top: 4px; }
+.ghmb-pub-row { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; min-width: 0; font-size: 12.5px; }
+.ghmb-pub-row .btn { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; }
+.ghmb-url { font: 500 12.5px/1.4 var(--mono); color: var(--text); text-decoration: underline; text-underline-offset: 2px; overflow-wrap: anywhere; min-width: 0; }
+.ghmb-msg { margin: 0; font-size: 12.5px; line-height: 1.5; }
+.ghmb-msg:empty { display: none; }
+.ghmb-dev { display: grid; gap: 10px; }
+.ghmb-dev .btn { display: inline-flex; align-items: center; gap: 6px; width: fit-content; min-height: 40px; }
+.ghmb-keep { display: flex; align-items: center; gap: 6px; margin: 0; }
+.ghmb-err { margin: 0; color: var(--alert); }
+@media (max-width: 820px) { .ghmb-dev-row .btn, .ghmb-pub-row .btn { min-height: 40px; } }

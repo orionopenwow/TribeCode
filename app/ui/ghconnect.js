@@ -133,6 +133,7 @@
   // o: { pid, name, replace (pick another even when connected), after() }
   let cur = null;
   async function open(o = {}) {
+    if (o.device && window.TribeGhMailbox) return window.TribeGhMailbox.connect(o);   // this device's own GitHub, for when the tribe is offline (ghmailbox.js)
     // A tribe that lives in this browser: its own guided path (a link, an optional token on this device).
     if (!live()) { if (L() && L().choose) return L().choose('github'); return toast('Start a tribe first, then connect GitHub.'); }
     if (cur) { try { cur.close(); } catch {} cur = null; }
@@ -252,10 +253,12 @@
       <div class="ghb-acts">${linked ? '' : `<button type="button" class="btn primary" data-ghb="connect">${esc(T('Back up to GitHub'))}</button>`}
         ${linked ? `<button type="button" class="btn" data-ghb="get">${esc(T('Get the latest from GitHub'))}</button>` : ''}</div>
       ${friend ? youHtml(me, offline) : ''}
+      ${linked ? '<div class="ghmb-slot" data-ghb-mailbox></div>' : ''}
       ${lv ? ruleHtml(pid, lv) : ''}
       <p class="ghb-msg faint" data-ghb-msg aria-live="polite"></p>`;
     const own = el.querySelector('[data-ghb="own"]'); if (own) own.onclick = () => { if (o.before) o.before(); open({ pid, self: true }); };
     const msg = el.querySelector('[data-ghb-msg]');
+    const mbx = el.querySelector('[data-ghb-mailbox]'); if (mbx && window.TribeGhMailbox) window.TribeGhMailbox.card(mbx, { pid, can: can.edit !== false && !friend, offline, before: o.before });   // keep going on GitHub + Publish (ghmailbox.js)
     if (lv) wireRule(el, pid, lv, msg, () => backup(el, o));
     const sw = el.querySelector('[data-ghb="on"]');
     if (sw) sw.onchange = async () => {

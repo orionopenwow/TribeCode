@@ -797,6 +797,9 @@ publishOnApproval = a => publishHub.onApproval(a);
 // feat/publish-real: a zip, a GitHub page, itch.io, an installable app and app wrappers, from the same Publish sheet (server/publishreal.js)
 publishHub.useDesign(pid => (designFiles.has(pid, 'site') ? designFiles.dirOf(pid, 'site') : designFiles.has(pid, 'app') ? designFiles.dirOf(pid, 'app') : null));   // pass 4: a designed website or app publishes with no code folder
 const publishReal = require('./publishreal')({ files: designFiles, P, W, base: baseStore, publish: publishHub, perms, getMembers: () => members, broadcast, nameOf, log: m => console.error('  ' + m) });
+// Keep the tribe going on GitHub when everyone's offline + Publish to GitHub Pages (server/ghmailbox.js, docs/GITHUB-MAILBOX.md)
+const ghMailbox = require('./ghmailbox')({ P, W, base: baseStore, store, getMembers: () => members, perms, syncLoad: pid => syncHub.load(pid), postChat: (...a) => postChat(...a),
+  tasks: { load: () => loadTasks(), save: t => saveTask(t) }, designFiles, broadcast: m => broadcast(m), log: m => console.error('  ' + m) });
 const homeScreen = require('./homescreen')({ P, W, publishReal, publish: publishHub, preview, perms, getMembers: () => members, broadcast, log: m => console.error('  ' + m) });   // Put it on your phone (server/homescreen.js)
 const jamHub = require('./jam')({ P, W, base: baseStore, setupFlow, publish: publishHub, getMembers: () => members, broadcast, postChat, nameOf });
 const widgets = require('./widgets')({ P, store: baseStore, broadcast, preview, showcase, shelf, sense, can: (me, cap, pid) => perms.can(me, cap, pid) });   // feat/sidebar-widgets (server/widgets.js)
@@ -1360,6 +1363,7 @@ async function apiInProject(req, res, url) {
     if (inv) { inv.revoked = true; saveInvites(); if (inv.by !== me.id) perms.audit(me, 'invite-revoke', null, { code: inv.code.slice(0, 3) + '…' }); } return send(res, 200, { ok: true });
   }
 
+  if (a === 'ghmailbox') return ghMailbox.route(req, res, ctx());   // the tribe's mailbox on GitHub (server/ghmailbox.js)
   if (a === 'dms') return dms.route(req, res, { m, me, send, fail });
   if (a === 'msgsearch' && m === 'GET') return msgIndex.route(req, res, { url, me, send, fail });   // p16: message search
   if (a === 'keys') return dms.keysRoute(req, res, { m, me, b, url, readBody, send, fail });   // feat/p12-e2ee: device public keys

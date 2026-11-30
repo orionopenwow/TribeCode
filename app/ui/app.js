@@ -362,6 +362,7 @@
   C.on('chat', ({ channel, message }) => {
     if (channel !== 'general') return;
     const list = $('#chat-list'); if (list.querySelector('.empty-room')) list.innerHTML = '';
+    if (message && message.id && list.querySelector(`.msg[data-id="${CSS.escape(message.id)}"]`)) return;   // already here (read through GitHub, then caught up)
     list.insertAdjacentHTML('beforeend', chatHtml(message));
     if (!readingHistory) list.scrollTop = 1e9;
     const cm = chatCache.get() || []; cm.push(message); chatCache.set(cm);

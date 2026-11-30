@@ -72,6 +72,9 @@ One card, in **Agents & office › Get set up** and in **Where it lives** (`Trib
   `app-web/app-design.json` from the backup through GitHub's contents API, puts them in this device's copy, and the
   editors open them. That works for a public backup. For a private one it says so plainly: there is no token in the
   browser, so the friend opens it on github.com with their own sign-in.
+- **Keep the tribe going on GitHub when everyone's offline** (opt-in, GITHUB-MAILBOX.md): chat and tasks keep moving
+  through a `tribe-data` line of the backup while nobody's computer is on, and the tribe's computer catches up after.
+  **Publish** puts the website on GitHub Pages.
 - With the backup on, the save line where you work says "Saved · a copy goes to GitHub". It is a quiet line, not a popup.
 
 ## What the owner sets up on GitHub
