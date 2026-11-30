@@ -17,7 +17,7 @@
 #wb-root .btn, #wb-root .ssh-acts .btn { min-height: 40px; height: auto; }
 .wb-acts { display: flex; gap: 10px; flex-wrap: wrap; }
 .wb-note { color: var(--muted); font-size: 13.5px; line-height: 1.6; margin: 0; max-width: 65ch; }
-.wb-note code { font-family: var(--mono); font-size: 12px; overflow-wrap: anywhere; }
+.wb-note code { font-family: var(--code); font-size: 12px; overflow-wrap: anywhere; }
 .wb-hint { font-size: 12.5px; color: var(--faint); margin: 0; line-height: 1.6; max-width: 65ch; }
 .wb-hint .linkish { min-height: 40px; }
 .wb-wait { color: var(--faint); padding: 24px 0; }

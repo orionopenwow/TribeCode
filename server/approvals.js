@@ -24,19 +24,21 @@ module.exports = function approvals({ store, id, str, bus, getMembers, postChat,
   const get = aid => list.find(a => a.id === aid) || null;
   const kindOf = (kind, title) => (str(kind, 60) || String(title).split(/\s+/).slice(0, 2).join(' ')).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'general';
   const view = a => a && ({ ...a, questions: a.questions || [], byName: nameOf(a.by), toNames: a.to.map(nameOf), decidedByName: a.decidedBy ? nameOf(a.decidedBy) : null });
+  // feat/requests: a request to add changes to the main version (living.js) carries what the card shows: plain data only
+  const cleanReq = r => ({ key: str(r.key, 60), files: (Array.isArray(r.files) ? r.files : []).slice(0, 12).map(x => str(x, 120)), n: Math.max(0, Number(r.n) || 0), add: Math.max(0, Number(r.add) || 0), del: Math.max(0, Number(r.del) || 0), message: str(r.message, 200), ...(r.pr && r.pr.url ? { pr: { number: Number(r.pr.number) || 0, url: str(r.pr.url, 300) } } : {}), ...(r.gh ? { gh: str(r.gh, 200) } : {}) });
   const fail = (status, msg) => { throw Object.assign(new Error(msg), { status }); };
   const notifyAsk = (a, to, title) => bus.notify({ type: 'approval', priority: 'high', to, from: a.by, title: title.slice(0, 160),
     body: `${a.risk[0].toUpperCase() + a.risk.slice(1)} risk${a.details ? ' · ' + a.details.slice(0, 280) : ''}`, view: 'inbox', ref: a.id, approval: a.id,
     actions: [{ id: 'approve', label: 'Approve' }, { id: 'deny', label: 'Deny' }] });
 
-  function create({ title, details, risk, kind, to: askTo, change }, me) {
+  function create({ title, details, risk, kind, to: askTo, change, req }, me) {
     title = str(title, 160) || 'Untitled request';
     risk = RISKS.includes(risk) ? risk : 'medium';
     const owner = me.role === 'agent' && me.owner && member(me.owner) ? me.owner : null;
     let to = risk === 'high' || !owner ? humans().filter(m => canSee(m, project())).map(m => m.id).filter(x => x !== me.id) : [owner];   // only people in the project
     if (Array.isArray(askTo)) { const ok = askTo.filter(x => humans().some(m => m.id === x) && x !== me.id); if (ok.length) to = ok; }   // e.g. the receiving owner of a cross-owner delegation
     if (!to.length) to = hosts();
-    const a = { id: `ap-${now().toString(36)}-${id(4).toLowerCase()}`, title, details: str(details, 4000), risk, kind: kindOf(kind, title), by: me.id, to, status: 'pending', created: new Date(now()).toISOString(), questions: [], project: project() || undefined , ...(change && typeof change === 'object' ? { change: { id: String(change.id || '').slice(0, 40), tool: String(change.tool || '').slice(0, 20), project: change.project || null, onBehalf: change.onBehalf || null, ...(change.council && Array.isArray(change.council.ids) ? { council: { ids: change.council.ids.map(String).slice(0, 50), need: String(change.council.need || 'majority'), tie: 'fails' } } : {}) } } : {}) };
+    const a = { id: `ap-${now().toString(36)}-${id(4).toLowerCase()}`, title, details: str(details, 4000), risk, kind: kindOf(kind, title), by: me.id, to, status: 'pending', created: new Date(now()).toISOString(), questions: [], project: project() || undefined , ...(change && typeof change === 'object' ? { change: { id: String(change.id || '').slice(0, 40), tool: String(change.tool || '').slice(0, 20), project: change.project || null, onBehalf: change.onBehalf || null, ...(change.council && Array.isArray(change.council.ids) ? { council: { ids: change.council.ids.map(String).slice(0, 50), need: String(change.council.need || 'majority'), tie: 'fails' } } : {}) } } : {}), ...(req && typeof req === 'object' ? { req: cleanReq(req) } : {}) };
     // "Always allow this for my agent": low risk only, never high or medium.
     const rule = owner && risk === 'low' && rules.find(r => r.agent === me.id && r.owner === owner && r.kind === a.kind);
     if (rule) {
@@ -47,7 +49,7 @@ module.exports = function approvals({ store, id, str, bus, getMembers, postChat,
     }
     list.push(a); save();
     broadcast({ type: 'approval', approval: view(a) });
-    notifyAsk(a, to, `${me.name} asks: ${title}`);
+    notifyAsk(a, to, a.kind === 'living-merge' ? title : `${me.name} asks: ${title}`);   // feat/requests: "Maya asks to add…" already says who
     return view(a);
   }
 
@@ -80,9 +82,11 @@ module.exports = function approvals({ store, id, str, bus, getMembers, postChat,
     }
     save();
     fireDecided(a);
-    if (a.kind !== 'ask-claude') postChat('general', 'tribecode', `${a.status === 'approved' ? '✅' : '⛔'} ${who.name} ${a.status} **${a.title}** for ${nameOf(a.by)}${a.note ? `: "${a.note}"` : ''}`);   // @ai questions say it in their own words (server/askai.js)
+    // feat/requests: a request to add changes says what happened in plain words (Approve adds them; Deny is Ask for changes)
+    const lm = a.kind === 'living-merge', did = lm ? (a.status === 'approved' ? 'added to the main version' : 'asked for changes on') : a.status;
+    if (a.kind !== 'ask-claude') postChat('general', 'tribecode', `${a.status === 'approved' ? '✅' : '⛔'} ${who.name} ${did} **${a.title}**${lm ? '' : ` for ${nameOf(a.by)}`}${a.note ? `: "${a.note}"` : ''}`);   // @ai questions say it in their own words (server/askai.js)
     broadcast({ type: 'approval', approval: view(a) });
-    if (req && req.role !== 'agent' && req.id !== who.id) bus.notify({ type: 'approval-result', priority: 'normal', to: [req.id], from: who.id, title: `${who.name} ${a.status} your request`, body: a.title + (a.note ? ` · "${a.note}"` : ''), view: 'inbox', ref: a.id });
+    if (req && req.role !== 'agent' && req.id !== who.id) bus.notify({ type: 'approval-result', priority: lm && a.status !== 'approved' ? 'high' : 'normal', to: [req.id], from: who.id, title: lm ? (a.status === 'approved' ? `${who.name} added your changes to the main version` : `${who.name} asked for changes`) : `${who.name} ${a.status} your request`, body: lm ? (a.note || a.title) : a.title + (a.note ? ` · "${a.note}"` : ''), view: 'inbox', ref: a.id });
     return view(a);
   }
 
@@ -94,8 +98,9 @@ module.exports = function approvals({ store, id, str, bus, getMembers, postChat,
   }
 
   // p15: a waiting request whose subject grew (the living repo's "changes waiting for your OK" card) gets fresh details
-  function update(aid, { details, title } = {}) {
+  function update(aid, { details, title, req } = {}) {
     const a = get(aid); if (!a || a.status !== 'pending') return a ? view(a) : null;
+    if (req && typeof req === 'object') a.req = cleanReq({ ...(a.req || {}), ...req });
     if (details !== undefined) a.details = str(details, 4000);
     if (title !== undefined) a.title = str(title, 160) || a.title;
     save(); broadcast({ type: 'approval', approval: view(a) }); return view(a);
@@ -164,7 +169,7 @@ module.exports = function approvals({ store, id, str, bus, getMembers, postChat,
     if (m === 'GET' && b) { const a = get(b); return seeOk(a) ? send(res, 200, { approval: view(a) }) : f(res, 404, 'approval not found'); }
     if (m === 'POST' && !b) {
       if (me.role === 'spectator') return f(res, 403, 'spectators are read-only');
-      const body = await readBody(req); return send(res, 200, { approval: create(body, me) });
+      const body = await readBody(req); delete body.req; return send(res, 200, { approval: create(body, me) });
     }
     return null;
   }

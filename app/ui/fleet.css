@@ -18,7 +18,7 @@
 .fl-place { font: inherit; font-size: 12.5px; height: 28px; padding: 0 10px; border-radius: 999px; border: 1px solid var(--edge); background: transparent; color: var(--muted); cursor: pointer; }
 .fl-place.on { color: var(--text); border-color: var(--edge-pop); background: var(--surface-2); }
 .fl-cmd { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-.fl-pre { margin: 0; padding: 12px 14px; border: 1px solid var(--edge); border-radius: var(--r-sm); background: var(--canvas); font-family: var(--mono); font-size: 13px; line-height: 1.55; color: var(--text);
+.fl-pre { margin: 0; padding: 12px 14px; border: 1px solid var(--edge); border-radius: var(--r-sm); background: var(--canvas); font-family: var(--code); font-size: 13px; line-height: 1.55; color: var(--text);
   white-space: pre-wrap; word-break: break-all; max-height: 240px; overflow: auto; user-select: all; -webkit-user-select: all; }
 .btn.fl-ok { background: color-mix(in srgb, var(--online) 15%, var(--surface)); border-color: color-mix(in srgb, var(--online) 40%, var(--edge)); color: var(--text); }
 .btn.fl-no { background: color-mix(in srgb, var(--ember) 12%, var(--surface)); border-color: color-mix(in srgb, var(--ember) 36%, var(--edge)); color: var(--text); }
@@ -46,7 +46,7 @@
 .fl-now { display: flex; gap: 10px; align-items: baseline; font-size: 14px; color: var(--muted); min-width: 0; padding-left: 46px; }
 .fl-now b { color: var(--text); font-weight: 600; }
 .fl-k { flex: none; width: 44px; font-family: var(--mono); font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--faint); }
-.fl-row code, .fl-pv code { font-family: var(--mono); font-size: 12px; color: var(--peer-ink); overflow-wrap: anywhere; }
+.fl-row code, .fl-pv code { font-family: var(--code); font-size: 12px; color: var(--peer-ink); overflow-wrap: anywhere; }
 .fl-files { display: inline-flex; flex-wrap: wrap; gap: 6px; align-items: center; min-width: 0; }
 .fl-files code { padding: 1px 6px; border: 1px solid var(--edge); border-radius: 5px; background: var(--surface-2); }
 .fl-n { font-family: var(--mono); font-size: 12px; color: var(--faint); }

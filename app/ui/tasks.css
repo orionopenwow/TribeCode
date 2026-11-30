@@ -57,7 +57,7 @@
 #board.tkb .tk-add__plus { display: grid; place-items: center; color: var(--accent-ink); }
 #board.tkb .tk-add .quick-add { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: none; padding: 0; margin: 0; font-size: 16px; color: var(--text); box-shadow: none; }
 #board.tkb .tk-add .quick-add::placeholder { color: var(--faint); }
-#board.tkb .tk-add__kbd { font: 500 12px var(--mono); color: var(--faint); padding: 3px 7px; border: 1px solid var(--edge-pop); border-radius: 6px; }
+#board.tkb .tk-add__kbd { font: 500 12px var(--code); color: var(--faint); padding: 3px 7px; border: 1px solid var(--edge-pop); border-radius: 6px; }
 /* the chips under it, in groups: kinds | for me, due | how work is shared | Flint. A group never breaks; a rule sits
    between groups and is clipped away at the start of a line, so a wrapped row still starts flush left. */
 #board.tkb .tk-top__more { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 25px; margin: -4px; padding: 4px; overflow: hidden; }

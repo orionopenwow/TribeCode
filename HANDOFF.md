@@ -142,7 +142,7 @@ Pushing from the Claude cloud sandbox:
 - Flat matte "Tactile Matte Developer UI + Editorial Flat Vector": 1px borders, depth only from luminance steps, no glows, blur or gradients.
 - Colors: Ember #F26B1D (primary), Teal #38C6B1 (live and agents), Indigo #6C7CFF (peers), canvas #12151A, surface #1B2028, raised #1E242D, border #2A313C. Approve/Deny buttons may use green #3BD16F and rose #FF6F8E.
 - Section clarity:
-  - Each section has a mono eyebrow and a clear title, with generous spacing on desktop and tight spacing on phones.
+  - Each section has an eyebrow (same sans as the rest; monospace only for code) and a clear title, with generous spacing on desktop and tight spacing on phones.
   - One hero card per screen.
   - Reading layout for long text (line-height 1.6, ~65 characters per line).
   - The pinned repo is the hero of Docs, with the living notes journal under it.

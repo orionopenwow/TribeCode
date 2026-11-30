@@ -221,7 +221,7 @@ body[data-view="chat"] .window .main { padding-bottom: 18px; }
 .set-c .swatch { width: 24px; height: 24px; }
 .set-c select { margin-left: 8px; height: 32px; border-radius: 8px; background: var(--surface-2); border: 1px solid var(--edge); padding: 0 8px; }
 .set-brain { font-size: 13px; color: var(--muted); }
-.set-brain code { font-family: var(--mono); font-size: 12px; }
+.set-brain code { font-family: var(--code); font-size: 12px; }
 .set-toggle { border: 0; padding: 0; width: auto; }
 .set-seg { display: inline-flex; }
 @media (max-width: 820px) {   /* phones: Settings was 560px wide in a 390px screen (Done and the hints were cut off) */
@@ -229,7 +229,7 @@ body[data-view="chat"] .window .main { padding-bottom: 18px; }
   .set-row { grid-template-columns: 1fr; gap: 8px; padding: 12px 18px; }
 }
 
-.host-err { white-space: pre-wrap; font: 12px/1.5 var(--mono); color: var(--body); background: var(--canvas); border: 1px solid var(--border); border-radius: 10px; padding: 10px; max-height: 160px; overflow: auto; margin: 0 0 10px; }
+.host-err { white-space: pre-wrap; font: 12px/1.5 var(--code); color: var(--body); background: var(--canvas); border: 1px solid var(--border); border-radius: 10px; padding: 10px; max-height: 160px; overflow: auto; margin: 0 0 10px; }
 #invite-body .pj-dropzone { padding: 34px 20px; }
 .toast { z-index: 80; }
 
@@ -457,7 +457,7 @@ body.global .window .rail .logo-btn { background: var(--raised); }
 }
 .pin-row .pin-tag { margin-left: auto; display: inline-flex; color: var(--faint); opacity: .8; }
 .pin-row .pin-tag svg.i { width: 12px; height: 12px; }
-.pin-row code { font-family: var(--mono); font-size: 12px; color: var(--faint); margin-left: 4px; }
+.pin-row code { font-family: var(--code); font-size: 12px; color: var(--faint); margin-left: 4px; }
 /* Hosting status: small, at the bottom of the left rail */
 .rail .rail-status { display: flex; flex-direction: column; align-items: center; gap: 1px; margin-top: auto; padding: 6px 2px 10px; width: 100%; text-align: center; font-family: var(--mono); font-size: 12px; line-height: 1.35; color: var(--faint); }
 .rail .rail-status > span { display: block; max-width: 56px; white-space: normal; }

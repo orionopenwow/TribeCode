@@ -54,7 +54,7 @@ body.dl-wide .window .main { padding-top: 24px; }
 .dl-mi.st-h2 span { font: 650 15px/1.2 var(--font); }
 .dl-mi.st-h3 span { font: 600 14px/1.2 var(--font); color: var(--muted); }
 .dl-mi.st-quote span { padding-left: 8px; border-left: 2px solid var(--edge-pop); }
-.dl-mi.st-codeblock span { font: 13px var(--mono); }
+.dl-mi.st-codeblock span { font: 13px var(--code); }
 
 /* body: left panel + canvas with the page */
 .dl-body { position: relative; display: grid; grid-template-columns: 252px minmax(0, 1fr); align-items: start; min-height: calc(100vh - 250px); background: var(--canvas); border: 1px solid var(--edge); border-radius: 12px; }

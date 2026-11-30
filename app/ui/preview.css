@@ -37,7 +37,7 @@
 .pvw-set select, .pvw-set input { height: 34px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--edge, #2A313C); background: var(--canvas, #12151A); color: var(--text, #F8FAFC); font: 13px var(--font, inherit); min-width: 0; }
 .pvw-set input[name=port] { font-family: var(--mono); }
 .pvw-hint { margin: 0; font-size: 12.5px; line-height: 1.6; color: var(--faint, #94A3B8); max-width: 65ch; }
-.pvw-hint code { font: 11.5px var(--mono); }
+.pvw-hint code { font: 11.5px var(--code); }
 .pvw-set-acts { display: flex; justify-content: flex-end; gap: 8px; }
 .pvw-set-acts .btn { height: 32px; }
 
@@ -66,7 +66,7 @@
 .pvw-what { font-size: 12.5px; color: var(--muted, #94A3B8); }
 .pvw-what > summary { cursor: pointer; }
 .pvw-what p { margin: 6px 0 0; font-size: 12.5px; }   /* qa-qol-2: the file details tuck away */
-.pvw-empty code { font: 12px var(--mono); }
+.pvw-empty code { font: 12px var(--code); }
 .pvw-empty .btn { margin-top: 4px; white-space: normal; height: auto; min-height: 36px; text-align: left; }
 .pvw-empty .pvw-asked { color: var(--live, #38C6B1); font-weight: 600; }
 .pvw-empty .btn .pvw-i { width: 14px; height: 14px; fill: currentColor; stroke: none; }
@@ -124,8 +124,8 @@ body.pvw-focus .pvw-proj { display: inline-flex; align-items: center; gap: 8px; 
 .pvw-face:empty { display: none; }
 .pvw-face .pj-face { width: 22px; height: 22px; font-size: 10px; border-radius: 6px; }
 body.pvw-focus .pvw-path { display: flex; align-items: center; gap: 2px; height: 32px; padding: 0 8px; border: 1px solid var(--edge); border-radius: 8px; background: var(--canvas); flex: 0 1 220px; min-width: 90px; }
-.pvw-path-k { font: 12px/1 var(--mono); color: var(--faint); }
-.pvw-path input { flex: 1; min-width: 0; height: 100%; border: 0; background: transparent; color: var(--text); font: 12px/1 var(--mono); outline: none; }
+.pvw-path-k { font: 12px/1 var(--code); color: var(--faint); }
+.pvw-path input { flex: 1; min-width: 0; height: 100%; border: 0; background: transparent; color: var(--text); font: 12px/1 var(--code); outline: none; }
 body.pvw-focus .pvw-path:focus-within { border-color: var(--accent); }
 body.pvw-focus .pvw-jump { display: inline-flex; gap: 2px; }
 .pvw-jump .pvw-btn { position: relative; }

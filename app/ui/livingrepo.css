@@ -33,7 +33,7 @@ body.lr-on #host-pill { display: none !important; }   /* one pill: the home pill
 /* folder picker */
 .lr-browse { border: 1px solid var(--edge); border-radius: var(--r, 12px); overflow: hidden; }
 .lr-crumbs { display: flex; align-items: center; gap: 8px; padding: 8px; border-bottom: 1px solid var(--edge); background: var(--surface-2); }
-.lr-crumbs code { font: 12.5px var(--mono); color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lr-crumbs code { font: 12.5px var(--code); color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lr-up { margin: 0; width: 28px; height: 28px; }
 .lr-dirs { max-height: 220px; overflow-y: auto; padding: 4px; }
 .lr-dir { display: flex; align-items: center; gap: 8px; padding: 7px 8px; border-radius: var(--r-sm, 8px); font-size: 13.5px; cursor: pointer;
@@ -46,7 +46,7 @@ body.lr-on #host-pill { display: none !important; }   /* one pill: the home pill
 .lr-mk { display: flex; gap: 6px; padding: 8px; border-top: 1px solid var(--edge); }
 .lr-mk .input { flex: 1; }
 .lr-found { margin-top: 12px; padding: 10px 12px; border: 1px solid var(--edge); border-radius: var(--r, 12px); background: var(--surface-2); }
-.lr-found > code { display: block; font: 12.5px var(--mono); color: var(--text); word-break: break-all; }
+.lr-found > code { display: block; font: 12.5px var(--code); color: var(--text); word-break: break-all; }
 .lr-found-t { margin: 6px 0; font-size: 13px; color: var(--muted); }
 .lr-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .lr-chip { padding: 2px 8px; border: 1px solid var(--edge); border-radius: 999px; font: 500 11.5px/1.6 var(--mono); color: var(--faint); }
@@ -76,14 +76,14 @@ body.lr-on #host-pill { display: none !important; }   /* one pill: the home pill
 .lr-log-h { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
 .lr-log ol { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; }
 .lr-log li { display: grid; grid-template-columns: auto 1fr; column-gap: 8px; font-size: 13px; }
-.lr-log li code { font: 12px var(--mono); color: var(--muted); }
+.lr-log li code { font: 12px var(--code); color: var(--muted); }
 .lr-log li small { grid-column: 2; color: var(--faint); font-size: 11.5px; }
 .lr-log li.undone span { text-decoration: line-through; color: var(--faint); }
 
 /* ship */
 .lr-files { margin: 0 0 8px; padding: 0; list-style: none; display: grid; gap: 3px; max-height: 180px; overflow-y: auto; }
 .lr-files li { display: flex; gap: 8px; font-size: 12.5px; }
-.lr-files code { font: 12px var(--mono); color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lr-files code { font: 12px var(--code); color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lr-st { width: 18px; font: 600 11px var(--mono); color: var(--muted); }
 
 /* share */
@@ -92,7 +92,7 @@ body.lr-on #host-pill { display: none !important; }   /* one pill: the home pill
 .lr-steps li { line-height: 1.6; }
 .lr-steps .lr-row { display: flex; gap: 6px; margin-top: 4px; }
 .lr-steps small { display: block; font-size: 12px; }
-.lr-steps code { font: 12.5px var(--mono); }
+.lr-steps code { font: 12.5px var(--code); }
 .lr-link { margin-top: 10px; }
 .lr-qr { width: 140px; margin: 10px auto 0; padding: 6px; border: 1px solid var(--edge); border-radius: var(--r-sm, 8px); background: var(--white); }
 .lr-qr svg { display: block; width: 100%; height: auto; }

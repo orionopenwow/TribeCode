@@ -42,7 +42,7 @@
 .pa-st small { display: block; font-size: 12.5px; color: var(--muted); overflow-wrap: anywhere; }
 .pa-act { display: inline-flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-left: auto; }
 .pa-chk { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--muted); }
-.pa-log { margin: 10px 0 0; padding: 10px 12px; max-height: 180px; overflow: auto; background: var(--canvas); border: 1px solid var(--edge); border-radius: 10px; font: 11.5px/1.5 var(--mono); color: var(--muted); white-space: pre-wrap; overflow-wrap: anywhere; }
+.pa-log { margin: 10px 0 0; padding: 10px 12px; max-height: 180px; overflow: auto; background: var(--canvas); border: 1px solid var(--edge); border-radius: 10px; font: 11.5px/1.5 var(--code); color: var(--muted); white-space: pre-wrap; overflow-wrap: anywhere; }
 .pa-log.ok { border-color: var(--online, #3BD16F); }
 .pa-log.bad { border-color: var(--alert, #FF6F8E); }
 

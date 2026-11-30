@@ -29,9 +29,9 @@
 .ah-st.live { color: var(--live-ink); }
 .ah-st.live i { background: var(--live); }
 .ah-doing { margin: 0; font-size: 13px; line-height: 1.5; color: var(--muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.ah-doing code, .ah-models-off code, .ah-note code { font-family: var(--mono); font-size: 12.5px; color: var(--text); }
+.ah-doing code, .ah-models-off code, .ah-note code { font-family: var(--code); font-size: 12.5px; color: var(--text); }
 .ah-lane { display: flex; flex-wrap: wrap; gap: 6px; }
-.ah-lane code { font-family: var(--mono); font-size: 12px; padding: 2px 7px; border-radius: 6px; border: 1px dashed var(--edge-pop); color: var(--muted); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ah-lane code { font-family: var(--code); font-size: 12px; padding: 2px 7px; border-radius: 6px; border: 1px dashed var(--edge-pop); color: var(--muted); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ah-last { margin: 0; padding-top: 10px; border-top: 1px solid var(--stroke); font-size: 12.5px; line-height: 1.5; color: var(--muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .ah-last .eyebrow { margin-right: 8px; }
 .ah-last time { color: var(--faint); font-size: 12.5px; margin-left: 4px; }
@@ -61,9 +61,9 @@
 .ah-step { margin: 0 0 8px; font-size: 13.5px; color: var(--text); }
 
 .ah-file { display: flex; align-items: baseline; gap: 10px; margin: 4px 0 8px; min-width: 0; }
-.ah-file code { font-family: var(--mono); font-size: 12px; color: var(--peer-ink); overflow-wrap: anywhere; }
+.ah-file code { font-family: var(--code); font-size: 12px; color: var(--peer-ink); overflow-wrap: anywhere; }
 .ah-code { position: relative; }
-.ah-code pre { margin: 0; padding: 12px 14px; padding-right: 84px; background: var(--canvas); border: 1px solid var(--edge); border-radius: var(--r-sm); font-family: var(--mono); font-size: 12px; line-height: 1.55; color: var(--text); overflow-x: auto; white-space: pre; }
+.ah-code pre { margin: 0; padding: 12px 14px; padding-right: 84px; background: var(--canvas); border: 1px solid var(--edge); border-radius: var(--r-sm); font-family: var(--code); font-size: 12px; line-height: 1.55; color: var(--text); overflow-x: auto; white-space: pre; }
 .ah-code .btn { position: absolute; top: 8px; right: 8px; height: 30px; }
 
 /* local models */
@@ -77,10 +77,10 @@
 .ah-office .ah-st { margin-left: auto; flex: none; }
 #ah-office .ah-acts { margin-top: 10px; display: flex; gap: 8px; }
 .ah-os-note, .ah-os-need, .ah-os-err { margin: 8px 0 0; font-size: 12.5px; line-height: 1.55; max-width: 70ch; }
-.ah-os-note code { font-family: var(--mono); font-size: 12.5px; color: var(--text); }
+.ah-os-note code { font-family: var(--code); font-size: 12.5px; color: var(--text); }
 .ah-os-need { color: var(--muted); }
 .ah-os-err { color: #FF6F8E; }
-.ah-os-log { margin: 8px 0 0; padding: 10px 12px; background: var(--canvas, #12151A); border: 1px solid var(--edge); border-radius: var(--r); font: 11.5px/1.5 var(--mono); color: var(--muted); max-height: 140px; overflow: auto; white-space: pre-wrap; }
+.ah-os-log { margin: 8px 0 0; padding: 10px 12px; background: var(--canvas, #12151A); border: 1px solid var(--edge); border-radius: var(--r); font: 11.5px/1.5 var(--code); color: var(--muted); max-height: 140px; overflow: auto; white-space: pre-wrap; }
 .ah-models-off b { font-size: 14px; }
 .ah-models-off p { margin: 4px 0 0; font-size: 13px; line-height: 1.55; color: var(--muted); max-width: 65ch; }
 

@@ -62,7 +62,7 @@
 .cap-links { display: flex; gap: 12px; }
 .capture-box .linkish, .cap-links .linkish { background: none; border: 0; padding: 0; color: var(--accent-ink); font-size: 12.5px; font-weight: 600; cursor: pointer; }
 .capture-box .linkish:hover { text-decoration: underline; text-underline-offset: 2px; }
-.notes-local { max-height: 50vh; overflow: auto; white-space: pre-wrap; font-family: var(--mono); font-size: 12px; line-height: 1.6; color: var(--text); background: var(--canvas); border: 1px solid var(--edge); border-radius: var(--r-sm); padding: 12px; margin-bottom: 4px; }
+.notes-local { max-height: 50vh; overflow: auto; white-space: pre-wrap; font-family: var(--code); font-size: 12px; line-height: 1.6; color: var(--text); background: var(--canvas); border: 1px solid var(--edge); border-radius: var(--r-sm); padding: 12px; margin-bottom: 4px; }
 
 /* direct messages */
 #chat-head { display: flex; align-items: center; gap: 6px; min-height: 18px; }

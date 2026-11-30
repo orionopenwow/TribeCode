@@ -460,6 +460,7 @@
     pop.el.innerHTML = `${pop.scrim ? '<div class="pf-grab" aria-hidden="true"></div>' : ''}${card(pop.data)}`;
     place();
     if (window.TribeFriendInvite && pop.data && !pop.data.you && !(pop.data.member || {}).agent) window.TribeFriendInvite.offer(pop.el.querySelector('.pf-acts'), pop.id);   // p13: Invite to this project / tribe
+    if (window.TribeRequests && pop.data && !pop.data.you && !(pop.data.member || {}).agent) window.TribeRequests.offer(pop.el.querySelector('.pf-acts'), pop.id);   // feat/requests: Ask Maya to change something
   }
   function place() {
     if (!pop || pop.scrim) return;

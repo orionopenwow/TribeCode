@@ -1,7 +1,7 @@
 /* Copies of the tribe (fix/p12-copies, app/ui/tribecopy.js): flat matte, tokens only */
 .tcp-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 12px 0 4px; }
 .tcp-row .input { flex: 1 1 220px; min-width: 0; }
-.tcp-path code { display: block; padding: 8px 10px; border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--canvas); color: var(--text); font-family: var(--mono); font-size: 13px; overflow-wrap: anywhere; }
+.tcp-path code { display: block; padding: 8px 10px; border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--canvas); color: var(--text); font-family: var(--code); font-size: 13px; overflow-wrap: anywhere; }
 .tcp-qr { width: 168px; margin: 12px 0; padding: 8px; border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--surface); }
 .tcp-qr svg { display: block; width: 100%; height: auto; }
 .tcp-ro { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; }

@@ -17,7 +17,7 @@
 .whl-files li span { color: var(--muted); }
 .whl-files li small { flex-basis: 100%; color: var(--muted); line-height: 1.5; }
 .whl-path { overflow-wrap: anywhere; }
-.whl-path code, .whl-files code { font-family: var(--mono); font-size: 12px; }
+.whl-path code, .whl-files code { font-family: var(--code); font-size: 12px; }
 .whl-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
 .whl-row .btn { min-height: 40px; }
 .whl small { line-height: 1.5; }

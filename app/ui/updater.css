@@ -25,7 +25,7 @@
 .up-notes { padding-left: 18px; color: var(--muted); line-height: 1.6; font-size: 13px; }
 .up-step { display: flex; align-items: flex-start; gap: 11px; padding: 8px 0; }
 .up-step small { display: block; color: var(--faint); font-size: 12px; margin-top: 2px; }
-.up-step code { font-family: var(--mono); font-size: 12.5px; }
+.up-step code { font-family: var(--code); font-size: 12.5px; }
 .up-ic { width: 18px; height: 18px; border-radius: 50%; border: 1.5px solid var(--faint); flex: none; margin-top: 1px; position: relative; }
 .up-step.busy .up-ic { border-color: var(--accent-2); border-top-color: transparent; animation: spin .8s linear infinite; }
 .up-step.done .up-ic { background: var(--accent-2); border-color: var(--accent-2); }

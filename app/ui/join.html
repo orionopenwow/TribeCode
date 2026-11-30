@@ -90,7 +90,7 @@
       <div id="oa-box" hidden></div><div class="oa-or hidden" id="oa-or">or pick a name</div><!-- Sign in with Discord/GitHub/Google (oauth.js) -->
       <div class="field"><label for="name">Your name</label><input class="input" id="name" maxlength="32" placeholder="e.g. Riley" autocomplete="nickname" autocapitalize="words" enterkeyhint="go" required></div>
       <div class="me"><button type="button" class="avatar me-pick" id="me-av" aria-label="Add a picture (optional)">?<span class="me-cam" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-2h6l2 2h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></span></button>
-        <div class="me-t"><div><b id="me-name">Your name</b><small>Tap your circle for a picture, or pick a color</small></div><div class="swatches" id="swatches" role="radiogroup" aria-label="Your color"></div></div></div>
+        <div class="me-t"><div><b id="me-name">You</b><small>Tap your circle for a picture, or pick a color</small></div><div class="swatches" id="swatches" role="radiogroup" aria-label="Your color"></div></div></div>
       <p class="next" id="next" hidden></p>
       <button class="btn primary big" id="go" type="submit">Join the tribe</button>
     </form>
@@ -128,7 +128,7 @@
     const n = $('#name').value.trim();
     const av = $('#me-av'); av.firstChild.nodeValue = initials(n); av.style.backgroundColor = color; av.style.color = ink(color);
     av.style.backgroundImage = photo ? `url(${photo})` : ''; av.classList.toggle('has-pic', !!photo);
-    $('#me-name').textContent = n || 'Your name';
+    $('#me-name').textContent = n || 'You';
   }
   function swatches() {
     $('#swatches').innerHTML = COLORS.map(c => `<button type="button" class="swatch ${c === color ? 'on' : ''}" data-c="${c}" style="background:${c}" aria-label="Color ${c}" aria-pressed="${c === color}"></button>`).join('');
