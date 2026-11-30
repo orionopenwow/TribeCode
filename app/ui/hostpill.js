@@ -36,6 +36,7 @@
         ${addr ? `<div class="hpo-row"><span>Address</span><code title="${esc(addr.url)}">${esc(addr.url.replace(/^https?:\/\//, ''))}</code><button class="hpo-copy" id="hpo-copy" aria-label="Copy address">${ico('i-link')}</button></div>` : ''}
         ${desktop() ? `<div class="hpo-row hpo-switch"><span>Keep the tribe on this computer</span><button class="hpo-sw" id="hpo-sw" role="switch" aria-checked="true" aria-label="Keep the tribe on this computer"><i></i></button></div>` : ''}
       </div>
+      ${window.TribePermalink ? window.TribePermalink.card(health) : ''}
       <div class="hpo-acts">
         <button id="hpo-invite">${ico('i-users')}<span>Invite a friend</span></button>
         <button id="hpo-share">${ico('i-net')}<span>How we're connected</span></button>
@@ -45,6 +46,8 @@
     const r = pill.getBoundingClientRect(); pop.style.top = (r.bottom + 8) + 'px'; pop.style.left = Math.max(8, r.left) + 'px';
     pill.setAttribute('aria-expanded', 'true');
     const on = (id, f) => { const b = pop.querySelector(id); if (b) b.onclick = f; };
+    if (window.TribePermalink) window.TribePermalink.wire(pop, close);   // feat/stablelinks: "Your link changes when this computer restarts"
+
     on('#hpo-copy', async () => { try { await navigator.clipboard.writeText(addr.url); A().toast('Address copied.'); } catch {} });
     on('#hpo-invite', () => { close(); window.TribeFlow && window.TribeFlow.instant ? window.TribeFlow.instant() : A().openInvite(); });
     on('#hpo-share', () => { close(); if (window.TribeNetMap) window.TribeNetMap.open(); else A().openInvite(); });   // p13: was a second invite button

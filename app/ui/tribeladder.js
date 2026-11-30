@@ -141,6 +141,7 @@
     // b: with friends
     const b = step('b', 2, 'With friends', 'Share this tribe and friends join with one link. Each friend keeps a copy and catches up when they are back.',
       `<div class="tlv-row">${shared ? `<button type="button" class="btn primary" data-tlv="invite">${esc(T('Invite a friend'))}</button>` : `<button type="button" class="btn primary" data-tlv-share="friends">${esc(T('Share this tribe'))}</button>`}${hasTok ? `<button type="button" class="btn" data-tlv="net">${esc(T("How we're connected"))}</button>` : ''}</div>
+       ${shared && window.TribePermalink ? window.TribePermalink.card() : ''}
        <ul class="tlv-facts">
         <li>${ico('link', 14)}<span>${esc(T('An invite link or QR code: on the same Wi-Fi, over Tailscale, or an internet link for friends anywhere.'))}</span></li>
         <li>${ico('files', 14)}<span>${esc(T('The tribe folder follows along through the tribe’s computer while it is on.'))}</span></li>
@@ -166,6 +167,7 @@
   function wire(root) {
     if (ST() && ST().wire) ST().wire(root.querySelector('.tlv-now'), close);
     const q = s => root.querySelector(s), go = (k, fn) => { const b = q(`[data-tlv="${k}"]`); if (b) b.addEventListener('click', e => { e.preventDefault(); close(); fn(); }); };
+    if (window.TribePermalink) window.TribePermalink.wire(root, close);   // feat/stablelinks: a permanent link
     go('save', () => window.TribeCopy.save());
     go('load', () => window.TribeCopy.open());
     go('invite', () => (window.TribeInvite ? window.TribeInvite.open() : window.TribeApp && window.TribeApp.openInvite && window.TribeApp.openInvite()));

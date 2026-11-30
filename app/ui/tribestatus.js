@@ -13,6 +13,8 @@
 //   waking     Free cloud · waking up        connecting to a napping free cloud server (about a minute)
 //   connecting Connecting…                   a moment after a drop; it retries by itself
 //   offline    Offline · saved here          the computer running it is off or asleep, or your network dropped
+//                                            (feat/stablelinks: "…moved to a new address" when every known address failed
+//                                            and the last one was a quick internet link, input.moved)
 //                                            ("Offline · 3 waiting" while changes wait to send)
 // p15 (local-first): every result also has a ring for the dot on the rail and the phone header (tribeladder.js):
 //   'local' grey dot (only here) · 'online' teal · 'friends' teal with a count · 'off' hollow · 'wait' hollow teal.
@@ -60,6 +62,11 @@
       if ((i.downFor | 0) <= 8000) return { key: 'connecting', label: T('Connecting…'), sub: waitTail || T('It tries again by itself'), tone: 'warn', ring: 'wait' };
     }
     const label = n ? T('Offline · {n} waiting', { n }) : T('Offline · saved here');
+    // feat/stablelinks: every address we know failed and the last one was a quick internet link that changes on restart
+    if (i.moved && host && where === 'friend') {
+      const who = T("{name}'s computer moved to a new address", { name: host });
+      return { key: 'offline', label, sub: `${who}. ${T('Ask {name} for a new link or wait — it reconnects by itself when {name} opens TribeCode.', { name: host })}`, tone: 'off', who, moved: true, ring: 'off' };
+    }
     // a server that runs the tribe (free cloud, your own) is never "Camp's computer"
     const who = where === 'cloud' ? T('The free cloud server isn’t answering') : where === 'server' ? T('Your server isn’t answering')
       : i.role === 'host' || !host || where === 'here' ? T('Your tribe can’t be reached right now') : T("{name}'s computer is off or asleep", { name: host });
@@ -99,7 +106,7 @@
       hasToken: !!(c.hasToken && c.hasToken()) && !(O && O.asleep && O.asleep()),
       status: s.status || (c.connected && c.connected() ? 'online' : 'offline'),
       role: me.role, meId: me.id, hostName: hostM && hostM.id !== me.id ? hostM.name : '',
-      local: isLocalAddr(), cloud, waiting: c.outbox ? c.outbox().length : 0, solo, demo, downFor: Date.now() - since,
+      moved: !!(c.moved && c.moved()), local: isLocalAddr(), cloud, waiting: c.outbox ? c.outbox().length : 0, solo, demo, downFor: Date.now() - since,
     };
   }
   const now = () => describe(input());

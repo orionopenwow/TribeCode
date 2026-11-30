@@ -1,0 +1,27 @@
+/* A permanent link (permalink.js): the quiet note in the "On this computer" card and Your network, and the 3-step guide */
+.pl-nudge { display: flex; gap: 10px; align-items: flex-start; margin: 10px 12px; padding: 12px; border: 1px solid var(--edge); border-radius: 10px; background: var(--surface); }
+.pl-nudge .pl-ico { color: var(--accent); flex: none; margin-top: 1px; }
+.pl-nudge p { margin: 0 0 8px; font-size: 13px; line-height: 1.45; color: var(--text); }
+.pl-nudge-acts { display: flex; flex-wrap: wrap; gap: 6px; }
+.pl-nudge-acts .btn { min-height: 36px; font-size: 12.5px; }
+.nmap .pl-nudge { margin: 12px 0 0; }
+
+.pl-guide { display: flex; flex-direction: column; gap: 14px; max-width: 520px; }
+.pl-lede { margin: 0; color: var(--muted); line-height: 1.6; }
+.pl-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.pl-step { display: flex; gap: 12px; align-items: flex-start; padding: 12px; border: 1px solid var(--edge); border-radius: 10px; background: var(--surface); }
+.pl-step[data-state="now"] { background: var(--surface-2); border-color: var(--accent); }
+.pl-step[data-state="todo"] { opacity: .7; }
+.pl-step b { display: block; color: var(--text); font-size: 14px; }
+.pl-step p { margin: 2px 0 0; color: var(--muted); font-size: 13px; line-height: 1.5; }
+.pl-step .btn { margin-top: 8px; display: inline-flex; min-height: 36px; align-items: center; text-decoration: none; }
+.pl-num { width: 26px; height: 26px; flex: none; display: grid; place-items: center; border-radius: 50%; border: 1px solid var(--edge); font: 600 12px var(--mono); color: var(--muted); }
+.pl-step[data-state="now"] .pl-num { border-color: var(--accent); color: var(--accent); }
+.pl-step[data-state="done"] .pl-num { border-color: var(--live); color: var(--live); }
+.pl-url { margin: 0; display: flex; flex-direction: column; gap: 4px; }
+.pl-url code { font: 13px var(--mono); color: var(--text); word-break: break-all; }
+.pl-msg { margin: 0; font-size: 13px; color: var(--text); }
+.pl-acts { display: flex; gap: 8px; }
+.pl-acts .btn { min-height: 40px; }
+@media (max-width: 820px) { .pl-guide { gap: 10px; } .pl-step { padding: 10px; } }
+@media (prefers-reduced-motion: no-preference) { .pl-step { transition: background-color var(--dur-quick) var(--ease-out), border-color var(--dur-quick) var(--ease-out); } }

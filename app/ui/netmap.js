@@ -72,7 +72,7 @@
       <ul class="nm-key" aria-label="${esc(T('What the lines mean'))}">${['here', 'wifi', 'tailscale', 'internet', 'copy', 'waiting'].filter(k => shown.some(p => kindOf(p, off) === k)).map(k => `<li data-k="${k}"><i aria-hidden="true"></i>${esc(T(LABEL[k]))}</li>`).join('')}</ul>`;
   }
 
-  let sh = null, busy = false;
+  let sh = null, busy = false, health = null;
   function draw(d, off, note) {
     if (!sh) return;
     const c = C(), me = (c && c.state && c.state().me) || {};
@@ -88,10 +88,12 @@
       ${diagram(d, off)}
       <div class="nm-say">${[s1, s2, s3].map((s, i) => `<p data-nm-s="${i}">${esc(s)}</p>`).join('')}</div>
       ${note ? `<p class="nm-note" role="status">${esc(note)}</p>` : ''}
+      ${d.mineHost && !off && window.TribePermalink ? window.TribePermalink.card(health) : ''}
       <div class="nm-acts">${fixes.map(([k, t, p]) => `<button type="button" class="btn${p ? ' primary' : ''}" data-nm="${k}">${esc(t)}</button>`).join('')}
         ${me.role && me.role !== 'spectator' && me.role !== 'agent' && !off ? `<button type="button" class="btn" data-nm="invite">${esc(T('Invite a friend'))}</button>` : ''}</div>
     </div>`;
     sh.body.querySelectorAll('[data-nm]').forEach(b => b.onclick = () => act(b.dataset.nm, b));
+    if (window.TribePermalink) window.TribePermalink.wire(sh.body, close);   // feat/stablelinks
   }
   async function load(note) {
     const c = C();
@@ -99,7 +101,9 @@
     const online = c.connected && c.connected();
     try {
       if (!online) throw new Error('off');
-      const d = await c.api('/network'); keep(d); draw(d, false, note);
+      const d = await c.api('/network'); keep(d);
+      if ((c.state().me || {}).role === 'host') { try { health = await c.api('/health'); } catch {} }   // feat/stablelinks: the address list
+      draw(d, false, note);
     } catch {
       const d = kept() || { tribe: {}, reach: {}, people: [], waiting: [] };
       draw(d, true, note);
