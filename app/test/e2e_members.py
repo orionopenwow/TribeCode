@@ -216,11 +216,11 @@ def main():
             pg.select_option(f"[data-mb-role='{di}']", "mod")
             pg.wait_for_function(f"(document.querySelector(\".mb-row[data-id='{di}'] .mb-pill\")||{{}}).textContent === 'Mod'", timeout=8000)
             # remove from the tribe: the confirm sheet says what happens
-            pg.click(f".mb-row[data-id='{di}'] [data-mb='remove']"); pg.wait_for_selector("#mb-confirm")
-            txt = pg.text_content("#mb-confirm")
-            assert "messages and work stay" in txt and "access ends" in txt and "AI helpers" in txt, txt
+            pg.click(f".mb-row[data-id='{di}'] [data-mb='remove']"); pg.wait_for_selector("#bk-remove")   # feat/betakit: the one remove sheet
+            txt = pg.text_content("#bk-remove")
+            assert "messages and work stay" in txt and "signed out" in txt and "AI helpers" in txt, txt
             shot(pg, "members-remove.png")
-            pg.click("#mb-confirm [data-cf='no']")
+            pg.click("#bk-remove [data-bk='no']")
             pg.click(".mb-tab[data-mb-tab='roles']"); pg.wait_for_selector(".mb-grid .mb-cell")
             pg.click(".mb-preset[data-mb-preset='friends']"); pg.wait_for_selector(".mb-preset[data-mb-preset='friends'].on", timeout=8000)
             assert ok(api("/team/perms", token=host))["preset"] == "friends"

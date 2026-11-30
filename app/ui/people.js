@@ -147,7 +147,7 @@
     const askable = me.role !== 'spectator' && me.role !== 'agent' && (m.agent ? m.id : m.agentOf && m.agentOf.id);
     if (askable) out.push(`<button class="btn" data-pp="ask">${ico('i-sparkle')}Ask ${m.agent ? 'it' : 'their AI'}</button>`);
     if (!m.you && !m.agent && d.presence.online) out.push(`<button class="btn ghost" data-pp="follow">${ico('i-eye')}Follow</button>`);
-    const mod = window.TribeRoles && !m.agent ? window.TribeRoles.memberActions(m) : '';   // feat/roles: Mute, Remove from project
+    const mod = (window.TribeRoles && !m.agent ? window.TribeRoles.memberActions(m) : '') + (window.TribeBeta ? window.TribeBeta.peopleActions(m) : '');   // + Remove from tribe (betakit.js)   // feat/roles: Mute, Remove from project
     if (!out.length && mod) return mod;
     return out.length ? `<div class="pp-acts">${out.join('')}</div>${mod}<form class="pp-ask hidden" id="pp-ask"><input class="input" maxlength="1500" placeholder="Ask ${esc(m.agent ? m.name : m.agentOf ? m.agentOf.name : '')}…" autocomplete="off"><button class="btn primary">Send</button></form>` : '';
   }

@@ -225,6 +225,7 @@
       if (k === 'every') { close(); return window.TribeRoles.open(); }
       if (k === 'open') { open_ = open_ === id ? null : id; return draw(); }
       if (k === 'unproject') { const pn = (data.projects.find(p => p.id === t.dataset.pid) || {}).name; await C.api('/team/project', { method: 'POST', body: { member: id, project: t.dataset.pid, on: false } }); toast(`${m ? m.name : 'They'} left ${pn || 'the project'}`); return reloadDraw(); }
+      if (k === 'remove' && m && window.TribeBeta) { window.TribeBeta.remove(m); return; }   // feat/betakit: the one remove sheet (with Also remove their messages)
       if (k === 'remove' && m) {
         const helpers = data.members.filter(x => x.kind === 'ai' && x.owner === m.id).length;
         const ok = await confirmSheet({ title: `Remove ${m.name} from ${data.tribe}?`, button: 'Remove', lines: m.kind === 'ai' ? ['This AI helper stops working here right away.', 'What it already did stays.']
@@ -302,6 +303,7 @@
     document.body.insertAdjacentHTML('beforeend', `<div class="modal" id="mb-gone" role="alertdialog" aria-modal="true" aria-labelledby="mb-gone-t"><div class="modal-card mb-cf"><h3 id="mb-gone-t">${esc(text)}</h3><p class="mb-fine">Your access to this tribe has ended. An invite link brings you back.</p><div class="mb-cf-acts"><button class="btn primary" id="mb-gone-ok">OK</button></div></div></div>`);
     $('#mb-gone-ok').onclick = () => { location.href = location.pathname; };
   }
+  document.addEventListener('tribe-member-removed', () => { open_ = null; if (modal() && !modal().classList.contains('hidden')) reloadDraw(); });
   C.on('ws', m => { if (m && m.type === 'team-removed' && !$('#mb-gone')) gone('You are no longer in this tribe'); if (m && m.type === 'perms') { refresh(); if (modal() && !modal().classList.contains('hidden')) reloadDraw(); } });
 
   // ---------- where it opens from ----------

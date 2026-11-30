@@ -71,6 +71,7 @@
       ${window.TribeGuide ? item('guide', 'i-help', 'Guide') : ''}
       ${window.TribeHelp && window.TribeHelp.website ? item('website', 'i-net', 'TribeCode website') : ''}
       ${window.TribeUpdater ? item('update', 'i-refresh', 'Check for updates') : ''}
+      ${m && m.role !== 'host' && m.role !== 'agent' && window.TribeMembers ? item('leave', 'i-logout', 'Leave tribe') : ''}
       ${window.TribeAccounts ? window.TribeAccounts.menuHtml() : ''}
       ${window.TribeUi && window.TribeUi.desktop() ? (window.TribeUi.onWorking() ? item('installed', 'i-home', 'Back to the installed version') : item('working', 'i-zap', 'Open the Working version (newest)')) : ''}`;
   }
@@ -105,6 +106,7 @@
     else if (a === 'invite') click('#tour-invite');
     else if (a === 'signin-dev') window.TribeDevLink.open();   // feat/devicelink
     else if (a === 'notify') (window.TribeNotify.settingsTab || window.TribeNotify.openSettings || window.TribeNotify.openInbox)();
+    else if (a === 'leave') window.TribeMembers.leaveTribe();   // feat/betakit: findable here, not only in Settings
     else if (a === 'guide') window.TribeGuide.open();
     else if (a === 'website') window.TribeHelp.website();
     else if (a === 'settings') window.TribeSettings ? window.TribeSettings.open() : click('#settings-btn');

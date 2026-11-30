@@ -1,0 +1,59 @@
+/* Beta kit (betakit.js): flat matte, 1px borders, depth from luminance steps only, tokens only, the one sans. */
+.bk-lines { margin: 0 0 14px; padding-left: 18px; display: grid; gap: 6px; color: var(--muted); font-size: 14px; line-height: 1.5; }
+.bk-fine { margin: 8px 0 0; color: var(--muted); font-size: 13px; line-height: 1.5; }
+.bk-field { display: grid; gap: 6px; margin-top: 10px; font-size: 13px; color: var(--muted); }
+.bk-field .input { min-height: 40px; }
+
+/* switches: a row you tap anywhere */
+.bk-sw { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; margin-top: 10px; padding: 10px 12px; border: 1px solid var(--edge); border-radius: var(--r-ctl, 10px);
+  background: var(--surface); color: var(--text); text-align: left; font: inherit; cursor: pointer; transition: background-color var(--dur-quick) var(--ease-out, ease); }
+.bk-sw:hover { background: var(--surface-2); }
+.bk-swt { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.bk-swt b { font-weight: 600; font-size: 14px; }
+.bk-swt small { color: var(--muted); font-size: 12.5px; line-height: 1.45; }
+.bk-knob { flex: none; position: relative; width: 36px; height: 22px; border-radius: 11px; border: 1px solid var(--edge); background: var(--surface-2); transition: background-color var(--dur-quick) var(--ease-out, ease); }
+.bk-knob::after { content: ''; position: absolute; top: 3px; left: 3px; width: 14px; height: 14px; border-radius: 50%; background: var(--muted); transition: transform var(--dur-quick) var(--ease-out, ease), background-color var(--dur-quick) var(--ease-out, ease); }
+.bk-sw[aria-checked="true"] .bk-knob { background: var(--accent); border-color: var(--accent); }
+.bk-sw[aria-checked="true"] .bk-knob::after { transform: translateX(14px); background: var(--accent-ink, var(--canvas)); }
+
+/* danger buttons */
+.btn.bk-danger { background: var(--alert); border-color: var(--alert); color: var(--white, #fff); }
+.btn.bk-danger:disabled { opacity: .5; cursor: not-allowed; }
+.btn.bk-danger-line { color: var(--alert); border-color: color-mix(in srgb, var(--alert) 40%, var(--edge)); }
+.btn.bk-danger-line:hover { background: color-mix(in srgb, var(--alert) 10%, var(--surface)); }
+.bk-danger-item { color: var(--alert) !important; }
+.bk-pp { margin-top: 8px; }
+
+/* active links */
+.bk-link-list { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; }
+.bk-link { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--edge); border-radius: var(--r-md, 12px); background: var(--surface); }
+.bk-link-ic { flex: none; color: var(--faint); display: inline-flex; }
+.bk-link-t { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.bk-link-t b { font-weight: 600; font-size: 14px; }
+.bk-link-t small { color: var(--muted); font-size: 12.5px; line-height: 1.45; overflow-wrap: anywhere; }
+.bk-off { flex: none; min-height: 36px; }
+.bk-io summary { cursor: pointer; }
+
+/* feedback */
+#bk-fb .bk-text { width: 100%; min-height: 96px; resize: vertical; font: 14px/1.5 var(--font); }
+.bk-shot { margin-top: 10px; display: grid; gap: 8px; justify-items: start; }
+.bk-shot img { max-width: 100%; max-height: 200px; border: 1px solid var(--edge); border-radius: var(--r-ctl, 10px); background: var(--surface-2); }
+.bk-see { margin-top: 8px; min-height: 36px; }
+.bk-pre { margin: 6px 0 0; padding: 10px 12px; max-height: 180px; overflow: auto; border: 1px solid var(--edge); border-radius: var(--r-ctl, 10px); background: var(--surface-2);
+  color: var(--muted); font: 12px/1.5 var(--code, var(--font)); white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* the note for new people, inside "How this tribe works" */
+.bk-tester { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--edge); }
+.bk-tester p { margin: 6px 0 0; max-width: 65ch; color: var(--text); font-size: 14px; line-height: 1.6; }
+
+/* Settings */
+#bk-note-in.bk-note-in { width: 100%; margin-top: 8px; font: 14px/1.6 var(--font); resize: vertical; }
+.bk-row-acts { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+.bk-row-acts .bk-fine { flex: 1; margin: 0; }
+
+@media (max-width: 820px) {
+  .bk-link { flex-wrap: wrap; }
+  .bk-off { width: 100%; }
+  .bk-sw, .btn.bk-danger, .btn.bk-danger-line, .bk-row-acts .btn { min-height: 44px; }
+}
+@media (prefers-reduced-motion: reduce) { .bk-sw, .bk-knob, .bk-knob::after { transition: none; } }

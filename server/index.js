@@ -480,7 +480,7 @@ const readVision = () => { try { return fs.readFileSync(store.p('VISION.md'), 'u
 const projectRepo = () => (P.get(P.current() || P.defaultId()) || {}).repo || null;
 const board = makeBoard({ store, id, slug, str, getMembers: () => members, broadcast, postChat, createTask: (o) => createTask(o), repo: projectRepo, brain, readVision, can: (me, cap) => perms.can(me, cap), counting: () => perms.counting(), passMark: perms.passMark });
 const docs = makeDocs({ store, slug, str, broadcast, brain, postChat, onWrite: (d, prev) => docsx.onWrite(d, prev) });
-const bugs = makeBugs({ store, id, str, broadcast, postChat, brain, createTask: o => createTask(o), getTask: tid => loadTasks().find(t => t.id === tid), saveTask: t => saveTask(t), getMembers: () => members, tellAgent: (...x) => coord.tell(...x), can: (me, cap) => perms.can(me, cap) });
+const bugs = makeBugs({ store, id, str, broadcast, postChat, brain, createTask: o => createTask(o), getTask: tid => loadTasks().find(t => t.id === tid), saveTask: t => saveTask(t), getMembers: () => members, tellAgent: (...x) => coord.tell(...x), can: (me, cap) => perms.can(me, cap), seePrivate: me => !!me && me.role !== 'agent' && (me.role === 'host' || perms.top(me) || perms.atLeast(me, 'admin')) });
 const nameOf = mid => (members.find(x => x.id === mid) || {}).name || (() => { try { return teamHub.formerName(mid); } catch { return null; } })() || 'someone';   // p16: people who left keep their name on old messages
 const claims = makeClaims({ store, id, broadcast, nameOf, project: () => P.current(), isBoss: me => me.role === 'host' || perms.atLeast(me, 'admin') });
 // ---------- web: device links (/m/<key>/) + public https address ----------
@@ -863,6 +863,7 @@ const teamHub = require('./team')({ P, base: baseStore, perms, tribe, saveTribe:
   dropDevices: ids => { store.writeJSON('.tribe/devices.json', (store.readJSON('.tribe/devices.json', []) || []).filter(d => !ids.includes(d.member))); devices.reload(); },
   kick: ids => { for (const x of ids) { const o = online.get(x); if (o) for (const s of [...o.sockets]) { try { s.send({ type: 'team-removed' }); s.close(4003); } catch {} } } },
   revokeAgent: x => claudeAuth && claudeAuth.revokeAgent(x), isOnline: mid => online.has(mid), pushPresence, pushProjects: () => rooms.pushProjects(), broadcast: m => broadcast(m), postChat: (...x) => postChat(...x), bus, str });
+const betaKit = require('./betakit')({ P, base: baseStore, store, perms, team: teamHub, bugs, bus, broadcast: m => broadcast(m), getMembers: () => members, invites: () => invites, saveInvites, makeInvite, tribeLink: c => tribeLink(c), tlFile: TL_FILE, linkFor, slug, str });   // feat/betakit: remove + links off, feedback, the note for new people (server/betakit.js)
 tribeFolder = require('./tribefolder')({ P, baseStore, tribe, folderHome, tribeCopy, members: () => members, dataDir: DIR, cloud: CLOUD, log: m => console.log('  ' + m) });   // p13: Desktop/<Tribe>/ with a folder per project
 { const make = P.create; P.create = (...a) => { const p = make(...a); try { if (p && p.id) aiGuides.queueFolder(p.id, 2500); } catch {} try { if (p && p.id) tribeFolder.onProject(p.id); } catch {} return p; }; }
 if (members.length && tribeFolder.state().path) tribeFolder.wireAll().catch(() => {});   // a project made while the server was off
@@ -1280,6 +1281,7 @@ async function apiInProject(req, res, url) {
   }
   if (a === 'groupstyle') { if (!need()) return; const h = await groupStyle.route(req, res, ctx()); if (h !== null) return; return fail(res, 404, 'not found'); }   // feat/group-styles
   if (a === 'perms') return perms.route(req, res, ctx());
+  if (a === 'beta') return betaKit.route(req, res, ctx());   // feat/betakit
   if (a === 'team') return teamHub.route(req, res, ctx());   // p16 members (server/team.js)   // feat/roles: Settings › Roles & privileges, mutes, audit (server/perms.js)
   if (a === 'ask') return askai.route(req, res, ctx());
   if (a === 'compute' && !b) return compute.route(req, res, ctx());

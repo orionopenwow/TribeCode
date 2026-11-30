@@ -34,7 +34,7 @@ This was verified end to end by `app/test/e2e_friend_flow.py`. A friend joins fr
 | `chat/media/<id>.bin` | Any other shared file (PDF, zip…). The original name is in the message line, and it is always served as a download | binary |
 | `tasks/<id>.md` | One task per file: front-matter (`status`, `assignee`, `due`, `project`…) plus the description | Markdown |
 | `docs/<slug>.md`, `docs/.history/<slug>/NNNNNN.md` | Docs and their saved versions (front-matter carries `project`) | Markdown |
-| `proposals/`, `decisions/`, `calendar/`, `bugs/` | Board proposals, the decision log, events and reminders, bug reports | Markdown |
+| `proposals/`, `decisions/`, `calendar/`, `bugs/` | Board proposals, the decision log, events and reminders, bug reports (Send feedback lands here as a private `kind: feedback` entry, scrubbed of keys; feat/betakit) | Markdown |
 | `brain/` | Standups, notes dropped for the local brain | Markdown |
 | `projects/<project>/` | Per-project VISION.md, TRIBE_CONTEXT.md, milestones, repo state (every project except the first, which uses the root) | Markdown / JSON |
 | `workspaces/<project>/` | Projects made with **+ → Create**: a real git repo (README, VISION, CLAUDE.md, PLAN.md, role folders), pushed to GitHub when connected | git |
@@ -81,3 +81,4 @@ Optional fields:
 - No plaintext tokens or device keys are stored anywhere in the tribe folder. The smoke test scans every file for them.
 - Agent keys work like member tokens: hashed, revocable ("Disconnect"), and gone at once when revoked.
 - Chat media is served only to members who can read that channel. Files are always downloads, never rendered pages.
+- `.tribe/betanote.json` holds the owner's "Note for new people". Start fresh (feat/betakit) clears only this device's storage, never the tribe folder.
