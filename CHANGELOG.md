@@ -1,5 +1,20 @@
 # Changelog
 
+## v0.51.0
+- **The desktop app hosts again**: the app's built-in server includes every file it needs, so "Putting your tribe on this computer" no longer stops right after starting. A new check runs it the way the desktop app does before every release.
+- **Make a tribe, your way**: "What kind of group?" (Friends, Game studio, Class, Company, Open project) sets who decides, who can add to the main version, AI defaults, roles and the group's words in one tap. Customize adds a colour, a picture and a fuller vision. "Here's how your tribe works" shows the real folder, what friends get and what never leaves. Your invite link is front and centre, with Copy, QR and Share.
+- **Links that keep working**: each tribe has a permanent id and every device remembers all its addresses, so invites and friends' connections survive restarts and new addresses. "Make it permanent" walks you through a link that never changes.
+- **Joining**: a name, a colour and a picture (Discord-style cropper) in one screen, then a one-time "How this tribe works" card and "Bring your AI".
+- **Sign in on another device**: scan a QR with your phone's camera or type a code and approve it on your first device. All your tribes move at once, encrypted so no server can read them.
+- **Add to main and Requests**: one button reads "Add to main" or "Ask to add"; Requests collects them with Approve, Ask for changes and Discard; "Ask Maya to change this" makes a task for her. With Backup on GitHub, requests show on GitHub too.
+- **The Board**: Tasks, Requests, Ideas, Prompts, Plan, Bugs and Decisions in one list under "Our principles". "Save to board" from any chat message.
+- **Chat that notices**: a small row of suggestions under messages that imply an action (report a bug, make a task, add to the calendar, ask someone), tuned to your role and group type. Works with no AI and learns from "Not like this".
+- **Your AI, everywhere**: AI helpers reach every feature, learn TribeCode from a built-in pack, pick up requests, ask before changes go in, suggest improvements and keep their own picture up to date. "You and Pixel" is a private space with your own AI. Any MCP app can connect with a small download.
+- **GitHub in one tap**: Connect GitHub is a code and Approve. Optional: keep the tribe going through a private GitHub copy when everyone's offline, and Publish your website to GitHub Pages.
+- **For a beta**: remove someone or turn off a link in one tap, Send feedback with an optional screenshot and a cleaned log, a note for new people, Start fresh on a device, and Leave tribe in the profile menu.
+- **Calmer screens**: one rounded font everywhere (no monospace labels), the Board's tabs folded into Board · Calendar · More, one Invite row, a quieter dashboard, profile cards with one main button, and "Owner" instead of "Host".
+- **Phones**: join, sign-in, the Board, Requests, chat suggestions and "You and Pixel" are laid out for 390px screens with tap targets at least 36px; Share opens the phone's share sheet; a private message header shows the person's name.
+
 ## v0.50.0
 - **Your dashboard, behind the flame**: "Right now" puts the 1–3 things that need you first (approvals, a meeting starting, @mentions and DMs, tasks due, an invite, an update), then Today across all your projects, Messages, Jump back in, your AI helpers and friends online. The flame shows a badge when something is urgent.
 - **Flint**: a short hello when TribeCode opens and a greeting in his panel (no AI needed); he answers when you @flint in any channel. The side panel opens and closes with Flint's own button in the title bar.

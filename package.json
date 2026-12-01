@@ -1,8 +1,8 @@
 {
   "name": "tribecode",
   "private": true,
-  "version": "0.50.0",
-  "tribeBuild": "20261128T221621Z-98e3049",
+  "version": "0.51.0",
+  "tribeBuild": "20261201T003936Z-6f2edd8",
   "description": "Code with friends. One link to join, one shared brain, one vision.",
   "license": "MIT",
   "engines": {
