@@ -104,7 +104,7 @@ def main():
             assert tabs(host) == [], tabs(host)   # p10: one tab, no tab row
             assert host.locator("#view-tabs #wt-plus:visible").count() == 0, "no bare + row"
             assert host.evaluate("location.hash") == "#/agents/agents"
-            wait_text(host, "#crumb-label", "AI helpers › Dashboard")
+            wait_text(host, "#crumb-label", "AI helpers › Overview")
             fs = host.evaluate("parseFloat(getComputedStyle(document.querySelector('#ad-hero .fl-title')).fontSize)")
             assert fs >= 15, fs   # feat/office-full: in the side panel's Working on
             shot(host, "agents-dash-empty")
@@ -113,7 +113,7 @@ def main():
             # See all tools: the MCP page, as a temporary tab; × closes it back to the dashboard
             host.click("#ad-tools"); host.wait_for_function("window.TribeMcpDir && TribeMcpDir.isOpen()")
             host.wait_for_selector("#wt-mcp-directory.on .wt-x.temp")
-            assert tabs(host) == ["Dashboard", "MCP"], tabs(host)
+            assert tabs(host) == ["Overview", "MCP"], tabs(host)
             host.click("#wt-mcp-directory .wt-x"); host.wait_for_selector("#view-coord:not(.hidden) #ad-hero")
             assert tabs(host) == [], tabs(host)   # p10: one tab, no tab row
 
@@ -161,11 +161,11 @@ def main():
             assert host.locator("#ad-menu").count() == 0
             host.wait_for_selector("#wt-reviews.on"); assert host.locator("#wt-reviews .wt-x.temp").count() == 0
             host.click("#wt-agents"); host.wait_for_selector("#fl-agents")
-            assert tabs(host) == ["Dashboard", "Reviews"], tabs(host)
+            assert tabs(host) == ["Overview", "Reviews"], tabs(host)
             host.reload(); host.wait_for_function("TribeClient.connected()")
             host.evaluate("TribeShell.go('agents')"); host.wait_for_selector("#view-coord:not(.hidden) #fl-agents")
             host.wait_for_function("[...document.querySelectorAll('#view-tabs [data-tab]')].length === 2")
-            assert tabs(host) == ["Dashboard", "Reviews"], tabs(host)
+            assert tabs(host) == ["Overview", "Reviews"], tabs(host)
             host.hover("#wt-reviews"); host.click("#wt-reviews .wt-x")
             host.wait_for_function("!document.querySelector('#wt-reviews')")
             assert tabs(host) == [], tabs(host)   # p10: one tab, no tab row
@@ -177,9 +177,9 @@ def main():
             host.goto(BASE + "/?skipIntro=1#/agents/conflicts")
             host.wait_for_function("window.TribeCoord && TribeCoord.tab() === 'conflicts' && !document.querySelector('#view-coord').classList.contains('hidden')", timeout=10000)
             host.wait_for_selector("#wt-conflicts.on .wt-x.temp")
-            assert tabs(host) == ["Dashboard", "Conflicts"], tabs(host)
+            assert tabs(host) == ["Overview", "Conflicts"], tabs(host)
             host.evaluate("TribeCoord.open('handoffs')"); host.wait_for_selector("#wt-handoffs.on")
-            assert tabs(host) == ["Dashboard", "Hand-offs"], tabs(host)
+            assert tabs(host) == ["Overview", "Hand-offs"], tabs(host)
 
             # ---- phone: stacked cards, + as a sheet, no sideways scroll
             ph = b.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True, device_scale_factor=2)
@@ -188,7 +188,8 @@ def main():
             phone.goto(BASE + "/?skipIntro=1")
             phone.wait_for_function("TribeClient.connected()")
             phone.evaluate("TribeShell.go('agents')"); phone.wait_for_selector("#view-coord:not(.hidden) #ao-box .fl-in")
-            phone.click("#ofl-strip [data-ofl-sheet='work']"); phone.wait_for_selector("#view-coord:not(.hidden) #fl-agents")
+            phone.click("#ao-more"); phone.click("#ao-menu [data-aom='tab-work']")   # Working on: from the office's ⋯ on phones (a bottom sheet)
+            phone.wait_for_selector("#view-coord:not(.hidden) #fl-agents")
             wait_text(phone, "#fl-agents", "Maya")
             assert phone.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), phone.evaluate("document.documentElement.scrollWidth")
             boxes = phone.evaluate("[...document.querySelectorAll('#ao-work > *')].map(c => { const r = c.getBoundingClientRect(); return [r.left, r.right]; })")

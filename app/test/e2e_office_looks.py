@@ -97,6 +97,10 @@ def main():
                 cp.wait_for_function(drawn + " === 1", timeout=10000)
                 counts[t] = cp.evaluate("document.querySelectorAll('#olk-sheet .olk-sw').length")
                 assert counts[t] >= 2, (t, counts[t])
+                if t == "hair" and cp.evaluate("document.querySelectorAll('#olk-sheet .olk-chip').length") == 0:
+                    # a random first look is bald 6% of the time (officelooks-core.js), and bald has no hair colour: pick hair
+                    assert cp.evaluate("(document.querySelector('#olk-sheet .olk-sw[data-olk-f=hair][aria-checked=true]') || {}).title") == "Bald", "hair: colours"
+                    cp.click("#olk-sheet .olk-sw[data-olk-f=hair][aria-checked=false] >> nth=1"); cp.wait_for_function(drawn + " === 1", timeout=10000)
                 assert cp.evaluate("document.querySelectorAll('#olk-sheet .olk-chip').length") > 0 or t in ("jacket", "hat", "beard", "acc"), f"{t}: colours"
             assert counts["hair"] >= 20 and counts["top"] >= 12 and counts["acc"] >= 12, counts
             print("ok  Your look opens: a large preview and ten tabs, each with drawn swatches of the real parts", counts)
@@ -113,7 +117,8 @@ def main():
             p2 = cp.evaluate(PREV); d2 = cp.evaluate(DRAFT)
             assert p2 != p1 and d2["hairColor"] != d1["hairColor"], "a new hair colour shows in the preview"
             cp.click("#olk-sheet [data-olk-tab='top']")
-            cp.click("#olk-sheet .olk-chip[data-olk-f='topColor'][aria-checked='false'] >> nth=4")
+            tc = "topColor" if cp.locator("#olk-sheet .olk-chip[data-olk-f='topColor']").count() else "fullColor"   # a random look may wear a whole outfit (its colour row replaces the top's)
+            cp.click(f"#olk-sheet .olk-chip[data-olk-f='{tc}'][aria-checked='false'] >> nth=4")
             assert cp.evaluate(PREV) != p2, "a new top colour shows"
             cp.click("#olk-sheet [data-olk='undo']")
             assert cp.evaluate(DRAFT) == d2 and cp.evaluate(PREV) == p2, "Undo puts the last change back"

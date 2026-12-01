@@ -3,7 +3,7 @@ next step per screen and no repeated controls.
 
   - Home: the Explorer test robot's findings about TribeCode itself fold away ("Test robot notes"); "Flint is in basic
     mode" (no "Ollama not reachable at http://…") with a Pick a brain button; no second "Connect your AI" card on desktop;
-    the Global row says "All code" (was All repos).
+    the Global rows are Home · Files · Design Studio · Code · Work · All AI helpers.
   - New project -> chat: the Getting started pop-out doesn't repeat the bar's steps (one #flow-gh at most).
   - Dashboard: the Camp setup card is the only list of setup steps (no Next steps copy in the panel); elsewhere the
     panel's x sits on the Next steps row.
@@ -96,8 +96,11 @@ def main():
             assert pg.locator("#home-ai-cards [data-ai-card-go]:has-text('Choose Flint')").count() == 1
             assert pg.locator("#home-ai-cards .ai-card b:text-is('Connect your AI')").count() == 0, "the panel's own Connect your AI card is enough on desktop"
             pg.click("#home-ai-cards details.ai-dev > summary"); pg.wait_for_selector("#home-ai-cards details.ai-dev[open] .ai-card")
-            assert [t.strip() for t in pg.locator("#grp-global .nest-row span").all_inner_texts()] == ["Home", "Files", "Design", "Code", "Work", "AI helpers"]
-            assert "A link they open to join you" in pg.inner_text("#view-hub")
+            assert [t.strip() for t in pg.locator("#grp-global .nest-row span").all_inner_texts()] == ["Home", "Files", "Design Studio", "Code", "Work", "All AI helpers"]
+            # p15: in a tribe with a project, Home is your dashboard (no Quick start tiles); the Quick start's invite
+            # tile keeps its plain words for a tribe with no project yet
+            assert pg.locator("#view-hub #hub-instant").count() == 0 and "Jump back in" in pg.inner_text("#view-hub")
+            assert "A link they open to join you" in (ROOT / "app" / "ui" / "hub.js").read_text()
             pg.unroute_all(behavior="ignoreErrors")
 
             # ---- New project -> the chat's Getting started: the steps once (in the bar)
@@ -124,7 +127,7 @@ def main():
             pg.wait_for_selector("#board .tk-empty", timeout=8000)
             assert "Add a task" in pg.inner_text("#board .tk-empty")
             pg.evaluate("TribeApp.show('docs')"); pg.wait_for_selector(".fg-empty", timeout=10000)
-            assert "Create" in pg.inner_text(".fg-empty")
+            assert "New doc" in pg.inner_text(".fg-empty")
             pg.evaluate("TribeApp.show('coord')"); pg.wait_for_selector("#ad-hero", timeout=10000)
             hero = pg.inner_text("#ad-hero")
             assert "MCP tool" not in hero, hero

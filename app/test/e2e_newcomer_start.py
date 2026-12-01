@@ -1,7 +1,7 @@
 """Newcomer start (feat/newcomer-start). A fresh server makes its first project on its own ("My Tribe"). While that
 project is untouched and the only one, Home is the one-sentence start: "What do you want to make?" fills THAT project
 (its name, vision and a first version) instead of opening an empty dashboard or making a second project. An existing
-tribe with real content keeps its Quick start, and a friend who joins lands in the project as before.
+tribe with real content keeps its dashboard, and a friend who joins lands in the project as before.
 The sidebar leaves out Set up company, Agents Hub and Agent fleet while it is just you (no second person, no AI helper,
 no company); they come back once someone joins or an AI helper is added, and Ctrl K finds them all along.
 Automated browsers opt in with ?newcomer=1 (newcomer.js). Screenshots: /tmp/newcomer-home-1440.png,
@@ -121,9 +121,9 @@ def main():
             pg.wait_for_function("TribeProjects.list().length === 1 && !TribeProjects.list()[0].untouched", timeout=10000)
             pg.screenshot(path=str(SHOTS / "nc-2-first-version.png"))
             assert len(ok(api(PORT_A, "/projects", token=tok))["projects"]) == 1, "exactly one project"
-            # Home now has the project (Quick start), not the sentence
+            # Home now has the project (its dashboard), not the sentence
             pg.keyboard.press("Escape"); pg.evaluate("document.querySelectorAll('#fl-look, .flk, [data-firstlook]').forEach(e => e.remove())")
-            pg.evaluate("TribeHub.open('home')"); pg.wait_for_selector("#view-hub:not(.hidden) #hub-hero", timeout=10000)
+            pg.evaluate("TribeHub.open('home')"); pg.wait_for_selector("#view-hub:not(.hidden) #hub-prev-slot", state="attached", timeout=10000)   # p10-home: the project's dashboard (previews, messages)
             pg.wait_for_function("!document.querySelector('#hub-idea')", timeout=10000)
 
             # in the project the sidebar is still quiet: no Set up company (AI helpers is always there, feat/p13-office)
@@ -155,7 +155,7 @@ def main():
             assert not fp.evaluate("document.body.classList.contains('nc-quiet')"), "a friend's tribe has people: the full sidebar"
             fctx.close(); ctx.close()
 
-            # ---- 5. another fresh tribe: a second person alone brings the rows back; real content keeps Quick start
+            # ---- 5. another fresh tribe: a second person alone brings the rows back; real content keeps the dashboard
             ctx = b.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True); named(ctx, "Ana"); ph = ctx.new_page(); watch(ph)
             ph.goto(B + "/?skipIntro=1&newcomer=1")
             ph.wait_for_function("TribeClient.connected() && (TribeClient.state().me || {}).role === 'host'", timeout=20000)
@@ -168,13 +168,13 @@ def main():
             assert not small, f"40px targets: {small}"
             btok = ph.evaluate("TribeStore.get().server.token")
             bpid = ok(api(PORT_B, "/projects", token=btok))["projects"][0]["id"]
-            # real content: a task. The project is no longer blank, Home shows Quick start
+            # real content: a task. The project is no longer blank, Home shows the dashboard
             ok(api(PORT_B, "/tasks", "POST", {"title": "Bake the first loaf"}, token=btok, project=bpid), "task")
             assert not ok(api(PORT_B, "/projects", token=btok))["projects"][0].get("untouched"), "a task makes it a real project"
             ph.reload(); ph.wait_for_function("TribeClient.connected()", timeout=20000)
-            ph.evaluate("TribeHub.open('home')"); ph.wait_for_selector("#view-hub:not(.hidden) #hub-hero", timeout=10000)
+            ph.evaluate("TribeHub.open('home')"); ph.wait_for_selector("#view-hub:not(.hidden) #hub-prev-slot", state="attached", timeout=10000)
             ph.wait_for_function("TribeProjects.loaded()", timeout=10000); ph.wait_for_timeout(600)
-            assert ph.locator("#hub-idea").count() == 0 and ph.locator("#hub-resume, #hub-new").count() >= 1, "an existing tribe keeps Quick start"
+            assert ph.locator("#hub-idea").count() == 0 and ph.locator("#hub-prev-slot, #dash-root").count() >= 1, "an existing tribe keeps its dashboard"
             assert len(ok(api(PORT_B, "/projects", token=btok))["projects"]) == 1
             # a second person (no AI helper): the rows come back
             assert ph.evaluate("document.body.classList.contains('nc-quiet')")
@@ -184,7 +184,7 @@ def main():
             ctx.close(); b.close()
         bad = [e for e in errors if "ResizeObserver" not in e]
         assert not bad, bad
-        print(f"ok e2e_newcomer_start (fresh start shows the sentence, it fills the first project with a vision and a first version, quiet sidebar until an AI helper or a friend, Ctrl K finds them, friends land as before, real tribes keep Quick start)  shots: {SHOTS}")
+        print(f"ok e2e_newcomer_start (fresh start shows the sentence, it fills the first project with a vision and a first version, quiet sidebar until an AI helper or a friend, Ctrl K finds them, friends land as before, real tribes keep their dashboard)  shots: {SHOTS}")
     finally:
         srv_a.terminate(); srv_b.terminate()
 

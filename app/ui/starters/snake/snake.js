@@ -695,6 +695,9 @@ SNAKE.Food =
           col = 0,
           numTries = 0;
 
+        // TribeCode: a preview that loads at zero size has no grid yet; place nothing instead of throwing
+        if (!playingBoard.grid.length || !playingBoard.grid[0]) return true;
+
         const maxRows = playingBoard.grid.length - 1;
         const maxCols = playingBoard.grid[0].length - 1;
 

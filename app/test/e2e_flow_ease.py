@@ -82,10 +82,12 @@ def main():
             pg.evaluate("TribeShell.go('ws-agents')"); pg.wait_for_selector("[data-ao-pick='claude']", timeout=15000)
             t0 = pg.inner_text("#view-coord")
             assert "ships" not in t0 and "Another tool" in t0 and "Other MCP" not in t0, ("5", t0[:400])
-            pg.click("[data-ao-pick='claude']"); pg.wait_for_selector("[data-sc-online]:visible", timeout=10000)
-            t = pg.evaluate("[...document.querySelectorAll('[data-sc-online]')].filter(b => b.offsetParent).map(b => (b.closest('.sc-needs, .fl-needs, .ph, .ui-sheet, section') || b).innerText).join(' ')")
-            assert "Making a key" not in t and "online" in t, ("4", t[:400])
-            pg.locator("[data-sc-online]:visible").first.click(); pg.wait_for_selector("#su-where, .su-where, [id^=su-]", timeout=10000)   # the one button goes to where it's kept
+            # the invite's AI helper pane (inviteagent.js): one plain line and the one button, Share this tribe
+            ON = "#ia-online, [data-sc-online]"
+            pg.click("[data-ao-pick='claude']"); pg.wait_for_selector(f"{ON} >> visible=true", timeout=10000)
+            t = pg.evaluate(f"[...document.querySelectorAll('{ON}')].filter(b => b.offsetParent).map(b => (b.closest('.io-calm, .sc-needs, .fl-needs, .ph, .ui-sheet, section') || b).innerText).join(' ')")
+            assert "Making a key" not in t and "share this tribe" in t.lower(), ("4", t[:400])
+            pg.locator(f"{ON} >> visible=true").first.click(); pg.wait_for_selector("#su-where, .su-where, [id^=su-]", timeout=10000)   # the one button goes to where it's kept
             pg.close(); print("  A: plain words on Home and the dashboard, the vision line in chat, and Connect your AI says what it needs with one button")
 
             # ---------- B. a tribe on a server ----------

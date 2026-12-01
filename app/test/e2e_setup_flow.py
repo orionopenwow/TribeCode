@@ -45,7 +45,8 @@ def watch(page, who):
     page.on("console", lambda m: errors.append(f"{who} console: {m.text}") if m.type == "error" and "Failed to load resource" not in m.text else None)
 
 
-NO_OVERFLOW = """() => { const wide = [...document.querySelectorAll('body *')].filter(e => e.offsetParent && e.getBoundingClientRect().right > innerWidth + 1 && !e.closest('.wt-row, .pl-grid, #board, .hidden, [hidden]')).map(e => e.id || e.className).slice(0, 5);
+# .ln-chips: the Board's lane chips scroll sideways inside their own row on phones (by design)
+NO_OVERFLOW = """() => { const wide = [...document.querySelectorAll('body *')].filter(e => e.offsetParent && e.getBoundingClientRect().right > innerWidth + 1 && !e.closest('.wt-row, .pl-grid, #board, .ln-chips, .hidden, [hidden]')).map(e => e.id || e.className).slice(0, 5);
   return { page: document.documentElement.scrollWidth <= innerWidth + 1, wide }; }"""
 
 
@@ -82,8 +83,9 @@ def main():
             # 1. five steps (feat/folder-sync): where it lives is the code repository, one step; sharing comes last
             host.wait_for_selector("#pj-check.hero .ock-card", timeout=15000)
             steps = host.eval_on_selector_all("#pj-check .ock-row", "els => els.map(e => e.dataset.step)")
-            assert [s for s in steps if s != "flint"] == ["vision", "task", "claude", "home", "share"], steps   # "flint" is the optional setup row (flintsetup.js, v0.36)
-            assert "of 5" in host.text_content("#pj-check-n")   # pass 6: one compact step, "1 of 5"; the big intro is gone
+            # 90a06486: the vision is asked once, by the line under the project's name; its step joins the list once written
+            assert [s for s in steps if s != "flint"] == ["task", "claude", "home", "share"], steps   # "flint" is the optional setup row (flintsetup.js, v0.36)
+            assert "of 4" in host.text_content("#pj-check-n")   # pass 6: one compact step, "1 of 5"; the big intro is gone
             assert "set up sharing and backup" in host.text_content("#pj-check [data-step=home]").lower()
             assert "create the code repository" not in host.text_content("#pj-check").lower(), "no separate repo step"
             assert host.locator("#pj-check [data-step=friend]").count() == 0
@@ -94,7 +96,8 @@ def main():
             assert host.locator("#view-tabs").is_hidden(), "no sub-tab row until the project is going"
             host.evaluate("TribeApp.show('bugs')"); host.wait_for_selector("#view-tabs:not(.hidden) #wt-bugs", timeout=5000)   # deep links still work
             assert host.locator("#view-tabs #wt-calendar").count() == 0, "only the Board and the tab on screen"
-            host.evaluate("TribeApp.show('home')"); host.wait_for_selector("#pj-check.hero [data-ck=vision]", timeout=10000)
+            host.evaluate("TribeApp.show('home')"); host.wait_for_selector("#pj-bio.empty:not([disabled])", timeout=10000)   # the one ask for the vision
+            assert "Add what you’re making" in host.text_content("#pj-bio")
 
             # 2. the vision: category chips + the gist -> a local draft; Save sets the kind
             host.evaluate("TribeAssist.vision(TribeProjects.cur(), { host: true, done: () => TribeProjects.overview() })"); host.wait_for_selector("#av-cats .av-cat")
