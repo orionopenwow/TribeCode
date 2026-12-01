@@ -226,7 +226,7 @@
       const svg = rb.querySelector('svg'); if (svg) svg.outerHTML = '<img class="dash-rack-mark" src="assets/icon.svg" alt="" width="24" height="24">';
       if (!rb.querySelector('.dash-bd')) rb.insertAdjacentHTML('beforeend', '<span class="dash-bd" hidden></span>');
     }
-    if (rb) { const lab = t('Your dashboard'); rb.setAttribute('aria-label', lab); rb.title = lab; const lb = rb.querySelector('.lb'); if (lb && lb.textContent !== t('Dashboard')) lb.textContent = t('Dashboard'); }
+    if (rb) { const lab = t('Your dashboard'); rb.setAttribute('aria-label', lab); rb.title = lab; const lb = rb.querySelector('.lb'); if (lb && lb.textContent !== t('Home')) lb.textContent = t('Home'); }   // board nav pass: one Home (the project's page is Overview)
   }
   function badge() {
     dressFlame();

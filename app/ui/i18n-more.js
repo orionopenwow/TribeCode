@@ -3964,6 +3964,11 @@
     'Say hi in #general': ['Saluda en #general', 'Diga oi no #general', 'Dites bonjour dans #general', 'Sag Hallo in #general', '#general であいさつする', '在 #general 打个招呼', '#general에서 인사하기'],
   });
   I.addPatterns({
+    // board nav pass
+    'Show {n}': ['Mostrar {n}', 'Mostrar {n}', 'Afficher {n}', '{n} zeigen', '{n}件を表示', '显示 {n} 条', '{n}개 보기'],
+    '{n} late': ['{n} atrasadas', '{n} atrasadas', '{n} en retard', '{n} überfällig', '{n}件遅れ', '{n} 项逾期', '{n}개 지연'],
+    'More · {n}': ['Más · {n}', 'Mais · {n}', 'Plus · {n}', 'Mehr · {n}', 'その他 · {n}', '更多 · {n}', '더 보기 · {n}'],
+    'Show the {n} overdue': ['Mostrar las {n} atrasadas', 'Mostrar as {n} atrasadas', 'Afficher les {n} en retard', 'Die {n} überfälligen zeigen', '遅れている{n}件を表示', '显示 {n} 项逾期', '지연된 {n}개 보기'],
     // p16: send later, remind me (sched.js)
     "I'll remind you {when}": ['Te lo recordaré {when}', 'Vou lembrar você {when}', 'Je vous le rappellerai {when}', 'Ich erinnere dich {when}', '{when}にリマインドします', '我会在{when}提醒你', '{when}에 알려 드릴게요'],
     'No command /{cmd}': ['No hay ningún comando /{cmd}', 'Não há comando /{cmd}', 'Aucune commande /{cmd}', 'Kein Befehl /{cmd}', '/{cmd} というコマンドはありません', '没有 /{cmd} 这个命令', '/{cmd} 명령어는 없어요'],
@@ -4353,6 +4358,33 @@
     'A line or two': ['Una o dos líneas', 'Uma ou duas linhas', 'Une ligne ou deux', 'Ein, zwei Zeilen', '1〜2行で', '一两行', '한두 줄'],
     'Have a sign-in code?': ['¿Tienes un código de acceso?', 'Tem um código de acesso?', 'Vous avez un code de connexion ?', 'Hast du einen Anmeldecode?', 'サインインコードをお持ちですか？', '有登录码吗？', '로그인 코드가 있나요?'],
     'Tap the circle for a picture': ['Toca el círculo para poner una foto', 'Toque no círculo para pôr uma foto', 'Touchez le cercle pour une photo', 'Tippe auf den Kreis für ein Bild', '丸をタップして写真を設定', '点圆圈换照片', '동그라미를 눌러 사진을 넣어요'],
-    'Owner': ['Dueño', 'Dono', 'Propriétaire', 'Besitzer', 'オーナー', '所有者', '소유자'],
+    'Owner': ['Dueño', 'Dono', 'Propriétaire', 'Besitzer', 'オーナー', '所有者', '소유자'],    // board nav pass (docs/BOARD-NAV-PASS.md): the Board's header, menus and the renamed sidebar rows
+    'Overview': ['Resumen', 'Visão geral', 'Vue d’ensemble', 'Überblick', '概要', '概览', '개요'],
+    'AI helpers overview': ['Resumen de ayudantes de IA', 'Visão geral dos ajudantes de IA', 'Vue d’ensemble des assistants IA', 'Überblick über KI-Helfer', 'AIヘルパーの概要', 'AI 助手概览', 'AI 도우미 개요'],
+    'All AI helpers': ['Todos los ayudantes de IA', 'Todos os ajudantes de IA', 'Tous les assistants IA', 'Alle KI-Helfer', 'すべてのAIヘルパー', '所有 AI 助手', '모든 AI 도우미'],
+    'AI helpers · every project': ['Ayudantes de IA · todos los proyectos', 'Ajudantes de IA · todos os projetos', 'Assistants IA · tous les projets', 'KI-Helfer · alle Projekte', 'AIヘルパー · すべてのプロジェクト', 'AI 助手 · 所有项目', 'AI 도우미 · 모든 프로젝트'],
+    'Who owns what': ['Quién lleva qué', 'Quem cuida do quê', 'Qui s’occupe de quoi', 'Wer was betreut', '誰が何を担当', '谁负责什么', '누가 무엇을 맡았나'],
+    'Conflicts': ['Conflictos', 'Conflitos', 'Conflits', 'Konflikte', '衝突', '冲突', '충돌'],
+    'Bug inbox': ['Bandeja de errores', 'Caixa de bugs', 'Boîte des bugs', 'Fehler-Eingang', 'バグの受信箱', '问题收件箱', '버그 받은함'],
+    'Add a widget': ['Añadir un widget', 'Adicionar um widget', 'Ajouter un widget', 'Widget hinzufügen', 'ウィジェットを追加', '添加小组件', '위젯 추가'],
+    'Columns': ['Columnas', 'Colunas', 'Colonnes', 'Spalten', '列', '列', '열'],
+    'Plan this week with Flint': ['Planea esta semana con Flint', 'Planeje esta semana com o Flint', 'Planifier la semaine avec Flint', 'Diese Woche mit Flint planen', 'Flintと今週を計画', '和 Flint 规划本周', 'Flint와 이번 주 계획하기'],
+    'Show stats': ['Mostrar cifras', 'Mostrar números', 'Afficher les chiffres', 'Zahlen zeigen', '数字を表示', '显示统计', '통계 보기'],
+    'Hide stats': ['Ocultar cifras', 'Ocultar números', 'Masquer les chiffres', 'Zahlen ausblenden', '数字を隠す', '隐藏统计', '통계 숨기기'],
+    'Our principles': ['Nuestros principios', 'Nossos princípios', 'Nos principes', 'Unsere Prinzipien', '私たちの原則', '我们的原则', '우리의 원칙'],
+    'Write them': ['Escríbelos', 'Escreva-os', 'Les écrire', 'Aufschreiben', '書く', '写下来', '작성하기'],
+    'Idea': ['Idea', 'Ideia', 'Idée', 'Idee', 'アイデア', '想法', '아이디어'],
+    'Prompt': ['Prompt', 'Prompt', 'Prompt', 'Prompt', 'プロンプト', '提示词', '프롬프트'],
+    'Bug': ['Error', 'Bug', 'Bug', 'Fehler', 'バグ', '问题', '버그'],
+    'Decision': ['Decisión', 'Decisão', 'Décision', 'Entscheidung', '決定', '决定', '결정'],
+    'Plan update': ['Cambio de plan', 'Mudança no plano', 'Changement de plan', 'Planänderung', '計画の変更', '计划更新', '계획 변경'],
+    'More for the Board': ['Más del tablero', 'Mais do quadro', 'Plus pour le tableau', 'Mehr zum Board', 'ボードのその他', '看板的更多选项', '보드 더 보기'],
+    'Views, Calendar, Code and more': ['Vistas, Calendario, Código y más', 'Visões, Calendário, Código e mais', 'Vues, Calendrier, Code et plus', 'Ansichten, Kalender, Code und mehr', '表示、カレンダー、コードなど', '视图、日历、代码等', '보기, 캘린더, 코드 등'],
+    'New: choose what to add': ['Nuevo: elige qué añadir', 'Novo: escolha o que adicionar', 'Nouveau : choisissez quoi ajouter', 'Neu: wähle, was du hinzufügst', '新規: 追加するものを選ぶ', '新建：选择要添加的内容', '새로 만들기: 추가할 것 선택'],
+    'Task, idea, prompt, bug, decision or plan update': ['Tarea, idea, prompt, error, decisión o cambio de plan', 'Tarefa, ideia, prompt, bug, decisão ou mudança no plano', 'Tâche, idée, prompt, bug, décision ou changement de plan', 'Aufgabe, Idee, Prompt, Fehler, Entscheidung oder Planänderung', 'タスク、アイデア、プロンプト、バグ、決定、計画の変更', '任务、想法、提示词、问题、决定或计划更新', '할 일, 아이디어, 프롬프트, 버그, 결정 또는 계획 변경'],
+    'Show only overdue tasks': ['Mostrar solo las tareas atrasadas', 'Mostrar só as tarefas atrasadas', 'Afficher seulement les tâches en retard', 'Nur überfällige Aufgaben zeigen', '期限切れのタスクだけ表示', '只显示逾期任务', '기한 지난 할 일만 보기'],
+    'Your role can read the Board but not add to it.': ['Tu rol puede leer el tablero, pero no añadir.', 'Seu papel pode ler o quadro, mas não adicionar.', 'Votre rôle peut lire le tableau, mais pas y ajouter.', 'Deine Rolle kann das Board lesen, aber nichts hinzufügen.', 'あなたの役割ではボードを読めますが、追加はできません。', '你的角色可以查看看板，但不能添加。', '내 역할로는 보드를 볼 수 있지만 추가할 수는 없어요.'],
+    'Lead assigns': ['El líder asigna', 'O líder atribui', 'Le responsable attribue', 'Die Leitung verteilt', 'リーダーが割り当て', '负责人分配', '리더가 배정'],
+    'How work is shared': ['Cómo se reparte el trabajo', 'Como o trabalho é dividido', 'Comment le travail est partagé', 'Wie die Arbeit verteilt wird', '仕事の分け方', '工作如何分配', '일을 나누는 방법'],
   });
 })();

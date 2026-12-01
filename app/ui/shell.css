@@ -548,4 +548,4 @@ body.has-userbar .nest-foot #nest-settings { display: none; }   /* Settings is t
 
 /* pass 3: the user bar's gear and bell get 36px hit areas on phones */
 @media (max-width: 820px) { .userbar .ub-acts .ub-gear, .userbar .ub-acts .nf-bell { position: relative; } .userbar .ub-acts .ub-gear::after, .userbar .ub-acts .nf-bell::after { content: ''; position: absolute; left: 50%; top: 50%; width: 36px; height: 36px; transform: translate(-50%, -50%); } }
-.nest-row[hidden] { display: none; }   /* simplicity pass: Invite your agent is the Invite sheet's "An AI helper" choice (and Agents & office); its old row stays for links */
+.nest-row[hidden] { display: none; }   /* simplicity pass: Invite your agent is the Invite sheet's "An AI helper" choice (and AI helpers); its old row stays for links */

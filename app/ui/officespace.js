@@ -60,7 +60,7 @@
   const bubbleUrl = {};
   const bubbleSrc = k => { if (bubbleUrl[k]) return bubbleUrl[k]; const c = A.bubble(k); if (!c) return ''; try { bubbleUrl[k] = c.toDataURL(); } catch { return ''; } return bubbleUrl[k]; };
 
-  // o.bar === false: the page draws its own toolbar (Agents & office, agentsoffice.js) and calls act(k) / info();
+  // o.bar === false: the page draws its own toolbar (AI helpers, agentsoffice.js) and calls act(k) / info();
   // o.fill: the floor fills its box (no aspect ratio of its own, no frame), still at whole-pixel zoom, centred.
   function mount(el, office, o = {}) {
     let data = null, layout = null, set = S.get('office'), raf = 0, last = 0, dead = false, view = { z: 0, ox: 0, oy: 0 };
@@ -737,7 +737,7 @@
     function refit() { view.z = 0; view.ox = 0; view.oy = 0; cam = null; draw(); }
 
     // ---------- the card: who, what they're doing, and one click into TribeCode ----------
-    // The body and its actions are TribeOffice's (office.js): the desks and the list in Agents & office open the same card.
+    // The body and its actions are TribeOffice's (office.js): the desks and the list in AI helpers open the same card.
     const O = () => window.TribeOffice;
     const narrow = () => matchMedia('(max-width: 820px)').matches;
     function openCard(id, how) {

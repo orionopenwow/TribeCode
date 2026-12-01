@@ -38,13 +38,13 @@
   let counts = {};   // badges: bugs, requests, reviews, handoffs
   let lastDest = '';
   const DEST = [
-    { key: 'home', label: 'Dashboard', icon: 'i-home', group: 'core', keys: 'home overview project dashboard living update', run: () => App().show('home') },
+    { key: 'home', label: 'Overview', icon: 'i-home', group: 'core', keys: 'home overview project dashboard living update', run: () => App().show('home') },
     { key: 'chat', label: 'Messages', icon: 'i-chat', group: 'core', keys: 'messages general talk channels streams dm', run: () => { if (window.TribeDM && window.TribeDM.current && window.TribeDM.current() !== 'general' && window.TribeDM.back) window.TribeDM.back(); App().show('chat'); } },
     { key: 'docs', label: 'Files', icon: 'i-doc', group: 'core', keys: 'documents notes files pages', run: () => { if (document.body.dataset.view === 'docs' && window.TribeDocs && window.TribeDocs.shelf) window.TribeDocs.shelf(); App().show('docs'); } },
     { key: 'canvas', label: 'Design Studio', icon: 'i-canvas', group: 'core', keys: 'design studio create make anything app website game video canvas figma frames components auto layout mockup ui screens draw', run: () => { const W = window, inPj = W.TribeClient && W.TribeClient.project && W.TribeClient.project(); if (inPj && W.TribeDesignFlow && W.TribeDesignFlow.open && W.TribeDesignData) return W.TribeDesignFlow.open({});   // pass 3: Ctrl K and Flint open Design the way the row does (the creation flow; the canvas is under Continue)
       const o = () => W.TribeCanvas && W.TribeCanvas.open(); if (W.TribeCanvas) o(); else addEventListener('load', o, { once: true }); } },   // P1-A design canvas (app/ui/canvas/canvas.js)
     { key: 'ws-tasks', label: 'Board', icon: 'i-check', group: 'core', keys: 'tasks board workspace kanban bugs proposals task board lanes ideas prompts decisions principles plan requests', run: () => openWs('tasks') },
-    { key: 'ws-agents', label: 'Agents & office', icon: 'i-robot', group: 'core', keys: 'agents hub fleet office desks floor coordinate ops claude workspace ai helpers', run: () => openWs('agents') },
+    { key: 'ws-agents', label: 'AI helpers', icon: 'i-robot', group: 'core', keys: 'agents hub fleet office desks floor coordinate ops claude workspace ai helpers', run: () => openWs('agents') },
     { key: 'company', label: 'Company', icon: 'i-flag', group: 'core', keys: 'company business seats ceo org chart goals okr decisions standup board', when: () => !!(window.TribeCompany && (window.TribeCompany.get() || (window.TribeCompany.view() || {}).canLead)), run: () => window.TribeCompany && window.TribeCompany.open() },   // v0.27 company (app/ui/company.js adds its sidebar row)
     { key: 'docs-files', label: 'Project files', tab: 'Files', slug: 'files', icon: 'i-doc', group: 'docs', keys: 'documents notes files pages journal', run: () => App().show('docs') },
     { key: 'website', label: 'Website', tab: 'Website', slug: 'website', icon: 'i-link', group: 'docs', keys: 'site page public showcase landing credits github pages', run: () => { const o = () => window.TribeWebsite && window.TribeWebsite.open(); if (window.TribeWebsite) o(); else addEventListener('load', o, { once: true }); } },   // app/ui/website.js (a deep link can run before it loads)
@@ -54,19 +54,19 @@
     { key: 'brain-questions', label: 'Open questions', icon: 'i-help', kind: 'Go to', keys: 'questions open unanswered ask brain files', run: () => window.TribeFilesBrain && window.TribeFilesBrain.go('questions') },
     { key: 'academy', label: 'Skills lessons', tab: 'Skills', slug: 'academy', icon: 'i-spark', group: 'docs', keys: 'academy skills learn lessons course roles seat ceo cto design growth sales support ops finance legal founder basics pricing legal documents nda contract privacy policy terms offload free ai models gemini ollama', run: () => { const o = () => window.TribeAcademy && window.TribeAcademy.open(); if (window.TribeAcademy) o(); else addEventListener('load', o, { once: true }); } },   // v0.27 company: Role Academy, Legal, Offload (app/ui/academy.js)
     { key: 'tasks', label: 'Tasks', tab: 'Board', slug: 'board', icon: 'i-check', group: 'tasks', keys: 'tasks todo kanban', run: () => App().show('tasks') },
-    { key: 'bugs', label: 'Bugs', tab: 'Bugs', slug: 'bugs', icon: 'i-bug', group: 'tasks', keys: 'bug inbox issues', run: () => App().show('bugs') },
+    { key: 'bugs', label: 'Bug inbox', tab: 'Bug inbox', slug: 'bugs', icon: 'i-bug', group: 'tasks', keys: 'bug inbox issues', run: () => App().show('bugs') },
     { key: 'board', label: 'Proposals', tab: 'Proposals', slug: 'proposals', icon: 'i-vote', group: 'tasks', keys: 'approval board vote vision', run: () => App().show('board') },
     { key: 'milestones', label: 'Milestones', tab: 'Milestones', slug: 'milestones', icon: 'i-flag', group: 'tasks', keys: 'roadmap goals', run: () => { App().show('board'); setTimeout(() => { const m = $('#ms-list'); m && m.closest('.card').scrollIntoView({ block: 'center' }); }, 120); } },
     { key: 'calendar', label: 'Calendar', tab: 'Calendar', slug: 'calendar', icon: 'i-calendar', group: 'tasks', keys: 'schedule week month events', run: () => App().show('calendar') },
     { key: 'repo', label: 'Code', tab: 'Code', slug: 'repo', icon: 'i-git', group: 'tasks', keys: 'git branches code github', run: () => App().show('repo') },
-    { key: 'visuals', label: 'Visuals & screenshots', tab: 'Visuals', slug: 'visuals', icon: 'i-photo', group: 'tasks', keys: 'screenshots compare diff images', run: () => App().show('visuals') },
+    { key: 'visuals', label: 'Screenshots', tab: 'Screenshots', slug: 'visuals', icon: 'i-photo', group: 'tasks', keys: 'screenshots compare diff images', run: () => App().show('visuals') },
     { key: 'roles', label: 'Roles', tab: 'Roles', slug: 'roles', icon: 'i-users', group: 'tasks', keys: 'people roles folders', when: flowOn, run: () => window.TribeFlow && window.TribeFlow.openRoles() },
     { key: 'requests', label: 'Requests', tab: 'Requests', slug: 'requests', icon: 'i-inbox', group: 'tasks', keys: 'approvals change requests waiting', when: () => !!counts.requests || (App() && App().view() === 'requests'), run: () => App().show('requests') },
-    { key: 'agents', label: 'Agents dashboard', tab: 'Dashboard', slug: 'agents', icon: 'i-robot', group: 'agents', keys: 'coordinate claude agents panel', run: () => coord('agents') },
+    { key: 'agents', label: 'AI helpers overview', tab: 'Overview', slug: 'agents', icon: 'i-robot', group: 'agents', keys: 'coordinate claude agents panel', run: () => coord('agents') },
     { key: 'agents-hub', label: 'Your AI tools', tab: 'Your AI tools', slug: 'yours', icon: 'i-plug', group: 'agents', keys: 'claude desktop mcp local models hub connect', run: () => window.TribeAgentsHub && window.TribeAgentsHub.open() },
     { key: 'mcp-directory', label: 'TribeCode MCP', tab: 'MCP', slug: 'mcp', icon: 'i-plug', group: 'agents', keys: 'mcp clients connect claude.ai chatgpt vs code cursor windsurf zed cline goose continue codex gemini artcraft apps connections', run: () => window.TribeMcpDir && window.TribeMcpDir.open() },   // feat/mcp-directory (app/ui/mcpdir.js)
-    { key: 'ownership', label: 'Ownership map', tab: 'Ownership', slug: 'ownership', icon: 'i-map', group: 'agents', keys: 'claims files owners', run: () => coord('ownership') },
-    { key: 'conflicts', label: 'Conflict radar', tab: 'Conflicts', slug: 'conflicts', icon: 'i-merge', group: 'agents', keys: 'merge overlap branches', run: () => coord('conflicts') },
+    { key: 'ownership', label: 'Who owns what', tab: 'Ownership', slug: 'ownership', icon: 'i-map', group: 'agents', keys: 'claims files owners', run: () => coord('ownership') },
+    { key: 'conflicts', label: 'Conflicts', tab: 'Conflicts', slug: 'conflicts', icon: 'i-merge', group: 'agents', keys: 'merge overlap branches', run: () => coord('conflicts') },
     { key: 'handoffs', label: 'Hand-offs', tab: 'Hand-offs', slug: 'handoffs', icon: 'i-hand', group: 'agents', keys: 'handoff park take', run: () => coord('handoffs') },
     { key: 'reviews', label: 'Reviews', tab: 'Reviews', slug: 'reviews', icon: 'i-eye', group: 'agents', keys: 'review approve', run: () => coord('reviews') },
     { key: 'plan', label: 'Daily plan', tab: 'Daily plan', slug: 'plan', icon: 'i-sun', group: 'agents', keys: 'today standup plan', run: () => coord('plan') },
@@ -77,7 +77,7 @@
     { key: 'design-all', label: 'Your designs', row: 'Design Studio', icon: 'i-canvas', group: 'global', keys: 'all designs canvases whiteboards frames every project my designs', run: () => hubOpen('design') },   // feat/files-dash: Home parity
     { key: 'repos-all', label: 'Your code', row: 'Code', icon: 'i-git', group: 'global', keys: 'all code repos repositories every project branches status code files',   /* feat/files-dash: "Code" (was All code) */ run: () => hubOpen('repos') },
     { key: 'work', label: 'Work', icon: 'i-users', group: 'global', keys: 'work gigs jobs hire hiring talent people open to work time bank compute share bounty seat freelance', run: () => window.TribeTalent && window.TribeTalent.open() },   // v0.27 company: app/ui/talent.js
-    { key: 'fleet', label: 'All agents & offices', icon: 'i-robot', group: 'global', keys: 'agent fleet agents hub models claude secretary all office open space desks', run: () => window.TribeAgentsHub && window.TribeAgentsHub.open({ global: true }) },
+    { key: 'fleet', label: 'All AI helpers', icon: 'i-robot', group: 'global', keys: 'agent fleet agents hub models claude secretary all office open space desks', run: () => window.TribeAgentsHub && window.TribeAgentsHub.open({ global: true }) },
     { key: 'updates', label: 'Updates', icon: 'i-bell', keys: 'inbox notifications plan feed timeline', run: () => openUpdates() },
     { key: 'huddle', label: 'Huddle', icon: 'i-mic', kind: 'Action', keys: 'voice call talk mic audio join start', hint: 'Ctrl Shift M', run: () => { const H = window.TribeHuddle; if (H && !H.inCall()) H.join(); } },
     { key: 'capture', label: 'Capture to notes', icon: 'i-doc', kind: 'Action', keys: 'voice speech transcribe dictate record notes toggle', hint: 'Ctrl Shift N', run: () => window.TribeCapture && window.TribeCapture.toggle() },
@@ -93,7 +93,7 @@
     { key: 'customize', label: 'Customize', icon: 'i-sparkle', kind: 'Action', keys: 'look theme background accent banner cover density font size tribe name emoji icon', run: () => window.TribeLook && window.TribeLook.open(isGlobal() ? 'tribe' : 'project') },   // feat/customize (app/ui/look.js)
   ];
   const byKey = k => DEST.find(d => d.key === k);
-  const WS = { docs: { label: 'Files', row: 'docs' }, tasks: { label: 'Board', row: 'ws-tasks' }, agents: { label: 'Agents & office', row: 'ws-agents' } };
+  const WS = { docs: { label: 'Files', row: 'docs' }, tasks: { label: 'Board', row: 'ws-tasks' }, agents: { label: 'AI helpers', row: 'ws-agents' } };
   // shown: its own condition, plus the person's experience mode (app/ui/modes.js). The palette still finds everything.
   const shown = d => (!d.when || d.when()) && (!window.TribeMode || window.TribeMode.allows(window.TribeMode.minFor(d.key)));
   const tabsOf = w => DEST.filter(d => d.group === w && shown(d));
@@ -104,7 +104,7 @@
   const gated = w => w === 'tasks' && !!document.body.dataset.stage && document.body.dataset.stage !== 'going' && document.body.dataset.repo !== '1';   // qa-pass: brought-in code keeps the tabs
   window.addEventListener('tribe:stage', () => { tabsSig = ''; drawTabs(); });
   function openWs(w) {
-    const last = gated(w) ? 'tasks' : lsGet(TKEY(w)), list = adTabs(w, tabsOf(w), null);
+    const last = gated(w) || w === 'tasks' ? 'tasks' : lsGet(TKEY(w)), list = adTabs(w, tabsOf(w), null);
     // feat/agents-free: a Beginner (modes.js) sees no Agents Hub tabs, and the row used to do nothing, leaving Files on
     // screen. The row always opens its workspace: the first tab of the group, whatever the mode.
     const d = list.find(x => x.key === last) || list[0] || DEST.find(x => x.group === w && (!x.when || x.when()));
@@ -174,13 +174,22 @@
   }
   // ---------- the tab bar of a workspace (Tasks & Board, Agents Hub) ----------
   let tabsSig = '';
+  function moreBadge() {   // board nav pass: the Board's ••• carries the count of views that wait for you (Requests, …)
+    const mb = document.querySelector('#view-tasks #wt-more'); if (!mb) return;
+    const n = tabsOf('tasks').reduce((a, t) => a + (COUNT[t.key] && HOT[t.key] ? counts[t.key] || 0 : 0), 0);
+    let el = mb.querySelector('.n'); if (!n) { if (el) el.remove(); return; }
+    if (!el) { el = document.createElement('span'); el.className = 'n hot'; mb.appendChild(el); }
+    const t = n > 99 ? '99+' : String(n); if (el.textContent !== t) el.textContent = t;
+  }
   function drawTabs(cur) {
+    moreBadge();
     if (cur === undefined) cur = document.body.classList.contains('ws-open') || document.body.classList.contains('gd-open') ? '' : current();
     const bar = $('#view-tabs'); if (!bar) return;
     const TI = window.TribeIcons, tabIco = k => TI && TAB_ICO[k] ? `<span class="wt-ic">${TI.svg(TAB_ICO[k], 16)}</span>` : '';   // a quiet stroke icon beside each tab (app/ui/icons.js)
     const w = wsOf(cur);
     if (gated(w) && cur === 'tasks') { if (document.body.classList.contains('ws-tabbed')) document.body.classList.remove('ws-tabbed'); if (!bar.classList.contains('hidden')) bar.classList.add('hidden'); tabsSig = ''; return; }   // feat/setup-flow
-    document.body.classList.toggle('ws-tabbed', !!w);
+    const bare = w === 'tasks' && cur === 'tasks';   // board nav pass: the Board itself has no tab row; its header's ••• holds the other views
+    document.body.classList.toggle('ws-tabbed', !!w && !bare);
     if (!w) {
       if (!bar.classList.contains('hidden')) bar.classList.add('hidden');
       if (/^#\/(tasks|agents|docs)\//.test(location.hash)) history.replaceState(null, '', location.pathname + location.search);
@@ -198,16 +207,16 @@
           return `<button role="tab" class="wt ${on ? 'on' : ''}" id="wt-${esc(k)}${m && m !== 'files' ? '-' + m : ''}" data-tab="${esc(k)}"${m ? ` data-cfseg="${m}"` : ''} aria-selected="${on}" tabindex="${on ? 0 : -1}">${window.TribeFilesView ? `<span class="wt-ic">${window.TribeFilesView.icon(ic, 14)}</span>` : ''}${esc(l)}</button>`; }).join('')}</div>`;   // feat/files-dash: small stroke icons, no emoji
         bar.classList.add('wt-files');
       } else { bar.classList.remove('wt-files');
-      // simplicity pass: the Board shows Board and Calendar (plus the view on screen); every other view sits under More,
-      // two taps away. The lane chips under the title do the sorting, so the tab row stays one short line.
-      const extra = w === 'tasks' ? list.filter(t => !TASKS_MAIN.includes(t.key)) : [], shownT = w === 'tasks' ? list.filter(t => TASKS_MAIN.includes(t.key) || t.key === cur) : list;
+      // board nav pass: on the Board there is no tab row (the header's ••• lists every view, two taps away). On another
+      // view of the Board (Calendar, Bugs, Code…) a short row leads back: Board · Calendar · the view on screen.
+      const extra = [], shownT = w === 'tasks' ? [...TASKS_MAIN.map(k => list.find(t => t.key === k)), ...list.filter(t => t.key === cur && !TASKS_MAIN.includes(cur))].filter(Boolean) : list;
       const moreN = extra.filter(t => t.key !== cur).reduce((a, t) => a + (COUNT[t.key] && HOT[t.key] ? counts[t.key] || 0 : 0), 0);
       bar.innerHTML = `${w === 'tasks' ? '' : `<span class="eyebrow wt-eye">${esc(WS[w].label)}</span>`}<div class="wt-row" role="tablist" aria-label="${esc(WS[w].label)}">${shownT.map(t => { const n = COUNT[t.key] && counts[t.key] ? counts[t.key] : 0;
         return `<button role="tab" class="wt ${t.key === cur ? 'on' : ''}" id="wt-${esc(t.key)}" data-tab="${esc(t.key)}" aria-selected="${t.key === cur}" tabindex="${t.key === cur ? 0 : -1}">${tabIco(t.key)}${esc(t.tab)}${n ? `<span class="n ${HOT[t.key] ? 'hot' : ''}">${n > 99 ? '99+' : n}</span>` : ''}${ad ? ad.tabExtra(t.key) : ''}</button>`; }).join('')}${extra.length ? `<button type="button" class="wt wt-more" id="wt-more" aria-haspopup="menu" aria-expanded="false" title="More views">${TI ? `<span class="wt-ic">${TI.svg('more', 16)}</span>` : ''}More${moreN ? `<span class="n hot">${moreN > 99 ? '99+' : moreN}</span>` : ''}</button>` : ''}${ad ? ad.plusHtml() : ''}</div>`; }
     }
     // feat/p10-office: the Agents hub with nothing pinned had a bare "+" row under its title; with one tab or none there is no row
     // (the hub's own "More views" opens the same menu)
-    if (ad && list.length <= 1) { if (bar.innerHTML) bar.innerHTML = ''; bar.classList.add('hidden'); }
+    if (bare || (ad && list.length <= 1)) { if (ad && bar.innerHTML) bar.innerHTML = ''; bar.classList.add('hidden'); if (bare) tabsSig = ''; }
     else bar.classList.remove('hidden');
     const onTab = bar.querySelector('.wt.on'), row = bar.querySelector('.wt-row');
     if (onTab && row && (onTab.offsetLeft < row.scrollLeft || onTab.offsetLeft + onTab.offsetWidth > row.scrollLeft + row.clientWidth)) row.scrollLeft = onTab.offsetLeft - 12;   // the current tab stays in view
@@ -220,12 +229,17 @@
     const shown = crumb ? crumb.textContent : '', local = window.TribeI18n && window.TribeI18n.t ? window.TribeI18n.t(text) : text;
     if (crumb && shown !== text && shown !== local) crumb.textContent = text;
   }
-  // More views (the Board): Bugs inbox, Proposals, Milestones, Code, Visuals, Roles, Requests: a small menu under the button
+  // The Board's ••• (board nav pass): List | Columns, Plan this week with Flint, Show stats (tasks.js), then every other
+  // view of the Board: Calendar, Milestones, Proposals, Bugs inbox, Code, Visuals, Roles, Requests. Two taps to any of them.
   function moreViews(anchor) {
-    const cur = current(), extra = tabsOf('tasks').filter(t => !TASKS_MAIN.includes(t.key));
-    const el = pop(anchor, `<div class="sh-menu" id="wt-more-menu">${extra.map(t => { const n = COUNT[t.key] && counts[t.key] ? counts[t.key] : 0;
-      return `<button data-dest="${esc(t.key)}" id="wm-${esc(t.key)}" class="${t.key === cur ? 'on' : ''}">${ico(t.icon)}<span>${esc(t.label)}</span>${n ? `<span class="n ${HOT[t.key] ? 'hot' : ''}">${n}</span>` : ''}</button>`; }).join('')}</div>`, { id: 'wt-more-pop', side: 'below' });
+    const cur = current(), T = window.TribeTasks, TI = window.TribeIcons, si = n => (TI ? TI.svg(n, 16) : '');
+    const own = T && T.menuItems && (!window.TribeLanes || window.TribeLanes.lane() === 'task') ? T.menuItems() : [];
+    const views = tabsOf('tasks').filter(t => t.key !== 'tasks' && !gated('tasks'));
+    const el = pop(anchor, `<div class="sh-menu" id="wt-more-menu" role="menu">${own.map(o => `<button role="menuitem${o.view ? 'radio' : ''}" id="${esc(o.id)}" data-own="${esc(o.id)}"${o.view ? ` data-tkview="${o.view}" aria-checked="${!!o.on}"` : ''}${o.plan ? ' data-flint-plan' : ''} class="${o.on ? 'on' : ''}">${si(o.icon)}<span>${esc(o.label)}</span>${o.on ? `<span class="wm-tick">${si('check')}</span>` : ''}</button>`).join('')}${own.length && views.length ? '<hr class="sh-sep">' : ''}${views.map(t => { const n = COUNT[t.key] && counts[t.key] ? counts[t.key] : 0;
+      return `<button role="menuitem" data-dest="${esc(t.key)}" id="wm-${esc(t.key)}" class="${t.key === cur ? 'on' : ''}">${ico(t.icon)}<span>${esc(t.label)}</span>${n ? `<span class="n ${HOT[t.key] ? 'hot' : ''}">${n}</span>` : ''}</button>`; }).join('')}</div>`, { id: 'wt-more-pop', side: 'below-end' });
     el.querySelectorAll('[data-dest]').forEach(b => b.onclick = () => go(b.dataset.dest));
+    el.querySelectorAll('[data-own]').forEach(b => b.onclick = () => { const o = own.find(x => x.id === b.dataset.own); closePop(); if (o) o.run(); });
+    anchor.setAttribute('aria-expanded', 'true');
   }
   document.addEventListener('click', e => { const m = e.target.closest && e.target.closest('#wt-more'); if (!m) return; e.preventDefault(); e.stopPropagation(); popEl && popEl.id === 'wt-more-pop' ? closePop() : moreViews(m); });
   document.addEventListener('click', e => { const t = e.target.closest && e.target.closest('#view-tabs [data-tab]'); if (t) { e.preventDefault(); go(t.dataset.tab); if (t.dataset.cfseg && window.TribeCodeFiles) setTimeout(() => window.TribeCodeFiles.set(t.dataset.cfseg), 0); } });
@@ -297,7 +311,7 @@
     document.body.appendChild(el); popEl = el;
     if (!isPhone()) {
       const r = anchor.getBoundingClientRect(), w = el.offsetWidth, h = el.offsetHeight;
-      let x = side === 'right' ? r.right + 8 : r.left, y = side === 'right' ? r.top - 6 : r.bottom + 6;
+      let x = side === 'right' ? r.right + 8 : side === 'below-end' ? r.right - w : r.left, y = side === 'right' ? r.top - 6 : r.bottom + 6;
       x = Math.min(Math.max(8, x), innerWidth - w - 8); y = Math.min(Math.max(8, y), innerHeight - h - 8);
       el.style.left = x + 'px'; el.style.top = y + 'px';
     }
@@ -383,7 +397,7 @@
     const groupH = (label, items) => items.length ? `<h6>${esc(label)}</h6>${items.map(row).join('')}` : '';
     const el = pop(anchor, `<div class="sh-menu sh-projects sh-switch">
         <h6>Tribe</h6><button data-sw="hub" class="${isGlobal() ? 'on' : ''}"><span class="pj-face sm tribe-face">${esc(tribe.charAt(0).toUpperCase())}</span><span>${esc(tribe)}<small>${on ? 'Home · every project' : 'Not connected yet'}</small></span>${isGlobal() ? ico('i-tick', 14) : ''}</button>
-        ${cur ? `<h6>${esc((list.find(p => p.id === cur) || {}).name || 'Project')}</h6><div class="sw-views">${[['home', 'Dashboard', 'i-home'], ['tasks', 'Board', 'i-check'], ['repo', 'Code', 'i-git'], ['updates', 'Timeline', 'i-bell']].map(([k, l, i]) => `<button data-dest="${k}" class="sw-view">${ico(i, 15)}<span>${l}</span></button>`).join('')}</div>` : ''}
+        ${cur ? `<h6>${esc((list.find(p => p.id === cur) || {}).name || 'Project')}</h6><div class="sw-views">${[['home', 'Overview', 'i-home'], ['tasks', 'Board', 'i-check'], ['repo', 'Code', 'i-git'], ['updates', 'Timeline', 'i-bell']].map(([k, l, i]) => `<button data-dest="${k}" class="sw-view">${ico(i, 15)}<span>${l}</span></button>`).join('')}</div>` : ''}
         ${groupH('Pinned', pinnedL)}${groupH('Collaborative rooms', rooms)}${groupH(rooms.length || pinnedL.length ? 'Personal' : 'Projects', personal)}
         <button data-sw="workshop" class="sw-scratch"><span class="sw-ico">${ico('i-wrench')}</span><span>Workshop<small>Skills, recipes, templates and assets</small></span></button>
         <button data-sw="scratch" class="sw-scratch"><span class="sw-ico">${ico('i-quill')}</span><span>Personal scratchpad<small>Notes only you see</small></span></button>
@@ -421,7 +435,7 @@
     const tribe = (C.state().tribe || {}).name || ($('#ws-name') && $('#ws-name').textContent) || '';
     $('#nest-face').innerHTML = h ? h.face(p, 'sm') : '';
     $('#nest-name').textContent = p.name;
-    $('#nest-sub').textContent = here > 1 ? `${here} here · Dashboard` : 'Dashboard';
+    $('#nest-sub').textContent = here > 1 ? `${here} here · Overview` : 'Overview';
     const set = (id, v, hot) => { const el = $(id); if (!el) return; el.textContent = v ? (v > 99 ? '99+' : v) : ''; el.classList.toggle('hot', !!(v && hot)); };
     const pulse = h ? (h.pulses[p.id] || 0) : 0;
     set('#nn-chat', pulse, true); if (window.TribeTaskNews) window.TribeTaskNews.paint();   // v0.26: task updates you haven't seen (tasknews.js), not the open-task count
@@ -653,7 +667,7 @@
     const steer = a.yours || (C.state().me || {}).role === 'host', paused = a.control && a.control.action !== 'resume';
     const acts = [
       { label: 'Full timeline', primary: true, run: () => { closePreview(); window.TribePeople && window.TribePeople.open(id); } },
-      { label: 'Agents & office', run: () => { closePreview(); go('agents'); } },
+      { label: 'AI helpers', run: () => { closePreview(); go('agents'); } },
       ...(steer && a.online ? [{ label: paused ? 'Resume' : 'Pause', run: async () => { try { await C.api(`/coord/agents/${encodeURIComponent(id)}/control`, { method: 'POST', body: { action: paused ? 'resume' : 'pause' } }); previewAgent(id); } catch (e) { toast(e.message); } } }] : []),
     ];
     // the buttons sit under the detail, so the panel header keeps the name readable

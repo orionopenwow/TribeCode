@@ -1,6 +1,6 @@
 """The office draws with no tribe and with the tribe out of reach, and its first open is one flow (feat/p13b-office).
 
-  1. No tribe at all (only this device): Agents & office shows the pixel floor with your own character at a desk, the
+  1. No tribe at all (only this device): AI helpers shows the pixel floor with your own character at a desk, the
      look kept on this device, and a plate on the wall: "Just you, on this device".
   2. First open: Make your character -> the office's slides (TribeIntro, stubbed here to record the call) -> the floor
      with "This is you" for a moment. "Not now" gives a random look. Remembered: the next open goes straight to the

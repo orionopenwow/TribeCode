@@ -104,7 +104,7 @@ def main():
             host.click('[data-nav="tasks"]:visible')
             host.wait_for_selector('[data-col="doing"] .task', timeout=8000)
             assert host.locator("#board .task select").count() == 0, "calm cards: no menus on a card"
-            phone.click('#tk-seg [data-seg="doing"]'); phone.wait_for_selector('[data-col="doing"] .task', state="visible")
+            phone.evaluate("TribeTasks.filter('doing')"); phone.wait_for_selector('[data-col="doing"] .task', state="visible")
             if take: phone.wait_for_timeout(400); phone.screenshot(path=str(SHOTS / "phone-tasks.png"))
             # PWA bits are served
             m = json.loads(urllib.request.urlopen(BASE + "/manifest.webmanifest").read())

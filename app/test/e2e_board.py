@@ -9,6 +9,10 @@ Host Camp (a lead), builder Maya, in the project "Game" (a folder, rule "Leads a
   6. Our principles: Camp edits them (TRIBE_CONTEXT.md follows); read-only for Maya; Maya flags an item, Camp resolves it.
   7. Phone 390: one list with lane chips and counts, no sideways scroll.
   8. Maya's AI helper adds an idea with the MCP tool board_add; with its Tasks switch off it is refused.
+  9. Board nav pass (docs/BOARD-NAV-PASS.md): no tab row on the Board, one header (Board · count · New ▾ · •••), Our
+     principles as one line that opens in place, one lane row (counts only when >0, the last lanes fold into More on a
+     narrow column), no counts strip (group headers count, Overdue is a red count that filters, ••• › Show stats),
+     New ▾ opens any lane's add line, every other view two taps away in •••, and the same order on a phone.
 Screenshots: docs/screenshots/board-desktop.png, board-phone.png, board-save.png (or TRIBE_SHOTS).
 Usage: python3 app/test/e2e_board.py
 """
@@ -50,6 +54,9 @@ def named(page, name):
 def chat(page):
     page.evaluate("TribeApp.view() !== 'chat' && TribeApp.show('chat')")
     return page
+
+def tabs_text(page):
+    return page.evaluate("[...document.querySelectorAll('#view-tabs [data-tab]')].map(b => [...b.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join('').trim())")
 
 def main():
     tmp = Path(tempfile.mkdtemp(prefix="tribe-board-", dir="/tmp")); home = tmp / "home"; home.mkdir()
@@ -163,7 +170,9 @@ def main():
 
             # 6. principles: Camp edits, Maya reads; flag + resolve
             print("step 6", flush=True)
-            board(cp, "all"); cp.click("#ln-pr-edit"); cp.fill("#ln-pr-in", "Two friends, one screen.\nPlain words.\nOne way to do each thing.")
+            board(cp, "all")
+            if cp.get_attribute("#ln-pr-toggle", "aria-expanded") != "true": cp.click("#ln-pr-toggle")   # board nav pass: one quiet line that opens in place
+            cp.click("#ln-pr-edit"); cp.fill("#ln-pr-in", "Two friends, one screen.\nPlain words.\nOne way to do each thing.")
             cp.click("#ln-pr-save"); cp.wait_for_function("() => /Two friends, one screen/.test(document.querySelector('#ln-principles').innerText)", timeout=8000)
             assert "Two friends, one screen." in ok(A("/context", raw=True))
             board(mp, "idea"); mp.wait_for_function("() => /Two friends, one screen/.test(document.querySelector('#ln-principles').innerText)", timeout=8000)
@@ -202,9 +211,75 @@ def main():
             err, t = tool("board_list", {"lane": "ideas"}); assert not err and "Two friends, one screen." in t and "A boss that copies your moves" in t, t
             ok(api("/invite-agent", "PUT", {"kind": "claude", "scopes": ["chat", "docs"]}, token=maya, project=pid), "Tasks switch off")
             err, t = tool("board_add", {"lane": "idea", "title": "Another idea"}); assert err and "Tasks" in t, t
+            # 9. board nav pass: the calm layout
+            print("step 9", flush=True)
+            yday = time.strftime("%Y-%m-%d", time.localtime(time.time() - 86400))
+            ok(A("/tasks", "POST", {"title": "Draw the title screen", "due": yday}), "late task")
+            ok(A("/tasks", "POST", {"title": "Fix the jump on slopes"}), "task")
+            cp.evaluate("TribeTasks.load()"); board(cp, "task"); cp.evaluate("TribeLanes.load()"); cp.wait_for_selector("#ln-pr-toggle", timeout=8000)
+            if cp.get_attribute("#ln-pr-toggle", "aria-expanded") == "true": cp.click("#ln-pr-toggle")   # open since step 6 (remembered on this device)
+            cp.wait_for_selector("#ln-pr-toggle[aria-expanded='false']", timeout=8000)
+            cp.wait_for_function("document.querySelector('#view-tabs').classList.contains('hidden')", timeout=6000)
+            assert cp.locator("#view-tasks .view-head h1").is_visible(), "the title is the header"
+            for sel in ["#task-new", "#tk-new-kind", "#view-tasks #wt-more"]: assert cp.locator(sel).is_visible(), sel
+            hb = cp.evaluate("[...document.querySelectorAll('#view-tasks .view-head h1, #task-new, #wt-more')].map(e => Math.round(e.getBoundingClientRect().top + e.getBoundingClientRect().height / 2))")
+            assert max(hb) - min(hb) <= 4, ("one header line", hb)
+            pr = cp.locator("#ln-principles").bounding_box(); assert pr["height"] <= 44, ("principles: one line", pr)
+            assert "Show 3" in cp.inner_text("#ln-principles") and cp.locator("#ln-pr-text").is_hidden()
+            cp.click("#ln-pr-toggle"); cp.wait_for_selector("#ln-pr-text:not([hidden]) li"); assert cp.locator("#ln-pr-edit").is_visible(), "leads edit once open"
+            cp.click("#ln-pr-toggle"); cp.wait_for_selector("#ln-pr-text[hidden]", state="attached")
+            # one lane row; a count only when the lane holds something
+            assert cp.locator("#ln-chips [data-lane='prompt'] .ln-n").is_visible() and cp.locator("#ln-chips [data-lane='plan'] .ln-n").is_hidden(), ("zero counts hide", cp.inner_text("#ln-chips"))
+            # no counts strip: the group headers count, Overdue is a red count that filters
+            assert cp.locator("#tk-seg").is_hidden(), "the counts strip is off by default"
+            cp.wait_for_selector("#board [data-sec='needs'] h5 .tk-late", timeout=8000)
+            assert cp.inner_text("#board [data-sec='needs'] h5 .n") == "2" and "1 late" in cp.inner_text("#board [data-sec='needs'] h5")
+            cp.click("#board [data-sec='needs'] h5 .tk-late"); cp.wait_for_function("document.querySelector('#board').dataset.filter === 'overdue'")
+            assert cp.locator("#board .task").count() == 1; cp.click("#board [data-sec='needs'] h5 .tk-late"); cp.wait_for_function("document.querySelector('#board').dataset.filter === ''")
+            # rows: one 36-40px line, no outlined button per row
+            hs = cp.evaluate("[...document.querySelectorAll('#board .task')].map(r => r.getBoundingClientRect().height)")
+            assert hs and all(36 <= h <= 41 for h in hs), hs
+            assert cp.evaluate("[...document.querySelectorAll('#board .tk-acts .tk-btn')].every(b => getComputedStyle(b).borderTopColor === 'rgba(0, 0, 0, 0)' || getComputedStyle(b).borderTopStyle === 'none' || getComputedStyle(b).borderTopColor === getComputedStyle(b).backgroundColor)"), "no outlined pills"
+            # the kind / For me / Due chips only while typing
+            assert cp.locator("#board .tk-top__more").is_hidden(); cp.click("#tk-add"); cp.wait_for_selector("#board .tk-top__more [data-forme]", state="visible"); cp.keyboard.press("Escape")
+            # ••• : List | Columns, Plan this week, Show stats, then every other view
+            cp.click("#wt-more"); cp.wait_for_selector("#wt-more-pop #tkm-board")
+            for i in ["tkm-list", "tkm-board", "tkm-plan", "tkm-stats", "wm-calendar", "wm-milestones", "wm-board", "wm-bugs", "wm-repo", "wm-visuals"]:
+                assert cp.locator(f"#wt-more-pop #{i}").count() == 1, i
+            cp.click("#wt-more-pop #tkm-stats"); cp.wait_for_selector("#tk-seg:not([hidden])")
+            assert cp.inner_text("#tk-seg [data-segn='overdue']") == "1"
+            cp.click("#wt-more"); cp.click("#wt-more-pop #tkm-stats"); cp.wait_for_selector("#tk-seg[hidden]", state="attached")
+            cp.click("#wt-more"); cp.click("#wt-more-pop #tkm-board"); cp.wait_for_function("document.querySelector('#board').dataset.view === 'board'")
+            cp.click("#wt-more"); cp.click("#wt-more-pop #tkm-list"); cp.wait_for_function("document.querySelector('#board').dataset.view === 'list'")
+            cp.click("#wt-more"); cp.click("#wt-more-pop #wm-calendar"); cp.wait_for_selector("#view-calendar:not(.hidden)")
+            assert tabs_text(cp)[:2] == ["Board", "Calendar"], tabs_text(cp)
+            cp.click("#wt-tasks"); cp.wait_for_selector("#view-tasks:not(.hidden)")
+            # New ▾ opens any lane's add line
+            cp.click("#tk-new-kind"); cp.wait_for_selector("#ln-pop #ln-new-idea")
+            assert [x.strip() for x in cp.locator("#ln-pop button").all_inner_texts()] == ["Task", "Idea", "Prompt", "Bug", "Decision", "Plan update"]
+            cp.click("#ln-pop #ln-new-idea"); cp.wait_for_selector("#view-tasks[data-lane='idea']")
+            cp.wait_for_function("document.activeElement && document.activeElement.id === 'ln-add-t'", timeout=4000)
+            assert cp.locator("#ln-new").is_visible() and cp.locator("#task-new").is_hidden(), "New adds to the lane on screen"
+            cp.wait_for_timeout(250); cp.screenshot(path=str(SHOTS / "board-nav-desktop.png"))
+            # a narrow column: the last lanes fold into More, nothing is clipped
+            cp.set_viewport_size({"width": 1000, "height": 800}); cp.wait_for_timeout(500)
+            cp.wait_for_selector("#ln-more:not([hidden])", timeout=4000)
+            assert cp.evaluate("(() => { const r = document.querySelector('#ln-chips'); return r.scrollWidth <= r.clientWidth + 1; })()"), "no clipping"
+            cp.click("#ln-more"); cp.wait_for_selector("#ln-pop [data-pick]"); pick = cp.get_attribute("#ln-pop [data-pick]", "data-pick")
+            cp.click("#ln-pop [data-pick]"); cp.wait_for_selector(f"#view-tasks[data-lane='{pick}']")
+            cp.set_viewport_size({"width": 1400, "height": 900}); board(cp, "task")
+            # phone: header + lane row + list, the same order, every tap 36px or more
+            ph.evaluate("TribeTasks.load()"); board(ph, "task"); ph.wait_for_selector("#board .task", timeout=8000)
+            order = ph.evaluate("['#view-tasks .view-head', '#ln-chips', '#board .tk-add', '#board .col'].map(s => Math.round(document.querySelector(s).getBoundingClientRect().top))")
+            assert order == sorted(order), order
+            small = ph.evaluate("[...document.querySelectorAll('#view-tasks .view-head button, #ln-chips .ln-chip, #board .tk-acts button, #ln-pr-toggle')].filter(b => b.offsetParent).map(b => [b.id || b.className, Math.round(b.getBoundingClientRect().height)]).filter(x => x[1] < 36)")
+            assert not small, small
+            assert ph.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), "no sideways scroll"
+            ph.click("#wt-more"); ph.wait_for_selector("#wt-more-pop #wm-calendar"); ph.keyboard.press("Escape")
+            ph.wait_for_timeout(300); ph.screenshot(path=str(SHOTS / "board-nav-phone.png"))
             b.close()
         assert not errors, errors
-        print("e2e_board: OK (decision from the chip with a link back, idea from the menu, prompt saved + used, plan update accepted into VISION.md and TRIBE_CONTEXT.md, Requests approve, principles edit/read-only/flag/resolve, phone list with lane chips, MCP board_add)")
+        print("e2e_board: OK (decision from the chip with a link back, idea from the menu, prompt saved + used, plan update accepted into VISION.md and TRIBE_CONTEXT.md, Requests approve, principles edit/read-only/flag/resolve, phone list with lane chips, MCP board_add, board nav pass: one header, principles line, lane row with More, counts in group headers, New ▾ and ••• two taps to every view, phone order)")
     finally:
         srv.terminate()
         try: srv.wait(5)

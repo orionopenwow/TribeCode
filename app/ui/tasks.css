@@ -407,3 +407,96 @@
 /* simplicity pass: with the tab row as the title, the count line takes the title's place, left of List | Board and New task */
 body.ws-tabbed #view-tasks .view-head { grid-template-areas: "s v n"; }
 @media (max-width: 820px) { body.ws-tabbed #view-tasks .view-head { grid-template-areas: "s n"; } }
+
+/* ---------- board nav pass (docs/BOARD-NAV-PASS.md): one header line, one filter row, list first ----------
+   Header: Board · quiet count · How work is shared · New ▾ · •••. No tab row and no counts strip above the list
+   (the group headers carry the numbers; ••• › Show stats brings the strip back). Rows are one 40px line: check,
+   title, facts, owner, and one quiet next step that shows on hover or focus. */
+#view-tasks .view-head, body.ws-tabbed #view-tasks .view-head { grid-template-columns: auto minmax(0, 1fr) auto auto; grid-template-areas: "h s n m"; align-items: center; gap: 0 12px; max-width: 1180px; min-height: 40px; margin-bottom: 14px; }
+#view-tasks .view-head h1 { font-size: 22px; line-height: 1.2; }
+#view-tasks .tk-h1i { display: none; }
+#view-tasks .tk-sub { grid-area: s; display: flex; align-items: center; gap: 8px; min-width: 0; overflow: hidden; }
+#view-tasks .tk-sub #tasks-sub { grid-area: auto; min-width: 0; font-size: 13px; }
+#view-tasks .tk-modelink { flex: none; display: inline-flex; align-items: center; gap: 4px; min-height: 28px; padding: 0 6px; border: 0; border-radius: var(--r-sm); background: none; color: var(--faint); font: inherit; font-size: 13px; cursor: pointer; transition: background-color var(--dur-quick) var(--ease-out), color var(--dur-quick) var(--ease-out); }
+#view-tasks .tk-modelink::before { content: '·'; margin-right: 4px; color: var(--faint); }
+#view-tasks .tk-modelink[hidden] { display: none; }
+#view-tasks .tk-modelink svg { width: 12px; height: 12px; }
+#view-tasks .tk-modelink:hover { color: var(--text); background: var(--surface-2); }
+#view-tasks .tk-modelink:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+#view-tasks .tk-newgrp { grid-area: n; display: inline-flex; gap: 1px; }
+#view-tasks .view-head #task-new, #view-tasks .view-head #ln-new { grid-area: auto; height: 34px; margin: 0; padding: 0 12px; gap: 6px; border-radius: var(--r-sm) 0 0 var(--r-sm); color: var(--white); }
+#view-tasks .view-head #tk-new-kind { height: 34px; width: 30px; min-width: 0; padding: 0; justify-content: center; border-radius: 0 var(--r-sm) var(--r-sm) 0; color: var(--white); }
+#view-tasks .view-head .tk-newgrp svg { width: 14px; height: 14px; }
+#view-tasks:not([data-lane]) #ln-new, #view-tasks[data-lane="task"] #ln-new { display: none; }
+#view-tasks .tk-morebtn { grid-area: m; display: inline-grid; place-items: center; width: 34px; height: 34px; padding: 0; border: 1px solid transparent; border-radius: var(--r-sm); background: none; color: var(--muted); }
+#view-tasks .tk-morebtn:hover, #view-tasks .tk-morebtn[aria-expanded="true"] { background: var(--surface-2); border-color: var(--edge); color: var(--text); }
+#view-tasks .tk-morebtn:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+#view-tasks .tk-views { display: none; }
+#wt-more-menu .wm-tick { flex: none; display: inline-grid; color: var(--accent-ink); }
+#wt-more-menu .sh-sep { border: 0; border-top: 1px solid var(--edge); margin: 4px; }
+#wt-more-menu .ti-svg { flex: none; color: var(--faint); }
+
+#board.tkb .tk-stats[hidden] { display: none; }
+#board.tkb .tk-top { gap: 8px; margin: 0 0 20px; }
+#board.tkb .tk-add { height: 44px; padding: 0 10px 0 14px; border-color: var(--edge); background: var(--surface); }
+#board.tkb .tk-add .quick-add { font-size: 15px; }
+#board.tkb .tk-top:not(:focus-within):not(.has-text) .tk-top__more { display: none; }   /* kind, For me, Due: only while you type */
+#board.tkb .tk-top__more { gap: 8px 21px; }
+
+/* group headers carry the numbers; Overdue is a red count that filters */
+#board.tkb .tk-cols { gap: 24px; }
+#board.tkb .col h5 { min-height: 28px; margin: 0 0 6px; font-size: 14px; }
+#board.tkb .tk-sec__h { display: none; }
+#board.tkb .tk-late { flex: none; display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border: 1px solid color-mix(in srgb, var(--alert) 45%, var(--edge)); border-radius: 999px; background: none; color: var(--alert); font: 600 12px/1 var(--font); cursor: pointer; }
+#board.tkb .tk-late:hover { background: var(--surface-2); }
+#board.tkb .tk-late:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+#board.tkb[data-filter="overdue"] .tk-late { background: var(--surface-2); }
+
+/* one line per row (the list) */
+#board.tkb:not([data-view="board"]) .task, #board.tkb:not([data-view="board"]) .task.tk-row { display: flex; align-items: center; gap: 12px; min-height: 40px; padding: 0 6px 0 12px; }
+#board.tkb:not([data-view="board"]) .tk-check { flex: none; width: 20px; height: 20px; }
+#board.tkb:not([data-view="board"]) .tk-main { flex: 1 1 0; display: flex; align-items: center; gap: 10px; min-width: 0; padding: 0; }
+#board.tkb:not([data-view="board"]) .task .t { flex: 0 1 auto; min-width: 0; font-size: 14px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#board.tkb:not([data-view="board"]) .tk-meta { flex: none; display: flex; flex-wrap: nowrap; align-items: center; gap: 8px; margin: 0; font-size: 12px; white-space: nowrap; }
+#board.tkb:not([data-view="board"]) .tk-xtra { display: flex; flex-wrap: nowrap; align-items: center; gap: 8px; margin: 0; font-size: 12px; color: var(--faint); }
+#board.tkb:not([data-view="board"]) .tk-xtra .tk-lab, #board.tkb:not([data-view="board"]) .tk-xtra .tk-offer { max-width: 220px; overflow: hidden; text-overflow: ellipsis; }
+#board.tkb:not([data-view="board"]) .tk-ty { font-size: 12px; }
+#board.tkb:not([data-view="board"]) .task .due-chip { height: 22px; padding: 0 7px; font-size: 12px; }
+#board.tkb:not([data-view="board"]) .tk-own { flex: none; order: 2; }
+#board.tkb:not([data-view="board"]) .tk-own__n, #board.tkb:not([data-view="board"]) .tk-own--btn span { display: none; }
+#board.tkb:not([data-view="board"]) .tk-own--none { display: none; }
+#board.tkb:not([data-view="board"]) .tk-av { width: 22px; height: 22px; }
+#board.tkb:not([data-view="board"]) .tk-acts { flex: none; order: 4; gap: 2px; }
+#board.tkb:not([data-view="board"]) .task > .ab-corner { position: static; order: 3; flex: none; }
+#board.tkb .tk-acts .tk-btn, #board.tkb .tk-acts .tk-btn[data-qa="start"], #board.tkb .tk-acts .tk-btn[data-qa="review"], #board.tkb .tk-acts .tk-btn[data-qa="approve"] { height: 30px; min-width: 0; padding: 0 10px; border-color: transparent; background: none; color: var(--muted); font-weight: 500; }
+#board.tkb .tk-acts .tk-btn:hover, #board.tkb .tk-acts .tk-btn[data-qa]:hover { background: var(--surface-2); border-color: transparent; color: var(--text); }
+#board.tkb .tk-acts .tk-btn[data-qa="accept"] { color: var(--accent-ink); font-weight: 600; }
+#board.tkb .tk-acts .tk-btn[data-qa="assign"], #board.tkb .tk-acts .tk-btn[data-qa="claim"] { color: var(--peer-ink); }
+#board.tkb .tk-more { width: 30px; height: 30px; }
+@media (hover: hover) and (min-width: 821px) {   /* the next step shows where you are looking: on hover or keyboard focus */
+  #board.tkb:not([data-view="board"]) .task:not(.is-mine) .tk-acts .tk-btn, #board.tkb:not([data-view="board"]) .task .tk-more { opacity: 0; transition: opacity var(--dur-quick) var(--ease-out); }
+  #board.tkb:not([data-view="board"]) .task:is(:hover, :focus-within, .is-open) .tk-acts .tk-btn, #board.tkb:not([data-view="board"]) .task:is(:hover, :focus-within, .is-open) .tk-more,
+  #board.tkb:not([data-view="board"]) .task .tk-acts .tk-btn:focus-visible { opacity: 1; }
+}
+@media (max-width: 820px) {
+  #view-tasks .view-head, body.ws-tabbed #view-tasks .view-head { grid-template-columns: auto minmax(0, 1fr) auto auto; grid-template-areas: "h s n m"; gap: 0 8px; margin-bottom: 10px; }
+  #view-tasks .view-head h1 { display: block; font-size: 20px; }
+  #view-tasks .tk-sub #tasks-sub { display: none; }   /* phones: the group headers count; the line keeps How work is shared */
+  #view-tasks .view-head #task-new, #view-tasks .view-head #ln-new, #view-tasks .view-head #tk-new-kind { height: 40px; }
+  #view-tasks .view-head #tk-new-kind { width: 36px; }
+  #view-tasks .tk-morebtn { width: 40px; height: 40px; }
+  #view-tasks .tk-modelink { min-height: 36px; }
+  #view-tasks .tk-modelink::before { content: none; }
+  #board.tkb:not([data-view="board"]) .task, #board.tkb:not([data-view="board"]) .task.tk-row { min-height: 48px; padding: 0 4px 0 12px; gap: 10px; grid-template-areas: none; }
+  #board.tkb:not([data-view="board"]) .tk-meta { display: none; }
+  #board.tkb:not([data-view="board"]) .task .t { font-size: 15px; }
+  #board.tkb .tk-acts .tk-btn, #board.tkb .tk-acts .tk-btn[data-qa] { height: 36px; padding: 0 10px; }
+  #board.tkb .tk-acts .tk-btn--back { display: none; }   /* phones: Send back and Decline are in the row's ••• and the drawer */
+  #board.tkb .tk-more { width: 36px; height: 36px; border-color: transparent; }
+  #board.tkb:not([data-view="board"]) .task, #board.tkb:not([data-view="board"]) .task.tk-row { padding-right: 6px; }
+  #board.tkb:not([data-view="board"]) .task > .ab-corner, #board.tkb:not([data-view="board"]) .tk-own--btn { display: none; }
+  #board.tkb:not([data-view="board"]) .tk-acts .tk-btn[data-qa]::before { content: none; }
+}
+@media (prefers-reduced-motion: reduce) { #board.tkb .task .tk-acts .tk-btn, #board.tkb .task .tk-more, #view-tasks .tk-modelink { transition: none; } }
+#view-tasks .tk-morebtn { position: relative; }
+#view-tasks .tk-morebtn .n { position: absolute; top: -4px; right: -4px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 999px; background: var(--accent); color: var(--white); font: 600 12px/16px var(--font); text-align: center; }

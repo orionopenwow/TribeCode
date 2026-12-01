@@ -1,4 +1,4 @@
-// Agents dashboard (feat/agents-dash), now Agents & office: the office fills the page (officefull.js lays it out, with
+// Agents dashboard (feat/agents-dash), now AI helpers: the office fills the page (officefull.js lays it out, with
 // agentsoffice.js's shared parts). This file loads the agents' data and paints the side panel's Working on: what waits
 // for an OK (approve right there), the next step, Needs you (reviews, hand-offs, delegations, conflicts, budgets), one
 // row per AI helper (fleet.js), the people here and the tasks in progress. With no AI helper yet: Add an AI helper and

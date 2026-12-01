@@ -6,15 +6,15 @@ per tribe (the host or an admin turns it on, from the line above the desks or Se
 for themselves. On a computer with the floor on it opens as the floor, with who's here as avatars in the head line, and **Desks**
 switches back to the calm list. Phones get the floor too, filling the screen under one slim head line.
 
-## Agents & office (one view)
+## AI helpers (one view)
 
-The sidebar's **Agents & office** (key `ws-agents`, also `TribeShell.go('agents')`), Home's row of the same name, Settings,
+The sidebar's **AI helpers** (key `ws-agents`, also `TribeShell.go('agents')`), Home's row of the same name, Settings,
 the phone's Agents tab, Flint and "Your AI tools"' back link all open one page in the main area (`app/ui/agentsoffice.js`
 draws the shared parts, `agentsdash.js` paints a project's page, `agentshub.js` Home's page for every project):
 
 In a project the page is the office, full size (`app/ui/officefull.js`):
 
-1. **The head**: one line: "Agents & office · 2 people online · 1 AI helper working", who is here as small avatars, and
+1. **The head**: one line: "AI helpers · 2 people online · 1 AI helper working", who is here as small avatars, and
    **Add an AI helper** / **Invite a friend**.
 2. **The office** fills the page edge to edge, with the hall drawn around it and no card frame: the floor or the
    desks. One slim toolbar floats inside its top edge: 32px icon buttons with tooltips, in groups split by a 1px line:
@@ -35,7 +35,7 @@ In a project the page is the office, full size (`app/ui/officefull.js`):
    /flint, /look, /where); "add claude" opens Claude's one setup; a request Flint knows ("invite a friend", "make the
    website darker", "what's everyone doing?") runs in Flint, with no AI needed. Replies show above it for a moment.
 
-Home's **All agents & offices** is the same full office (`agentshub.js` calls `TribeOfficeFull.ensure(el, 'all', { scope: 'all' })`): the floor, the toolbar and the box are the same; the side panel has Working on (every project's AI helpers, the next step, the four loops, how agents work) and Updates. One full office is in the page at a time; the other page builds again when it is shown.
+Home's **All AI helpers** is the same full office (`agentshub.js` calls `TribeOfficeFull.ensure(el, 'all', { scope: 'all' })`): the floor, the toolbar and the box are the same; the side panel has Working on (every project's AI helpers, the next step, the four loops, how agents work) and Updates. One full office is in the page at a time; the other page builds again when it is shown.
 
 Tests: `app/test/e2e_agents_office.py`, `app/test/e2e_office_full.py`.
 
@@ -44,7 +44,7 @@ lounge (sofas around a coffee table, a checker corner, the whiteboard that stand
 wall with two doorways three more rooms in the same art: the meeting room, the lobby with the mailroom shelf and the
 front door, and the kitchen. See "The office as a place" below. Bigger tribes get a wider work room and lobby (two
 more desks for every four columns, up to 40 columns); if there are still more people than seats, a desk, a computer and a stool appear on free floor. The floor is
-drawn at a whole-number pixel zoom. In Agents & office the camera picks the biggest zoom that keeps everyone in view and
+drawn at a whole-number pixel zoom. In AI helpers the camera picks the biggest zoom that keeps everyone in view and
 looks where people are, and more building (hall floor) is drawn around the office so the art reaches every edge; + and −
 zoom, drag looks around, and Fit in ⋯ puts it back.
 
@@ -225,6 +225,6 @@ that every part keeps the 16×32 frame grid, stays within 4px of the body, moves
 shade when recoloured, and that random characters have no holes or clashes.
 
 Files: `app/ui/officelooks-core.js` (parts, palettes, the palette swap, look rules), `app/ui/officelooks.js` and
-`officelooks.css` (Your look), `app/ui/agentsoffice.js` (Agents & office), `app/ui/officespace.js` (the floor, characters, wardrobe, editor; the card's body is office.js's), `app/ui/officespace-art.js` (loading and
+`officelooks.css` (Your look), `app/ui/agentsoffice.js` (AI helpers), `app/ui/officespace.js` (the floor, characters, wardrobe, editor; the card's body is office.js's), `app/ui/officespace-art.js` (loading and
 drawing the art), `app/ui/officespace-sets.js` (sets and starting looks), `app/ui/officespace.css`, `app/ui/office.js`
 (the office and the Floor/Desks switch), `server/office.js`. Test: `app/test/e2e_office_space.py`.

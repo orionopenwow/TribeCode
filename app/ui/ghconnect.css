@@ -41,7 +41,7 @@
 .ghc-new .ph-note { margin: 0; }
 .ghc-new-acts { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
 .ghc-new-acts .btn, .ghc-new-acts .linkish { min-height: 40px; }
-/* p12: Backup on GitHub, the one card (ghconnect.js backup: Agents & office, Where it lives) */
+/* p12: Backup on GitHub, the one card (ghconnect.js backup: AI helpers, Where it lives) */
 .ghb { display: grid; gap: 8px; min-width: 0; }
 .ghb-head { display: flex; align-items: center; gap: 10px; }
 .ghb-head h3 { margin: 0; font-size: 15px; flex: 1; min-width: 0; }

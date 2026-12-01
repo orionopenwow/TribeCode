@@ -20,6 +20,8 @@
   let lastSig = '', tasks = [], dragId = null, loaded = false, openId = null, justDragged = 0, draggedId = null;
   let work = { mode: 'lead', claimLimit: 0, agentAutoAccept: false }, workLead = false;   // feat/tasks-company: how work is shared (server/taskflow.js)
   let calm = true;   // true: the next redraw is a whole new picture (first paint, a filter, List | Board), so rows don't animate in
+  const SKEY = 'tribecode.tasksStats';
+  let statsOn = (() => { try { return localStorage.getItem(SKEY) === '1'; } catch { return false; } })();   // board nav pass: the counts strip is off by default; the group headers carry the numbers
   let filter = '', allDone = false, view = (() => { try { return localStorage.getItem(VKEY) === 'board' ? 'board' : 'list'; } catch { return 'list'; } })();
   const TYPES = [['build', '🔨', 'Build'], ['fix', '🩹', 'Fix'], ['design', '🎨', 'Design'], ['write', '✍️', 'Write'], ['research', '🔎', 'Research']];
   const TYPE_ICON = { build: 'wrench', fix: 'bug', design: 'palette', write: 'quill', research: 'search' };   // stroke icons (icons.js); TYPES keeps its emoji for older callers
@@ -154,28 +156,20 @@
   function shell(board) {
     if (board.querySelector('.tk-cols')) return;
     board.classList.add('tkb');
-    board.innerHTML = `<div class="tk-stats" id="tk-seg" role="toolbar" aria-label="Filter tasks">${STATS.map(([k, l, s]) => `<button type="button" class="tk-stat" data-seg="${k}" aria-pressed="false" title="Show only: ${l}"><span class="tk-stat__dot" aria-hidden="true"></span><span class="tk-stat__n" data-segn="${k}">0</span><span class="tk-stat__l">${l}</span><span class="tk-stat__s">${s}</span></button>`).join('')}</div>
+    board.innerHTML = `<div class="tk-stats" id="tk-seg" role="toolbar" aria-label="Filter tasks"${statsOn ? '' : ' hidden'}>${STATS.map(([k, l, s]) => `<button type="button" class="tk-stat" data-seg="${k}" aria-pressed="false" title="Show only: ${l}"><span class="tk-stat__dot" aria-hidden="true"></span><span class="tk-stat__n" data-segn="${k}">0</span><span class="tk-stat__l">${l}</span><span class="tk-stat__s">${s}</span></button>`).join('')}</div>
       <div class="tk-top quick-wrap">
         <label class="tk-add"><span class="tk-add__plus" aria-hidden="true">${ico('plus', 18)}</span><input id="tk-add" class="quick-add" placeholder="Add a task… press Enter" maxlength="200" aria-label="Add a task" autocomplete="off"><kbd class="tk-add__kbd" aria-hidden="true">Enter</kbd></label>
         <div class="tk-top__more">
           <div class="tk-grp tk-grp--kinds">${typeChips('', 'sm')}</div>
           <div class="tk-grp tk-grp--for"><button type="button" class="tk-pill" data-forme aria-pressed="false">${IC.user}<span>For me</span></button>
             <label class="tk-pill tk-pill--due">${IC.cal}<span>Due</span><input type="date" id="tk-add-due" aria-label="Due date"></label></div>
-          <div class="tk-grp tk-grp--mode"><button type="button" class="tk-pill tk-pill--mode" id="tk-mode" aria-haspopup="dialog" title="How work is shared"></button></div>
-          <div class="tk-grp tk-grp--flint tk-top__flint" id="tk-flint"></div>
         </div>
       </div>
       <div class="tk-bar"><p class="tk-bar__f" id="tk-filter" hidden></p></div>
       <div class="tk-cols"></div>`;
-    // List | Board sits in the page header, beside New task (it stays a child of the Tasks view, so #view-tasks [data-view] finds it)
-    const head = document.querySelector('#view-tasks .view-head');
-    if (head && !head.querySelector('.tk-views')) {
-      const v = document.createElement('div'); v.className = 'tk-views'; v.setAttribute('role', 'radiogroup'); v.setAttribute('aria-label', 'View');
-      v.innerHTML = `<button type="button" role="radio" data-view="list" aria-checked="true">${IC.list}<span>List</span></button><button type="button" role="radio" data-view="board" aria-checked="false">${IC.board}<span>Board</span></button>`;
-      head.insertBefore(v, head.querySelector('#task-new'));
-      v.querySelectorAll('[data-view]').forEach(b => b.addEventListener('click', () => setView(b.dataset.view)));
-      const h1 = head.querySelector('h1'); if (h1 && !h1.querySelector('.tk-h1i')) h1.insertAdjacentHTML('afterbegin', `<span class="tk-h1i" aria-hidden="true">${ico('tasks', 22)}</span>`);
-    }
+    // board nav pass: the header is one line (Board · count · How work is shared · New · •••). List | Columns, Plan this
+    // week with Flint and Show stats live in the ••• menu (menuItems below; shell.js draws it with the other views).
+    const md = document.getElementById('tk-mode'); if (md && !md.dataset.wired) { md.dataset.wired = '1'; md.addEventListener('click', e => modePop(e.currentTarget)); }
     const inp = board.querySelector('#tk-add'), top = board.querySelector('.tk-top'), dueIn = board.querySelector('#tk-add-due'), forMe = board.querySelector('[data-forme]');
     let topType = '';
     top.querySelectorAll('[data-type]').forEach(b => {
@@ -196,9 +190,9 @@
       if (e.key === 'Escape') inp.blur();
     });
     board.querySelectorAll('[data-seg]').forEach(b => b.addEventListener('click', () => setFilter(filter === b.dataset.seg ? '' : b.dataset.seg)));
-    board.querySelector('#tk-mode').addEventListener('click', e => modePop(e.currentTarget));
     board.addEventListener('click', e => { if (e.target.closest('[data-flint-plan]')) planWeek(board); });   // one delegated handler: the button is redrawn
     board.querySelector('#tk-filter').addEventListener('click', e => { if (e.target.closest('[data-clear-filter]')) setFilter(''); });
+    board.addEventListener('click', e => { if (e.target.closest('[data-late]')) { e.stopPropagation(); setFilter(filter === 'overdue' ? '' : 'overdue'); } });
   }
   // Plan this week with Flint: a few small tasks from the vision, the board and the project (no AI needed; server/assist.js),
   // each one tap to add. With no suggestions helper, Flint is asked in its dock.
@@ -264,13 +258,14 @@
   function sectionHtml(key, status, label, hint, list, totalAll) {
     const F = window.TribeFlint;
     if (key === 'needs' && council()) { label = 'Open to claim'; hint = `Anyone can claim one. It's yours right away${work.claimLimit ? ` (up to ${work.claimLimit} open at a time)` : ''}.`; }
+    const late = status === 'done' ? 0 : list.filter(overdue).length;   // board nav pass: Overdue is a red count on its group (it filters)
     const isDone = status === 'done', n = list.length, shown = isDone ? doneList(list.slice()) : sorted(list.slice());
     const quiet = key === 'needs' ? 'Everything has someone on it.' : key === 'doing' ? 'Nothing in progress. Press Start on a task.' : key === 'review' ? 'Nothing waiting for review.' : key === 'done' ? 'Finished work lands here.' : 'Nothing waiting.';
     const empty = !n ? `<p class="tk-empty tk-empty--sm">${quiet}</p>` : '';
     const more = isDone && n > 3 ? `<button type="button" class="tk-showall" data-done-toggle aria-expanded="${allDone}">${allDone ? '<span>Show less</span>' : `<span>Show all</span> <span class="mono">${n}</span>`}</button>` : '';
     const add = status !== 'done' && key !== 'ready' && key !== 'offer' ? `<button class="add" data-add="${status}" title="Add a task to ${label}" aria-label="Add a task to ${label}">${ico('plus', 14)}</button>` : '';
     return `<section class="col tk-sec${n ? '' : ' is-empty'}" data-col="${status}" data-sec="${key}" aria-label="${label}">
-        <h5><span class="dot"></span><span class="tk-sec__l">${label}</span> <span class="n">${n}</span>${hint && n && view === 'list' ? `<span class="tk-sec__h">${hint}</span>` : ''}${add}</h5>
+        <h5${hint ? ` title="${esc(hint)}"` : ''}><span class="dot"></span><span class="tk-sec__l">${label}</span> <span class="n">${n}</span>${late ? `<button type="button" class="tk-late" data-late aria-label="Show the ${late} overdue" title="Show only overdue tasks">${late} late</button>` : ''}${add}</h5>
         <div class="tk-list">${shown.map(row).join('')}${empty}</div>${more}
       </section>`;
   }
@@ -292,9 +287,8 @@
     shell(board);
     const total = tasks.length, done = tasks.filter(t => t.status === 'done').length;
     const sub = $('#tasks-sub'); if (sub) sub.textContent = `${total} task${total === 1 ? '' : 's'} · ${done} done · ${remote() ? 'shared with your tribe' : 'saved on this device'}`;
-    const md = board.querySelector('#tk-mode'); if (md) { md.hidden = !remote(); const l = work.mode === 'council' ? 'Council' : 'Lead assigns'; if (md.dataset.l !== l) { md.dataset.l = l; md.innerHTML = `${ico(work.mode === 'council' ? 'hand' : 'flag', 14)}<span>${l}</span>${IC.chev}`; } }
-    const F = window.TribeFlint, fl = board.querySelector('#tk-flint');
-    if (fl) { const h = F && F.ask && total ? `<button type="button" class="tk-chip" data-flint-plan>${ico('flame', 14)}<span>Plan this week with Flint</span></button>` : ''; if (fl.innerHTML !== h) fl.innerHTML = h; }   // p13: hidden while the board is empty, where the welcome's "Ask Flint to plan" is the one way. feat/tasks-company: redrawn only when it changes (it lost its click handler on every presence blip)
+    const md = document.getElementById('tk-mode'); if (md) { md.hidden = !remote(); const l = work.mode === 'council' ? 'Council' : 'Lead assigns'; if (md.dataset.l !== l) { md.dataset.l = l; md.innerHTML = `<span>${l}</span>${IC.chev}`; } }
+    const sg = board.querySelector('#tk-seg'); if (sg && sg.hidden === statsOn) sg.hidden = !statsOn;
     STATS.forEach(([k, , , fn]) => {
       const n = tasks.filter(fn).length, el = board.querySelector(`[data-segn="${k}"]`); if (el) el.textContent = n;
       const b = board.querySelector(`[data-seg="${k}"]`); if (b) { b.setAttribute('aria-pressed', String(filter === k)); b.classList.toggle('is-zero', !n); }
@@ -302,7 +296,6 @@
     const seg = board.querySelector('#tk-seg'); if (seg) seg.classList.toggle('is-quiet', !STATS.some(([, , , fn]) => tasks.some(fn)));
     board.dataset.view = phone() ? 'list' : view; board.dataset.filter = filter; board.classList.toggle('is-blank', !total);
     const vt = document.getElementById('view-tasks'); if (vt) vt.dataset.tkview = board.dataset.view;
-    document.querySelectorAll('#view-tasks .tk-views [data-view]').forEach(b => b.setAttribute('aria-checked', String(b.dataset.view === view)));
     const fp = board.querySelector('#tk-filter'), st = statOf(filter);
     fp.hidden = !st; if (st) fp.innerHTML = `<span class="tkf-k">Showing</span> <b>${st[1]}</b> <button type="button" class="tkd-link" data-clear-filter>Show everything</button>`;
     const pass = st ? st[3] : () => true, vis = tasks.filter(pass);
@@ -660,5 +653,14 @@
   addEventListener('resize', () => { closeMenu(); const b = $('#board'); if (b && b.classList.contains('tkb') && b.dataset.view !== (phone() ? 'list' : view)) { lastSig = ''; render(); } });
   addEventListener('wheel', e => { if (!(e.target && e.target.closest && e.target.closest('#tk-pop'))) closeMenu(); }, { passive: true });   // scrolling the page closes the menu (it's fixed in place)
 
-  window.TribeTasks = { load, render, create, patch, all: () => tasks, open, close, typeChips, TYPES, TYPE_ICON, filter: setFilter, view: setView, current: () => openId };   // current: feat/presence
+  // board nav pass: what the Board's ••• adds above the other views (shell.js moreViews draws it)
+  function stats(on) { statsOn = on === undefined ? !statsOn : !!on; try { localStorage.setItem(SKEY, statsOn ? '1' : '0'); } catch {} lastSig = ''; render(); return statsOn; }
+  function menuItems() {
+    const F = window.TribeFlint, out = [];
+    if (!phone()) out.push({ id: 'tkm-list', icon: 'list', label: 'List', on: view === 'list', view: 'list', run: () => setView('list') }, { id: 'tkm-board', icon: 'board', label: 'Columns', on: view === 'board', view: 'board', run: () => setView('board') });
+    if (F && F.ask && tasks.length) out.push({ id: 'tkm-plan', icon: 'flame', label: 'Plan this week with Flint', plan: true, run: () => { const b = $('#board'); if (b) planWeek(b); } });
+    out.push({ id: 'tkm-stats', icon: 'gauge', label: statsOn ? 'Hide stats' : 'Show stats', run: () => stats() });
+    return out;
+  }
+  window.TribeTasks = { load, render, create, patch, all: () => tasks, open, close, typeChips, TYPES, TYPE_ICON, filter: setFilter, view: setView, current: () => openId, stats, menuItems, planWeek: () => { const b = $('#board'); if (b) planWeek(b); } };   // current: feat/presence
 })();

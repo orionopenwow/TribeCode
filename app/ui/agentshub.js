@@ -48,7 +48,7 @@
     document.body.classList.remove('mobile-chat', 'drawer-open');
     document.body.dataset.view = NAME; open = true;
     document.querySelectorAll('[data-nav].on, [data-go].on').forEach(b => b.classList.remove('on'));   // the app's nav: nothing of its own is current
-    const crumb = $('#crumb-label'); if (crumb) crumb.textContent = fleet ? 'Agents & office' : 'Your AI tools';
+    const crumb = $('#crumb-label'); if (crumb) crumb.textContent = fleet ? 'AI helpers' : 'Your AI tools';
     const h = fleet ? '#/fleet' : '#/' + NAME;
     if (location.hash !== h) history.replaceState(null, '', location.pathname + location.search + h);
     try { C.sendActivity && C.sendActivity('Your agents'); } catch {}
@@ -80,14 +80,14 @@
     render();
   }
   // The global Agent fleet: your agents in every project, the next step, how agents work; the Office stays at the end.
-  // feat/agents-office: Home's page is Agents & office for every project: the office on top (agentsoffice.js), the
+  // feat/agents-office: Home's page is AI helpers for every project: the office on top (agentsoffice.js), the
   // next step and your agents in every project (fleet.js), the four loops, and Open Space tucked at the end.
   let homeOffice = null;
   function loadFleet(sec, quiet) {
     if (quiet && document.activeElement && document.activeElement.closest && document.activeElement.closest('#view-agents-hub input, #view-agents-hub select')) return;
     const AO = window.TribeAgentsOffice, FU = window.TribeOfficeFull;
     let root = sec.querySelector('#fl-root');
-    // ofx (p15): the same full office as a project's Agents & office (officefull.js, scope 'all'): the floor edge to edge
+    // ofx (p15): the same full office as a project's AI helpers (officefull.js, scope 'all'): the floor edge to edge
     // with the hall around it, one slim toolbar, the box; Working on in the side panel holds every project's AI helpers
     if (AO && FU) {
       let host = sec.querySelector(':scope > .ah-ofl');
@@ -104,8 +104,8 @@
     const officeSec = () => (C.hasToken && C.hasToken() ? `<section class="fl-sec" id="ah-office-sec"><details class="ah-os-more"${window.__ahOsMore ? " open" : ""}><summary>Also: Open Space, a pixel-art office for Claude Code sessions on this computer</summary><div id="ah-office">${officeHtml()}</div></details></section>` : '');
     return window.TribeFleet.render(root, { scope: 'all', alive: () => open, extra: () => (AO ? AO.setup() : '') + officeSec() + (window.TribeAIBridge ? window.TribeAIBridge.guideHtml() : ''), after: () => { wireOffice(); if (AO) AO.fill(sec).catch(() => {}); if (C.hasToken && C.hasToken()) C.api('/openspace').then(o => { office = o; drawOffice(); }).catch(() => {}); } });
   }
-  const head = () => fleet ? `<header class="sec-head ah-head"><span class="eyebrow">Every project</span><h1>Agents &amp; office</h1></header>`
-    : `<header class="sec-head ah-head"><button type="button" class="linkish ah-back" data-ah-back>← Agents &amp; office</button><span class="eyebrow">Agents &amp; office</span><h1>Your AI tools</h1></header>`;
+  const head = () => fleet ? `<header class="sec-head ah-head"><span class="eyebrow">Every project</span><h1>AI helpers</h1></header>`
+    : `<header class="sec-head ah-head"><button type="button" class="linkish ah-back" data-ah-back>← AI helpers</button><span class="eyebrow">AI helpers</span><h1>Your AI tools</h1></header>`;
 
   // ---------- constellation: this computer in the middle, agents and models around it ----------
   function constellation(nodes) {
@@ -306,7 +306,7 @@
   }
 
   // feat/p10-office: the dashboard strip's "Open the office" lands on the office section
-  // The office is the top of Agents & office (the project's page; Home's with no project)
+  // The office is the top of AI helpers (the project's page; Home's with no project)
   const officeGo = () => { const inPj = !!(C && C.hasToken && C.hasToken() && C.project && C.project()); if (inPj && window.TribeShell) return window.TribeShell.go('ws-agents'); show({ global: true }); };
   window.TribeAgentsHub = { office: officeGo, open: show, close: hide, glyph, colors: COLOR, isOpen: () => open, fleet: () => open && fleet };
   if (location.hash === '#/fleet') setTimeout(() => show({ global: true }), 0);

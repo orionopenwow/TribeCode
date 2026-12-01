@@ -116,10 +116,10 @@ def main():
             # 3. tasks: the one Flint button while empty, then Undo after a delete
             pg.evaluate("location.hash = '#/tasks/board'"); pg.wait_for_selector("#board .tk-welcome", timeout=10000)
             assert pg.locator("#board .tk-welcome [data-flint-plan]").count() == 1, "the welcome keeps Ask Flint to plan"
-            assert pg.locator("#board #tk-flint [data-flint-plan]").count() == 0, "the chip hides while the welcome shows"
+            assert pg.evaluate("TribeTasks.menuItems().filter(o => o.plan).length") == 0, "Plan this week (in the Board's •••) hides while the welcome shows"
             pg.fill("#tk-add", "Paint the sign"); pg.press("#tk-add", "Enter")
             wait(lambda: any(t["title"] == "Paint the sign" for t in api("/tasks", token=tok)[1]["tasks"]), "the task was added")
-            pg.wait_for_function("document.querySelectorAll('#board #tk-flint [data-flint-plan]').length === 1", timeout=8000)
+            pg.wait_for_function("TribeTasks.menuItems().filter(o => o.plan).length === 1", timeout=8000)
             tid = next(t["id"] for t in api("/tasks", token=tok)[1]["tasks"] if t["title"] == "Paint the sign")
             pg.evaluate(f"TribeTasks.open('{tid}')"); pg.click("[data-del]")
             wait(lambda: not any(t["title"] == "Paint the sign" for t in api("/tasks", token=tok)[1]["tasks"]), "the task was deleted")

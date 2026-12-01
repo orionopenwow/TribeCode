@@ -10,7 +10,7 @@
 //   3. Done: connected as @name, the link, and when it was last backed up.
 // A tribe that lives only in this browser has no host to keep a sign-in, so there the block asks for owner/name and an
 // optional token that stays on this device (setuplocal.js github.connect does the work, as before).
-// p12: backup(el, o) draws the one "Backup on GitHub" card (Agents & office, Where it lives): On/Off (backs up a moment
+// p12: backup(el, o) draws the one "Backup on GitHub" card (AI helpers, Where it lives): On/Off (backs up a moment
 // after every save), "Backed up a minute ago", what is and isn't backed up, where to see it on GitHub, and "Get the latest
 // from GitHub" for a friend when nobody's computer is on (copies.js fromGitHub). savedTail(pid) is the quiet words the
 // designers add to "Saved" while the backup is on.

@@ -190,7 +190,7 @@ def main():
             wait_text(host, "#hh-strip", "lantern"); wait_text(host, "#hh-strip", "Sketches")
             # the sidebar: the four rows are the Global ones, plus a way into the project
             assert host.locator("#nest-ws-tasks").is_hidden() and host.locator("#nest-chat").is_hidden()
-            _g = [t.strip() for t in host.locator("#grp-global .nest-row span").all_inner_texts()]; assert _g == ["Home", "Files", "Design Studio", "Code", "Work", "All agents & offices"], _g
+            _g = [t.strip() for t in host.locator("#grp-global .nest-row span").all_inner_texts()]; assert _g == ["Home", "Files", "Design Studio", "Code", "Work", "All AI helpers"], _g
             assert host.evaluate("document.body.classList.contains('global')")
             host.wait_for_selector("#pj-rail [data-pj-open]", state="attached")   # projects are the rail bubbles
             # right panel: helpers + AI Insights

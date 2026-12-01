@@ -11,7 +11,7 @@
   const ago = iso => { const s = (Date.now() - Date.parse(iso)) / 1000; if (!isFinite(s)) return ''; if (s < 60) return 'just now'; if (s < 3600) return `${Math.floor(s / 60)}m ago`; if (s < 86400) return `${Math.floor(s / 3600)}h ago`; return `${Math.floor(s / 86400)}d ago`; };
   const me = () => C.state().me || {};
   const members = () => C.state().members || [];
-  const TABS = [['agents', 'Dashboard', 'i-robot'], ['ownership', 'Ownership', 'i-map'], ['conflicts', 'Conflicts', 'i-merge'], ['handoffs', 'Hand-offs', 'i-hand'], ['reviews', 'Reviews', 'i-eye'], ['plan', 'Daily plan', 'i-sun']];
+  const TABS = [['agents', 'Overview', 'i-robot'], ['ownership', 'Ownership', 'i-map'], ['conflicts', 'Conflicts', 'i-merge'], ['handoffs', 'Hand-offs', 'i-hand'], ['reviews', 'Reviews', 'i-eye'], ['plan', 'Daily plan', 'i-sun']];
   let tab = 'agents';
   try { tab = sessionStorage.getItem('tribecode.coordTab') || localStorage.getItem('tribecode.coordTab') || 'agents'; } catch {}   // remembered across restarts
 

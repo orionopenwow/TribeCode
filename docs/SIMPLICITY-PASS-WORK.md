@@ -1,7 +1,7 @@
 # Simplicity pass: work screens (2026-11-30)
 
 Scope: the shell (sidebar, top bar, right panel, phone rack), the project Dashboard and Home, the Board (lanes, tasks,
-bugs, proposals, requests), Files and Files › Code, Design Studio's entry, Agents & office, Settings, Flint's lines and
+bugs, proposals, requests), Files and Files › Code, Design Studio's entry, AI helpers, Settings, Flint's lines and
 the tours, the GitHub card, History. Goal (Camp): calm, obvious and bare without losing a feature.
 
 Before and after shots (1400x900 and 390x844) live in the wave scratchpad (`simple/work/before`, `simple/work/after`).
@@ -47,7 +47,7 @@ Before and after shots (1400x900 and 390x844) live in the wave scratchpad (`simp
 ### Files › Code (the code page)
 - The go-live card was full of emoji (🚀 📤 🌿 👍 👎 🗳️ 👑 🙌 🤝 ⚡) and ship words ("Ship it", "Ask to ship", "Host").
 
-### Agents & office
+### AI helpers
 - "Add an AI helper" offered three times at once: the head button, the Next step card and the floor tag.
 
 ### Settings
@@ -75,7 +75,7 @@ Before and after shots (1400x900 and 390x844) live in the wave scratchpad (`simp
 | Type / For me / Due chips always shown | Shown while you type a task (desktop) | Click the add line. Phones keep the one scroller. |
 | "Code repository" tab, "Code `local repo`" row | **Code** in both, sans | The branch is in the row's tooltip. |
 | "+ Add" outlined | A quiet row on the same grid | Same place. |
-| Invite friends + Invite your agent | **Invite** (one row, one sheet) | Your agent: the sheet's "An AI helper" choice, Agents & office (Add an AI helper), Flint ("invite my agent"). The old row stays hidden in the DOM for links that click it. |
+| Invite friends + Invite your agent | **Invite** (one row, one sheet) | Your agent: the sheet's "An AI helper" choice, AI helpers (Add an AI helper), Flint ("invite my agent"). The old row stays hidden in the DOM for links that click it. |
 | Needs attention repeated a request | The request shows once, in the Requests card with Approve | Needs attention says "All clear" when that was the only item. |
 | Dashboard order | Preview (hero) + Flint → Needs attention → Requests → counts → Recent changes / Up next → Sharing → Share it, suggestions, Inspiration board, Shape it → More about | Nothing removed. |
 | Coloured edges on Recent / Up next / Inspiration | Plain cards | The preview stays the one hero. |

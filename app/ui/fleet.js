@@ -1,12 +1,12 @@
 // The Agent fleet (feat/fleet): one calm page that says what your agents are doing and what to do next.
-//   Hero (the one next step): no tribe → Start a project / Try the demo; no agent of yours ever connected → Add an AI helper (Agents & office; p12: the old Connect your
+//   Hero (the one next step): no tribe → Start a project / Try the demo; no agent of yours ever connected → Add an AI helper (AI helpers; p12: the old Connect your
 //     AI (tabs per tool, the exact command with a fresh key, Copy, Test connection that turns green on the first MCP
 //     call); otherwise whatever matters most (an agent waiting for an approval, suggested tasks nobody took, a paused or
 //     idle agent, an offline one, or who is working).
 //   Agents: one row per agent (name, owner, kind, status with last seen, task + branch, files claimed, the last 3
 //     things it did) with Message, Give a task, Pause/Resume, Connect command (a new key) and Remove.
 //   How agents work here: 4 illustrated steps and a link to the Guide.
-// Two homes: inside a project Agents & office (agentsdash.js) paints hero(), rows() and how() around its own
+// Two homes: inside a project AI helpers (agentsdash.js) paints hero(), rows() and how() around its own
 // cards and calls wire(); with no project selected the same page on Home (agentshub.js, #/fleet) calls render(el),
 // which shows your agents in every project. There, tapping an agent opens a preview in the right panel with
 // "Open in tribe"; nothing switches project by itself.
@@ -44,14 +44,14 @@
   }
   const copied = (ok, what) => toast(ok ? `${what || 'Command'} copied.` : 'Press and hold the text to copy it.');
 
-  // ---------- p12: the old Connect your AI tabs are gone. Every way in opens Agents & office › Add an AI helper
+  // ---------- p12: the old Connect your AI tabs are gone. Every way in opens AI helpers › Add an AI helper
   // (agentsoffice.js, the one way to add an AI). An old tool name (a saved tab, a link) picks the same AI there. ----------
   const OLD = { 'claude-code': 'claude', claude: 'claude', codex: 'codex', gemini: 'gemini', cursor: 'cursor', qwen: 'other', mcp: 'other' };
   try { localStorage.removeItem('tribecode.fleet.tab'); } catch {}
   function addHelper(tool) {
     const AO = window.TribeAgentsOffice, k = OLD[tool] || (tool && /^(chatgpt|local|free|other)$/.test(tool) ? tool : null);
     if (AO && AO.pick && k) return AO.pick(k);
-    // no tool named: show the Add an AI helper card in Agents & office
+    // no tool named: show the Add an AI helper card in AI helpers
     if (window.TribeShell && window.TribeShell.go) { try { window.TribeShell.go('agents'); } catch {} }
     else if (window.TribeApp && window.TribeApp.show) window.TribeApp.show('agents');
     if (AO && AO.pick && !document.querySelector('.ao-add')) return AO.pick('other');
@@ -148,7 +148,7 @@
       ${acts ? `<div class="fl-r-acts">${acts}</div>` : ''}
       ${open ? `<div class="fl-drawer">${drawer(a, open, d)}</div>` : ''}</article>`;
   }
-  // Agents & office's Working on: one calm line per AI helper ("Claude  Camp's", what it is doing in plain words, a live
+  // AI helpers's Working on: one calm line per AI helper ("Claude  Camp's", what it is doing in plain words, a live
   // dot and when). A click on the line or ⋯ opens it in place: its task, files, last steps and every action.
   const base = f => String(f || '').split('/').filter(Boolean).pop() || f;
   const plain = t => String(t || '').replace(/\btask\/t-[\w-]+/gi, '').replace(/\s*\((?:the|a)\b[^)]*\)?\s*$/i, '').replace(/^Claimed\s+/i, 'Working on ').replace(/\s{2,}/g, ' ').trim();
