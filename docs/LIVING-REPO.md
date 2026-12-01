@@ -33,6 +33,8 @@ Each project has one rule, set in the Backup on GitHub card. Leads pick it; ever
 | Leads and admins | Saves by the owner, admins and anyone the roles grid gives "Merge into main" go straight in. Everyone else's changes wait for an OK. AI helpers always wait. |
 | Nobody without an OK | Every change waits for a lead's OK, even a lead's own. |
 
+The rule covers the designs too (App Creator, the website designer, Motion Studio). Under "Leads and admins" or "Nobody", only leads change a design directly. Everyone else's change waits as a suggestion for a lead, shown as a card in Design Studio's side panel and in Requests (`server/changereq.js`, `docs/STUDIO-AI-RESEARCH.md`).
+
 "Leads" are the tribe's host and admins, the project's own host or admin, and anyone the roles grid gives `repo.merge` (company and group styles change that grid, so they change who counts as a lead).
 
 When a change has to wait:

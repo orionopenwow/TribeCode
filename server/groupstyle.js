@@ -339,7 +339,8 @@ module.exports = function groupstyle({ P, store, perms, getMembers, votes, bus, 
   function decidersFor(pid, me, cap) {
     if (!me || !openCap(cap)) return { rule: 'owner', ids: getMembers().filter(m => m.role === 'host').map(m => m.id), need: 'one' };
     const d = deciders(get(pid), me, cap, pid);
-    return { rule: d.rule, ids: d.list.map(m => m.id), need: d.need };
+    const list = d.rule === 'council' || d.rule === 'all' || !perms.gateOk ? d.list : d.list.filter(m => perms.gateOk(m, cap, pid));   // feat/studioai: under "Leads and admins", the leads decide design changes
+    return { rule: d.rule, ids: list.map(m => m.id), need: d.need };
   }
   return { type, typeInfo: () => typeInfo(type()), mainRule: pid => get(pid || null).main, aiNote, setType, TYPES: TYPE_IDS, decidersFor, counting, get, view, who, hook, styleOf, set, reset, ask, decided, need, route, ruleFor: (pid, cap) => ruleFor(get(pid), cap), PLAIN, STYLES, WORDS, DEF_WORDS };
 };

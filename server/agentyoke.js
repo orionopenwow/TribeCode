@@ -177,7 +177,7 @@ module.exports = function agentYoke({ base, P, getMembers, nameOf = x => x, send
     const all = read(ag.id).filter(x => x.by === 'owner' && x.at > since);
     const take = all.slice(0, max);
     if (take.length) { m.aiRead = take[take.length - 1].at; saveMeta(ag.id, m); }
-    return { messages: take.map(x => ({ id: x.id, at: x.at, text: x.text, ...(x.quick ? { quick: x.quick } : {}), ...(x.draft ? { draft: true } : {}) })), more: Math.max(0, all.length - take.length) };
+    return { messages: take.map(x => ({ id: x.id, at: x.at, text: x.text, ...(x.quick ? { quick: x.quick } : {}), ...(x.draft ? { draft: true } : {}), ...(x.design ? { design: x.design } : {}) })), more: Math.max(0, all.length - take.length) };   // feat/studioai: design = what the person was looking at in Design Studio
   }
   function waitFor(ag, seconds) {
     const has = () => { const m = meta(ag.id); return read(ag.id).some(x => x.by === 'owner' && x.at > (m.aiRead || '')); };
@@ -323,7 +323,7 @@ module.exports = function agentYoke({ base, P, getMembers, nameOf = x => x, send
   const needAgent = me => (isAgent(me) && me.owner ? null : text('Only an AI helper with a person can use this.', true));
   const mcpTools = {
     my_inbox: {
-      description: 'Unread messages from your person in your private thread ("You and <your name>"). Only the two of you see it. Each call moves on. Answer with reply_owner. Call it between steps.',
+      description: 'Unread messages from your person in your private thread ("You and <your name>"). Only the two of you see it. Each call moves on. Answer with reply_owner. Call it between steps. A message sent from Design Studio carries design: { tool (app or site), project, name, where (the screen or page), selected, summary }: read it with app_read / site_read and answer with app_propose / site_propose (a person applies it), then a short reply_owner.',
       inputSchema: S({ max: { type: 'number', description: 'How many (default 20, max 50)' } }),
       run: (a, me) => needAgent(me) || (() => { const r = inbox(me, Math.min(Number(a.max) || 20, 50)); return text(r.messages.length ? r : `No new messages from ${nameOf(me.owner)}.`); })(),
     },

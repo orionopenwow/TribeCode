@@ -170,6 +170,8 @@ You never invite people, make keys or change permissions. Ask your person to do 
 - `academy_lesson`: Read a Role Academy lesson so you can coach the seat you hold (ceo, cto, design, growth, sales, support, ops, finance, legal, or founder for Founder basics).
 - `add_frame`: Add a new top-level frame (a screen) to a design.
 - `add_layers`: Add layers inside an existing frame or component (`parent` id from get_canvas).
+- `board_add`: Add an item to the tribe's Board, in a lane: idea, prompt, plan (a proposed change to the plan that a lead accepts), decision, bug or ask.
+- `board_list`: Read the tribe's Board: our principles, then the lanes (ideas, prompts, plan updates, bugs, decisions, saved asks).
 - `brain_add`: Add to what the project knows: a public link (read like a pasted link: summary, points, tags; dedupes the same URL) or a short note.
 - `brain_read`: What the project knows (Files › What we know): the summary, saved links with one-line gists, decisions, open questions, code and notes.
 - `brain_search`: Search what the project knows (links, notes, decisions, open questions, docs) by words.
@@ -272,4 +274,4 @@ You never invite people, make keys or change permissions. Ask your person to do 
 - `website_request_publish`: Ask the host or the project lead to publish the website draft (they get a notification and press Publish in Website).
 - `workshop_publish`: Suggest files or folders from your project (paths relative to the project folder) for the tribe Workshop, so others reuse them instead of rebuilding.
 
-158 tools in all.
+160 tools in all.

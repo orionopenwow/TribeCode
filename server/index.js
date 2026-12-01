@@ -629,6 +629,7 @@ folderHome = require('./folderhome')({ P, W, baseStore, isLocal, broadcast, perm
 versionsHub = require('./versions')({ P, W, perms, broadcast, nameOf, syncLog: pid => syncHub.load(pid).log, plainDir: pid => baseStore.p('projects', String(pid).replace(/[^\w-]/g, '')), canRestore: (me, pid) => !livingHub || livingHub.canMain(me, pid), log: m => console.error('  ' + m) });
 // p15: the living repo: each save a version with its author, and who can change the main version (server/living.js, docs/LIVING-REPO.md)
 livingHub = require('./living')({ P, W, base: baseStore, perms, approvals, broadcast, postChat, bus, getMembers: () => members, versions: versionsHub, sync: () => syncHub, requests: () => requestsHub, log: m => console.error('  ' + m), defaultRule: pid => groupStyle.mainRule(pid) });
+perms.setGate((m, cap, pid) => { const r = livingHub.load(pid).rule; return r === 'everyone' || livingHub.isLead(m, pid); });   // feat/studioai: the main-version rule covers the designs too
 // feat/requests: Ask to add mirrored as GitHub pull requests, and "Ask Maya to change this" (server/requests.js)
 requestsHub = require('./requests')({ P, living: livingHub, sync: () => syncHub, getMembers: () => members, createTask: o => createTask(o), saveTask: t => saveTask(t), taskFlow, bus, postChat, str, log: m => console.error('  ' + m) });
 approvals.onDecided(a => livingHub.onDecided(a));   // feat/folder-sync: Versions (server/versions.js)
@@ -789,7 +790,8 @@ const designFiles = require('./designfiles')({ P, base: baseStore, isLocal, broa
 const siteDesign = require('./sitedesign')({ guides: () => aiGuides, files: designFiles, perms, requests: () => changeReq, base: baseStore, root: require('./tpldir').root(), showcase, siteFlint, P, nameOf, members: () => members, inspo: inspoBoard, postChat: (...a) => postChat(...a), broadcast: m => broadcast(m), tasks: { create: a => createTask(a), save: t => saveTask(t), load: () => loadTasks(), flow: taskFlow } });   // the website designer (server/sitedesign.js, app/ui/sitecfg.js)
 const suggestEngine = require('./suggest')({ P, base: baseStore, nameOf, loadTasks: () => loadTasks(), siteComments: pid => siteDesign.comments(pid), llm, broadcast: m => broadcast(m), log: m => console.error('  ' + m) });   // the tribe's suggestion engine (server/suggest.js, app/ui/suggest.js)
 const launchKit = require('./launchkit')({ P, base: baseStore, broadcast: m => broadcast(m), perms, requests: () => changeReq });   // Launch kit: store screenshots, icon, text, paywalls, checklist (server/launchkit.js)
-const appCreator = require('./appcreator')({ guides: () => aiGuides, files: designFiles, P, store: baseStore, perms, requests: () => changeReq, brand: pid => siteDesign.brandGet(pid), root: require('./tpldir').root(), broadcast: m => broadcast(m), nameOf, ensureRepo: (pid, me) => setupFlow.ensureRepo(pid, me), log: m => console.error('  ' + m) });   // App Creator (server/appcreator.js)
+const aiLabel = aid => { const a = memberById(aid); if (!a) return 'An AI helper'; const o = memberById(a.owner), sh = String(a.name || 'AI').replace(/^.+?['’]s\s+/, '').split(' · ')[0] || 'AI'; return `${sh} (${o ? String(o.name).split(/\s+/)[0] + '’s' : 'an'} AI)`; };   // feat/studioai: "Pixel (Camp’s AI)" on versions
+const appCreator = require('./appcreator')({ guides: () => aiGuides, files: designFiles, P, store: baseStore, perms, requests: () => changeReq, brand: pid => siteDesign.brandGet(pid), root: require('./tpldir').root(), broadcast: m => broadcast(m), nameOf, aiLabel, ensureRepo: (pid, me) => setupFlow.ensureRepo(pid, me), log: m => console.error('  ' + m) });   // App Creator (server/appcreator.js)
 const siteLib = require('./sitelib')({ P, W, root: require('./tpldir').root(), getMembers: () => members, broadcast, ensureRepo: (pid, me) => setupFlow.ensureRepo(pid, me), log: m => console.error('  ' + m) });   // website template library (server/sitelib.js)
 const flintFree = require('./flintfree')({ P, W, root: require('./tpldir').root(), startersDir: path.join(UI, 'starters'), getMembers: () => members, broadcast, ensureRepo: (pid, me) => setupFlow.ensureRepo(pid, me), siteLib, appDesign: () => appCreator, llmStatus: () => (llm.status ? llm.status() : {}), log: m => console.error('  ' + m) });   // Flint's free tier (server/flintfree.js)
 const flintRun = require('./flintrun')({ P, root: baseStore.root, tribe, getMembers: () => members, publicMember, visibleMembers: me => presenceFor(me).map(x => x.id), log: m => console.error('  ' + m) });   // feat/flint-runthrough: proof-of-work ZIPs + the Blender bridge stub (server/flintrun.js)
@@ -818,9 +820,10 @@ const motionStudio = require('./motionstudio')({ P, base: baseStore, broadcast, 
 const tribeCopy = require('./tribecopy')({ P, store, docs, loadTasks: () => loadTasks(), siteDesign, appCreator, motionStudio, tribe: () => tribe, nameOf: id => nameOf(id), slug: s => slug(s), root: baseStore.root, isLocal, saveTribe: t => baseStore.writeJSON('.tribe/tribe.json', t), broadcast: m => broadcast(m) });   // fix/p12-copies: the tribe in one .tribe file
 // feat/cowork-editors: change requests across the creator tools (server/changereq.js). A request is an approval; when it
 // passes the change is applied here as one step and can be undone.
-const changeReq = require('./changereq')({ P, store: baseStore, perms, groupStyle, approvals, bus, broadcast: m => broadcast(m), getMembers: () => members, str, id, tools: {
+let studioAI = null;   // feat/studioai: Design Studio's side panel (server/studioai.js), made below once the AI thread exists
+const changeReq = require('./changereq')({ P, store: baseStore, perms, groupStyle, approvals, bus, broadcast: m => broadcast(m), getMembers: () => members, str, id, onApplied: x => { if (studioAI) studioAI.applied(x); }, tools: {
   site: { get: pid => siteDesign.load(pid), apply: (pid, cfg, by) => { if (cfg) siteDesign.saveRev(pid, cfg, by); } },
-  app: { get: pid => appCreator.load(pid), apply: (pid, cfg, by) => { if (cfg) appCreator.save(pid, cfg, by); } },
+  app: { get: pid => appCreator.load(pid), apply: (pid, cfg, by, key, o) => { if (cfg) appCreator.save(pid, cfg, by, o); } },
   motion: { get: (pid, key) => { const r = motionStudio.read(pid, key); return r ? r.doc : null; }, apply: (pid, doc, by, key) => { if (doc) motionStudio.write(pid, key, doc, by); } },
   launch: { get: pid => launchKit.get(pid), apply: (pid, kit, by) => { launchKit.set(pid, kit || {}, by); } },
 } });   // feat/motion: motion graphics in the project (server/motionstudio.js)   // feat/design-flow: each design's plan in .tribe/design-plans (server/designplans.js)
@@ -882,6 +885,7 @@ const agentYoke = require('./agentyoke')({ base: baseStore, P, getMembers: () =>
   profiles, agentProf, llm, VERSION, changelog: path.join(__dirname, '..', 'CHANGELOG.md'), readVision: () => readVision(), port: PORT, toolNames: () => (mcp ? mcp.tools : []),
   readContext: () => { try { const h = hubFor(P.current() || P.defaultId()), c = h && h.context && h.context.current ? h.context.current() : null; return typeof c === 'string' ? c : (c && c.md) || ''; } catch { return ''; } }, log: m => console.error('  ' + m) });
 agentProf.setYoke(agentYoke);
+studioAI = require('./studioai')({ base: baseStore, P, getMembers: () => members, broadcast: m => broadcast(m), yoke: agentYoke, chans, isRunning: mid => { const a = agentSeen.get(mid); return !!a && Date.now() - a.at < AGENT_IDLE; }, log: m => console.error('  ' + m) });
 const mergeRes = (a, b) => ({ list: () => [...a.list(), ...b.list()], read: (u, me) => { const x = a.read(u, me); return x != null ? x : b.read(u, me); } });
 const mergePrompts = (a, b) => ({ list: () => [...a.list(), ...b.list()], get: (n, g, me) => a.get(n, g, me) || b.get(n, g, me) });
 const mcp = makeMcp({
@@ -900,7 +904,7 @@ const mcp = makeMcp({
       t.updated = new Date().toISOString(); t.updatedBy = me.id; return saveTask(t);
     },
   },
-  resources: () => mergeRes(aiGuides.resources, agentYoke.resources), prompts: () => mergePrompts(aiGuides.prompts, agentYoke.prompts), yoke: agentYoke,
+  resources: () => mergeRes(aiGuides.resources, agentYoke.resources), prompts: () => mergePrompts(aiGuides.prompts, agentYoke.prompts), yoke: { ...agentYoke, after: (me, n, a, out) => { agentYoke.after(me, n, a, out); try { studioAI.toolCall(me, n, a, out); } catch {} } },   // feat/studioai: AIs that read or propose a design show in it
   docs, claims, extraTools: { ...aiGuides.mcpTools, ...agentTools, ...appCreator.mcpTools, ...motionStudio.mcpTools, ...visuals.mcpTools, ...mcpFlow.tools, ...makeWorkshopMcp(workshop, { current: () => P.current() }), ...require('./mcp-preview')(preview, P), ...whiteboard.mcpTools, ...showcase.mcpTools, ...siteDesign.mcpTools, ...suggestEngine.mcpTools, ...captures.mcpTools, ...(brainHub ? brainHub.mcpTools : {}), ...assetLib.mcpTools, ...company.mcpTools, ...taskFlow.mcpTools, ...ledger.mcpTools, ...seatpilot.mcpTools, ...talent.mcpTools /* v0.27 company */, ...market.mcpTools, ...academy.mcpTools, ...flintMem.mcpTools, ...agentProf.mcpTools, ...publishHub.mcpTools, ...jamHub.mcpTools, ...pinsHub.mcpTools, ...buildKit.mcpTools, ...canvasAI.mcpTools, ...lanesHub.mcpTools, ...inviteClaude.mcpTools(), ...agentYoke.mcpTools }, port: PORT, gate: { tool: (me, n, a) => office.refuse() || inviteClaude.gateTool(me, n, a), listable: (me, n) => inviteClaude.listable(me, n) }, coordTools: h => { const shipTools = ship.mcpTools(h); return { ...coord.mcpTools(h), ...agentnet.mcpTools(h), ...canvasAI.mcpTools, ...shipTools, ...syncHub.mcpTools(h, shipTools), ...checksHub.mcpTools(h) }; },   // sync wraps ship_status and adds ship_now; request_ship and the rest stay
   chat: {
     post(me, text, channel) {   // feat/chat2: optional channel ("design", "#design"); #general by default
@@ -1313,7 +1317,8 @@ async function apiInProject(req, res, url) {
   if (a === 'code') return codeFiles.route(req, res, ctx());   // feat/files-code
   if (a === 'moderation') return moderation.route(req, res, ctx());   // feat/appstore: report, block, filter
   if (a === 'places') return places.route(req, res, { me, send, fail, readBody, b, m });   // feat/presence: where everyone is
-  if (a === 'yoke') return agentYoke.route(req, res, ctx());   // feat/agentyoke: You and your AI (server/agentyoke.js)
+  if (a === 'yoke') return agentYoke.route(req, res, ctx());
+  if (a === 'studio') return studioAI.route(req, res, ctx());   // feat/studioai: Design Studio's side panel (server/studioai.js)   // feat/agentyoke: You and your AI (server/agentyoke.js)
   if (a === 'agentprofile') return agentProf.route(req, res, { ...ctx(), visible: mid => presenceFor(me).some(x => x.id === mid) });   // feat/p15-agents-chat
   if (a === 'profile') return profiles.route(req, res, ctx(), { visible: mid => presenceFor(me).some(x => x.id === mid) });   // feat/profiles
   if (a === 'channels') return chans.route(req, res, ctx());   // feat/chat2

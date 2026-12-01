@@ -229,6 +229,7 @@ html[data-dev=phone] .ehide-phone,html[data-dev=tablet] .ehide-tablet,html[data-
     if (window.TribeChanges && strip) crStrip = window.TribeChanges.strip(strip, 'site', { pid: st.pid, draft: () => st.cfg, dirty: () => !!st.pendingDraft, summary: () => siteSummary(st.base, st.cfg), before: () => (st.base ? snapSite(st.base, st.page) : null), after: () => snapSite(st.cfg, st.page),
       onSent: r => { if (r && (r.request || r.applied)) { st.pendingDraft = false; status(tr(r.applied ? 'Saved' : 'Sent for OK')); if (crStrip) crStrip.draw(); } } });
     if (!window.TribeCowork) return;
+    studioOn();   // feat/studioai: the side panel follows this design
     cw = window.TribeCowork.attach('site', { key: () => (st && st.pid) || '', row, framePointer: true, anchorAt: () => null, rect: () => null, label: thingLabel, blockOf: blockOfP, draw: people => postCw(people) });
   }
   // someone else saved: an open designer with nothing unsaved takes their version (no reload); unsaved work keeps the
@@ -1371,6 +1372,16 @@ html[data-dev=phone] .ehide-phone,html[data-dev=tablet] .ehide-tablet,html[data-
       hello: tr('Say what to change, like “dark mode” or “add a page called About”.'), chips: chipsNow, onEscape: () => escape(),
       tools: [{ title: tr('Hide Flint (Ctrl J)'), html: IC.chevR, attrs: { 'data-fl-hide': '1' }, fn: () => flintDock(false) }] });
     if (fui && FC() && FC().extra) FC().extra(fui, 'site', () => ask('polish it'), () => { const b = root && root.querySelector('#wdz-agent'); if (b) b.click(); else ask('make it beautiful'); });   // one flow: the same sheet as More › Make it beautiful
+    studioOn();
+  }
+  function studioOn() {
+    if (fui && st && st.pid && window.TribeStudioAI) window.TribeStudioAI.attach(fui, {   // feat/studioai: Talk to Flint · your AI · Group, who is here, proposals
+      tool: 'site', pid: () => (st && st.pid) || '', name: () => (st && st.cfg && st.cfg.name) || '', where: () => { if (!st) return ''; const pg = pageNow(); return pg ? `${pg.title || pg.name || 'Home'} page` : ''; },
+      selected: () => { try { return st && st.sel ? thingLabel(`${st.sel.kind || 'block'}:${st.sel.block}${st.sel.path ? '|' + st.sel.path : ''}`) : ''; } catch { return ''; } },
+      summary: () => { try { return st.cfg.pages.map(pg => `${pg.title}: ${pg.blocks.filter(b => !b.hidden).map(b => b.type).join(', ')}`).join('\n'); } catch { return ''; } },
+      history: () => histPanel(true),
+      draft: () => !!(st && st.pendingDraft && window.TribeChanges && window.TribeChanges.can && !window.TribeChanges.can('site')),
+      suggest: () => { const b = root && root.querySelector('[data-cr-suggest]'); if (b && !b.disabled) b.click(); } });
   }
   function chipsNow() { return chipsAll().slice(0, 3); }   // pass 5: three at most, so the column stays calm
   function chipsAll() {
@@ -1500,7 +1511,7 @@ html[data-dev=phone] .ehide-phone,html[data-dev=tablet] .ehide-tablet,html[data-
   const fcApi = () => ({ design: () => st.cfg, core: () => S(), commit: c => commit(c), pid: () => st.pid, host: () => root, panel: n => { st.panel = n; paint(); },
     outline: () => st.cfg.pages.map(pg => `${pg.title}: ${pg.blocks.filter(b => !b.hidden).map(b => b.type + (b.props && b.props.title ? ` “${String(b.props.title).slice(0, 40)}”` : '')).join(', ')}`).join('\n'),
     say: (t, html, un, chips, lvl) => { const was = lvlNow; if (lvl) lvlNow = lvl; say(t, html || '', [...(un ? [undoAct()] : []), ...chipActs(chips)]); lvlNow = was; } });
-  function say(text, extra, acts) { st.log.push({ who: 'flint', text, html: extra || '', acts: acts || [], lvl: lvlNow }); logPaint(); return text; }
+  function say(text, extra, acts) { st.log.push({ who: 'flint', text, html: extra || '', acts: acts || [], lvl: lvlNow }); logPaint(); if (window.TribeStudioAI && (acts || []).some(a => a && a.label === 'Undo')) window.TribeStudioAI.did('site', text); return text; }
   function logPaint() {
     if (!fui) mountFlint(); if (!fui || !st) return;
     st.log = st.log.slice(-40); fui.set(st.log);

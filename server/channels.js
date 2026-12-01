@@ -60,6 +60,19 @@ module.exports = function channels({ store, P, str, broadcast, getMembers }) {
     return c ? c.id : null;
   }
 
+  // feat/studioai: one channel kept for a feature (Design Studio's Group chat is #design), made the first time it is
+  // needed. It is an ordinary channel: it shows in Messages, and people can rename, archive or bring it back.
+  function ensure(pid, name, topic) {
+    const n = cleanName(name); if (!n || !P.get(pid)) return null;
+    let ch = reg.list.find(x => x.project === pid && x.name === n);
+    if (!ch) {
+      if (reg.list.filter(x => x.project === pid).length >= MAX) return null;
+      ch = { id: 'c-' + crypto.randomBytes(4).toString('hex'), project: pid, name: n, emoji: '', topic: str(topic, 160), by: 'tribecode', created: new Date().toISOString() };
+      reg.list.push(ch); save(); push(pid);
+    } else if (ch.archived) { delete ch.archived; save(); push(pid); }
+    return view(ch, pid);
+  }
+
   async function route(req, res, { m, b, c, parts, me, readBody, send, fail }) {
     if (!me) return fail(res, 401, 'not a member of this tribe');
     const pid = P.current() || P.defaultId();
@@ -121,5 +134,5 @@ module.exports = function channels({ store, P, str, broadcast, getMembers }) {
     return fail(res, 405, 'not allowed');
   }
 
-  return { route, isCustom, projectOf, archived, canRead, canManage, resolve, listFor, byId, PATTERNS, TINTS };
+  return { route, isCustom, projectOf, archived, canRead, canManage, resolve, listFor, byId, ensure, PATTERNS, TINTS };
 };

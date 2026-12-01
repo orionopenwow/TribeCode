@@ -120,11 +120,18 @@ function perms({ P, store, getMembers, saveMembers, bus, broadcast, pushPresence
     if (!m || !CAP[cap] || expired(m)) return false;
     if (CAP[cap].locked && m.role !== 'host') return false;
     const base = allowed(cap, actingRole(m, pid));
-    const ok = style && !CAP[cap].locked ? !!style.hook(m, cap, pid, base) : base;
+    const ok = (style && !CAP[cap].locked ? !!style.hook(m, cap, pid, base) : base) && gateOk(m, cap, pid);
     if (!ok) lastNo.set(m.id, { cap, pid: pid || null, at: now() });
     return ok;
   }
   const setStyle = s => { style = s; };
+  // feat/studioai: the project's "who can change the main version" rule (server/living.js) covers the designs too.
+  // Under "Leads and admins" (or "Nobody"), only leads change the app, website and motion designs directly; everyone
+  // else's change waits as a suggestion for a lead (server/changereq.js). Under "Everyone" this says yes.
+  const GATED = new Set(['app.edit', 'site.edit', 'motion.edit']);
+  let gate = null;
+  const setGate = fn => { gate = typeof fn === 'function' ? fn : null; };
+  function gateOk(m, cap, pid) { if (!gate || !GATED.has(cap) || !m || m.role === 'host') return true; try { return gate(m, cap, pid || P.current()) !== false; } catch { return true; } }
   const styleOf = pid => (style ? style.styleOf(pid) : { style: 'lead', words: { group: 'Company', lead: 'Lead', role: 'Role', checkin: 'Check-in' }, need: 'majority' });
   // The one counting rule (server/groupstyle.js counting()): null = the old count; else { ids, need, tie }.
   const counting = pid => (style && style.counting ? style.counting(pid === undefined ? P.current() : pid) : null);
@@ -335,7 +342,7 @@ function perms({ P, store, getMembers, saveMembers, bus, broadcast, pushPresence
 
   // p16 members (server/team.js): the roles this person may give someone, by the same rules as assign()
   const roleOptions = (me, t) => (!t || t.id === me.id || t.role === 'host' || t.role === 'agent' || top(t) ? [] : ASSIGNABLE.filter(r => { try { checkOnly(me, t, r); return true; } catch { return false; } }));
-  return { roleOptions, editableCell, top, theOwner, setStyle, styleOf, counting, passMark, refused, can, capsOf, roleIn, actingRole, rank, atLeast, outranks, allowed, mutedUntil, muteBlock, audit, assign, mute, unmute, removeFromProject, setOverride, reset, matrix, route, LABEL, CAPS, RANK };
+  return { roleOptions, editableCell, top, theOwner, setStyle, setGate, gateOk, styleOf, counting, passMark, refused, can, capsOf, roleIn, actingRole, rank, atLeast, outranks, allowed, mutedUntil, muteBlock, audit, assign, mute, unmute, removeFromProject, setOverride, reset, matrix, route, LABEL, CAPS, RANK };
 }
 perms.CAPS = CAPS; perms.RANK = RANK; perms.ROLES = ROLES; perms.LABEL = LABEL;
 module.exports = perms;

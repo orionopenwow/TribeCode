@@ -29,7 +29,7 @@ const path = require('node:path');
 const A = require('../app/ui/appcreator-core.js');
 const AG = require('../app/ui/aiguide-core.js');   // feat/ai-guides: the steps, their examples and the text views an AI helper gets
 
-module.exports = function appCreator({ guides = null, files = null, P, store, root, perms = null, requests = () => null, brand = () => ({}), broadcast = () => {}, nameOf = x => x, ensureRepo = null, log = () => {} }) {
+module.exports = function appCreator({ guides = null, files = null, P, store, root, perms = null, requests = () => null, brand = () => ({}), broadcast = () => {}, nameOf = x => x, aiLabel = x => nameOf(x), ensureRepo = null, log = () => {} }) {
   const FONTS = [path.join(root, 'app', 'ui', 'assets', 'site-fonts'), path.join(root, 'ui', 'assets', 'site-fonts')].find(d => fs.existsSync(d)) || path.join(root, 'app', 'ui', 'assets', 'site-fonts');
   const rel = pid => `.tribe/appdesign/${String(pid).replace(/[^\w-]/g, '')}.json`;
   // pass 4: with nothing saved here, the design file in the project's folder (app-web/app-design.json) is read
@@ -57,30 +57,30 @@ module.exports = function appCreator({ guides = null, files = null, P, store, ro
     for (const id of Object.keys(h.pics || {})) if (!used.has(id)) delete h.pics[id];
     store.writeJSON(hrel(pid), h);
   }
-  function remember(pid, c, rev, me, name) {
+  function remember(pid, c, rev, me, name, ai) {
     try {
       const h = loadH(pid), now = Date.now(), last = h.versions[h.versions.length - 1];
       const { pics, ...lean } = c; h.pics = Object.assign(h.pics || {}, pics || {});
-      const entry = { id: vid(), rev, at: new Date(now).toISOString(), by: me.id, name: name ? String(name).slice(0, 60) : '', screens: c.screens.length, pics: Object.keys(pics || {}), config: lean };
-      if (!name && last && !last.name && last.by === me.id && now - Date.parse(last.at) < 120000) { entry.id = last.id; h.versions[h.versions.length - 1] = entry; }
+      const entry = { id: vid(), rev, at: new Date(now).toISOString(), by: me.id, ...(ai ? { ai } : {}), name: name ? String(name).slice(0, 60) : '', screens: c.screens.length, pics: Object.keys(pics || {}), config: lean };
+      if (!name && !ai && last && !last.name && !last.ai && last.by === me.id && now - Date.parse(last.at) < 120000) { entry.id = last.id; h.versions[h.versions.length - 1] = entry; }
       else h.versions.push(entry);
       saveH(pid, h); return entry;
     } catch (e) { log(`app creator: history: ${e.message}`); return null; }
   }
   const fullOf = (h, v) => { const pics = {}; for (const id of v.pics || []) if (h.pics && h.pics[id]) pics[id] = h.pics[id]; return A.normalize({ ...v.config, pics }); };
-  const hview = v => ({ id: v.id, rev: v.rev, at: v.at, by: nameOf(v.by), name: v.name || '', screens: v.screens || 0 });
+  const hview = v => ({ id: v.id, rev: v.rev, at: v.at, by: v.ai ? aiLabel(v.ai) : nameOf(v.by), ...(v.ai ? { ai: true, approvedBy: nameOf(v.by) } : {}), name: v.name || '', screens: v.screens || 0 });   // feat/studioai: "Pixel (Camp’s AI)"
   // ---------- comments (pass 4) ----------
   const loadC = pid => { const l = store.readJSON(crel(pid), []); return Array.isArray(l) ? l : []; };
   const saveC = (pid, l) => { fs.mkdirSync(path.dirname(store.p(crel(pid))), { recursive: true }); store.writeJSON(crel(pid), l.slice(-300)); try { broadcast({ type: 'app-comments', project: pid }); } catch {} };
   const cview = c => ({ id: c.id, screen: c.screen, block: c.block, label: c.label || '', text: c.text, x: c.x, y: c.y, by: nameOf(c.by), byId: c.by, at: c.at, status: c.status, replies: (c.replies || []).map(r => ({ by: nameOf(r.by), text: r.text, at: r.at })) });
   const num = v => Math.max(0, Math.min(1, +v || 0));
 
-  function save(pid, config, me) {
+  function save(pid, config, me, o) {
     const cur = loadRaw(pid), rev = ((cur && cur.rev) || 0) + 1;
     const c = A.normalize(config);
     fs.mkdirSync(path.dirname(store.p(rel(pid))), { recursive: true });
     store.writeJSON(rel(pid), { ...c, rev, savedBy: me.id, savedAt: new Date().toISOString() });
-    remember(pid, c, rev, me);
+    remember(pid, c, rev, me, '', o && o.agent);
     if (files && P.get(pid)) files.queue(pid, 'app', me.id);
     try { broadcast({ type: 'app-config', project: pid, rev, by: me.id }); } catch {}
     return { config: c, rev };
@@ -249,5 +249,5 @@ module.exports = function appCreator({ guides = null, files = null, P, store, ro
       },
     },
   };
-  return { mcpTools, route, addKit, addFeature, save: (pid, cfg, me) => save(pid, cfg, me), load: pid => { const r = loadRaw(pid); return r ? A.normalize(r) : null; } };
+  return { mcpTools, route, addKit, addFeature, save: (pid, cfg, me, o) => save(pid, cfg, me, o), load: pid => { const r = loadRaw(pid); return r ? A.normalize(r) : null; } };
 };

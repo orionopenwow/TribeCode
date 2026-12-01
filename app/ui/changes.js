@@ -181,7 +181,7 @@
   if (C && C.on) {
     C.on('ws', m => {
       if (!m) return;
-      if (m.type === 'change' || m.type === 'groupstyle' || m.type === 'perms') { how(null, true).then(redraw).then(() => waiting()).then(redraw); if (open && m.type === 'change') { const b = document.getElementById('cr-list-body'); if (b) sheet(); } }
+      if (m.type === 'change' || m.type === 'groupstyle' || m.type === 'perms' || m.type === 'living') {   /* feat/studioai: the main-version rule covers designs too */ how(null, true).then(redraw).then(() => waiting()).then(redraw); if (open && m.type === 'change') { const b = document.getElementById('cr-list-body'); if (b) sheet(); } }
     });
     C.on('project', () => { howAt = 0; how(null, true).then(redraw); });
     C.on('hello', () => { howAt = 0; how(null, true).then(redraw); });

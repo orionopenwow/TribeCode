@@ -218,6 +218,7 @@
     o = o || {}; const s = api.st(); if (!s) return text;
     const acts = [...(o.undo ? [{ label: 'Undo', fn: () => { api.undo(); appSay(api, tr('Undone.')); } }] : []), ...(o.chips || []).map(c => /…$/.test(c) ? { label: c, act: 'fill', arg: c.replace(/…$/, '') } : { label: c, act: 'ask', arg: c })];
     flog(api).push({ who: 'flint', text: String(text || ''), html: o.html || '', acts, lvl: o.lvl || 'rules', at: new Date().toISOString() });
+    if (o.undo && root.TribeStudioAI) root.TribeStudioAI.did('app', text);   // feat/studioai: one line in Design Studio's history
     s.flog = flog(api).slice(-40); drawApp(api);
     const panel = api.root() && api.root().querySelector('.apc-flint .flint-mount'); if (!panel || !panel.offsetParent) api.note(String(text || ''));   // on a phone the panel is in a sheet: the short note still shows
     return text;
@@ -241,6 +242,11 @@
     if (!document.getElementById('apc-ask-in')) ui.input.id = 'apc-ask-in';
     extra(ui, 'app', () => appAsk('polish it', api), () => appAsk('make it beautiful', api));
     mounts.add(ui); drawApp(api);
+    if (root.TribeStudioAI) root.TribeStudioAI.attach(ui, {   // feat/studioai: Talk to Flint · your AI · Group, who is here, proposals
+      tool: 'app', pid: () => api.pid(), name: () => { const s = api.st(); return (s && s.doc && s.doc.name) || ''; },
+      where: () => { const s = api.st(), sc = s && s.doc && s.doc.screens.find(x => x.id === s.screen); return sc ? `${sc.name} screen` : ''; },
+      selected: () => (api.selLabel ? api.selLabel() : ''), summary: () => { try { const s = api.st(); return api.core().outline(s.doc); } catch { return ''; } },
+      history: () => api.history && api.history(), draft: () => !!(api.draft && api.draft()), suggest: () => api.suggest && api.suggest() });
     return ui;
   }
   // the one spot under the thread: Polish it always; Make it beautiful only while the tribe has an AI, else one honest line
