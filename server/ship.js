@@ -33,9 +33,9 @@ module.exports = function ship({ P, store, hubFor, approvals, getMembers, loadTa
   const fail = (status, msg) => Object.assign(new Error(msg), { status });
   // feat/group-styles: a council decides shipping the way it decides everything else (styleOf from server/groupstyle.js)
   const load = () => { const s = { ...DEFAULTS(), ...(store.readJSON('ship.json', {}) || {}) }; s.turbo = { ...DEFAULTS().turbo, ...(s.turbo || {}) };
-    try { const st = styleOf && styleOf(P.current() || P.defaultId()); if (st && st.style === 'council') { s.ownMode = s.mode; s.mode = st.need === 'all' ? 'everyone' : 'majority'; s.fromStyle = true; } } catch {}
+    try { const st = styleOf && styleOf(P.current() || P.defaultId()); if (st && st.shipMode) { s.ownMode = s.mode; s.mode = st.shipMode; s.fromStyle = true; s.stepText = st.decideText; } else if (st && st.style === 'council') { s.ownMode = s.mode; s.mode = st.need === 'all' ? 'everyone' : 'majority'; s.fromStyle = true; } } catch {}   // feat/permstyles: the ladder step sets the go-live mode
     return s; };
-  const save = s => { if (s.fromStyle) { s.mode = s.ownMode || 'host'; } delete s.fromStyle; delete s.ownMode; s.history = (s.history || []).slice(-30); s.log = (s.log || []).slice(0, 60); store.writeJSON('ship.json', s); };
+  const save = s => { if (s.fromStyle) { s.mode = s.ownMode || 'host'; } delete s.fromStyle; delete s.ownMode; delete s.stepText; s.history = (s.history || []).slice(-30); s.log = (s.log || []).slice(0, 60); store.writeJSON('ship.json', s); };
   const pid = () => P.current() || P.defaultId();
   const push = () => broadcast({ type: 'ship', project: pid() });
   const member = mid => getMembers().find(m => m.id === mid) || null;
@@ -50,7 +50,7 @@ module.exports = function ship({ P, store, hubFor, approvals, getMembers, loadTa
   // ---------- what changed since the last push ----------
   async function overview() {
     const s = load(), repo = repoOf();
-    const base = { mode: s.mode, modeText: MODE_TEXT[s.mode], turbo: s.turbo, log: s.log.slice(0, 12), lastShip: s.lastShip, request: view(s.current) };
+    const base = { mode: s.mode, modeText: s.stepText ? `Who decides: ${s.stepText}` : MODE_TEXT[s.mode], step: s.stepText || null, turbo: s.turbo, log: s.log.slice(0, 12), lastShip: s.lastShip, request: view(s.current) };
     if (!repo) return { ...base, enabled: false, canShip: false, blocker: 'No code repository yet. Create one from the dashboard’s Getting started steps.' };
     const G = gitutil(repo);
     const branch = (await G.gitTry(['rev-parse', '--abbrev-ref', 'HEAD'])).out || '';
@@ -102,7 +102,8 @@ module.exports = function ship({ P, store, hubFor, approvals, getMembers, loadTa
     const voters = deciders(rq.mode).map(m => m.id);
     const yes = voters.filter(v => rq.votes[v] && rq.votes[v].v === 'yes').length, no = voters.filter(v => rq.votes[v] && rq.votes[v].v === 'no').length;
     const r = rule(), n = voters.length || 1, needed = r && passMark ? passMark(r.need, n) : rq.mode === 'host' ? 1 : rq.mode === 'majority' ? Math.floor(n / 2) + 1 : n;
-    return { voters: voters.length, yes, no, needed, waitingOn: voters.filter(v => !rq.votes[v]).map(nameOf) };
+    const progress = r && r.kind === 'vote' ? `${yes} of ${voters.length} votes · passes at ${needed}` : r && r.kind ? `${yes} of ${needed} approval${needed === 1 ? '' : 's'}` : '';   // feat/permstyles
+    return { voters: voters.length, yes, no, needed, progress, waitingOn: voters.filter(v => !rq.votes[v]).map(nameOf) };
   }
   function view(rq) {
     if (!rq) return null;

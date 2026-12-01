@@ -89,19 +89,23 @@
     const details = (a.details ? `<div class="nf-details">${esc(a.details)}</div>` : '') + chg;
     const qs = (a.questions || []).map(q => `<div class="nf-q"><b>${esc(q.name)}</b> asked: ${esc(q.text)}</div>`).join('');
     const risk = `<span class="nf-risk ${esc(a.risk)}">${esc(a.risk)} risk</span>`;
+    // feat/permstyles: an approval group or a team vote shows how far it got ("1 of 2 approvals")
+    const prog = a.status === 'pending' && a.progress ? (window.TribeRequests && window.TribeRequests.progHtml ? window.TribeRequests.progHtml(a.progress) : `<span class="dl-prog">${esc(a.progress)}</span>`) : '';
+    const answered = a.status === 'pending' && a.answers && a.answers[meId()];
+    if (answered) return `${details}${qs}<div class="nf-actions">${prog}<span class="nf-faint">${answered === 'approve' ? 'You approved.' : 'You said no.'} Waiting for the others.</span></div>`;
     if (a.status === 'pending') {
-      if (!mine(a)) return `${details}${qs}<div class="nf-actions">${risk}<span class="nf-faint">waiting on ${esc((a.toNames || []).join(', ') || 'a teammate')}</span></div>`;
+      if (!mine(a)) return `${details}${qs}<div class="nf-actions">${prog || risk}<span class="nf-faint">waiting on ${esc((a.toNames || []).join(', ') || 'a teammate')}</span></div>`;
       const myAgent = (C.state().members || []).some(m => m.id === a.by && m.role === 'agent' && m.owner === meId());
       // p15: changes waiting for an OK (server/living.js): see what changed, then Approve / Ask for changes / Discard
       if (a.kind === 'living-merge') return `${details}${qs}
         <div class="nf-comment"><input class="input" data-cm="${esc(a.id)}" maxlength="500" placeholder="Optional note for ${esc(a.byName || 'them')}"></div>
-        <div class="nf-actions nf-living"><button class="linkish" data-lv-see="${esc(a.id)}" data-proj="${esc(a.project || '')}">See what changed</button>
+        <div class="nf-actions nf-living">${prog}<button class="linkish" data-lv-see="${esc(a.id)}" data-proj="${esc(a.project || '')}">See what changed</button>
           <span style="flex:1"></span>
           <button class="btn nf-discard" data-lv-discard="${esc(a.id)}" data-proj="${esc(a.project || '')}">Discard</button><button class="btn nf-deny" data-decide="deny" data-ap="${esc(a.id)}">Ask for changes</button><button class="btn primary nf-approve" data-decide="approve" data-ap="${esc(a.id)}">Approve</button></div>`;
       return `${details}${qs}
         <div class="nf-comment"><input class="input" data-cm="${esc(a.id)}" maxlength="500" placeholder="Optional comment, or a question for ${esc(a.byName || 'them')}">
           ${a.risk === 'low' && myAgent ? `<label class="nf-always" title="Future low-risk “${esc(a.kind)}” requests from your agent are approved automatically. Revoke in Settings."><input type="checkbox" data-always="${esc(a.id)}"> Always allow</label>` : ''}</div>
-        <div class="nf-actions">${risk}
+        <div class="nf-actions">${prog || risk}
           <span style="flex:1"></span>
           <button class="linkish nf-ask" data-ask="${esc(a.id)}">${a.change ? 'Request changes' : 'Ask a question'}</button>
           <button class="btn nf-deny" data-decide="deny" data-ap="${esc(a.id)}">Deny</button><button class="btn primary nf-approve" data-decide="approve" data-ap="${esc(a.id)}">Approve</button></div>`;

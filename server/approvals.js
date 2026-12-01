@@ -23,7 +23,9 @@ module.exports = function approvals({ store, id, str, bus, getMembers, postChat,
   const hosts = () => getMembers().filter(m => m.role === 'host').map(m => m.id);
   const get = aid => list.find(a => a.id === aid) || null;
   const kindOf = (kind, title) => (str(kind, 60) || String(title).split(/\s+/).slice(0, 2).join(' ')).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'general';
-  const view = a => a && ({ ...a, questions: a.questions || [], byName: nameOf(a.by), toNames: a.to.map(nameOf), decidedByName: a.decidedBy ? nameOf(a.decidedBy) : null });
+  // feat/permstyles: "1 of 2 approvals" / "3 of 5 votes · passes at 3" on every card that counts answers
+  const progressOf = a => { const t = a.tally; if (!t || !t.needed) return ''; const vote = (a.change && a.change.council && a.change.council.kind === 'vote') || (a.countKind === 'vote'); return vote ? `${t.yes} of ${t.of} vote${t.of === 1 ? '' : 's'} · passes at ${t.needed}` : `${t.yes} of ${t.needed} approval${t.needed === 1 ? '' : 's'}`; };
+  const view = a => a && ({ ...a, progress: progressOf(a), questions: a.questions || [], byName: nameOf(a.by), toNames: a.to.map(nameOf), decidedByName: a.decidedBy ? nameOf(a.decidedBy) : null });
   // feat/requests: a request to add changes to the main version (living.js) carries what the card shows: plain data only
   const cleanReq = r => ({ key: str(r.key, 60), files: (Array.isArray(r.files) ? r.files : []).slice(0, 12).map(x => str(x, 120)), n: Math.max(0, Number(r.n) || 0), add: Math.max(0, Number(r.add) || 0), del: Math.max(0, Number(r.del) || 0), message: str(r.message, 200), ...(r.pr && r.pr.url ? { pr: { number: Number(r.pr.number) || 0, url: str(r.pr.url, 300) } } : {}), ...(r.gh ? { gh: str(r.gh, 200) } : {}) });
   const fail = (status, msg) => { throw Object.assign(new Error(msg), { status }); };
@@ -38,7 +40,7 @@ module.exports = function approvals({ store, id, str, bus, getMembers, postChat,
     let to = risk === 'high' || !owner ? humans().filter(m => canSee(m, project())).map(m => m.id).filter(x => x !== me.id) : [owner];   // only people in the project
     if (Array.isArray(askTo)) { const ok = askTo.filter(x => humans().some(m => m.id === x) && x !== me.id); if (ok.length) to = ok; }   // e.g. the receiving owner of a cross-owner delegation
     if (!to.length) to = hosts();
-    const a = { id: `ap-${now().toString(36)}-${id(4).toLowerCase()}`, title, details: str(details, 4000), risk, kind: kindOf(kind, title), by: me.id, to, status: 'pending', created: new Date(now()).toISOString(), questions: [], project: project() || undefined , ...(change && typeof change === 'object' ? { change: { id: String(change.id || '').slice(0, 40), tool: String(change.tool || '').slice(0, 20), project: change.project || null, onBehalf: change.onBehalf || null, ...(change.council && Array.isArray(change.council.ids) ? { council: { ids: change.council.ids.map(String).slice(0, 50), need: String(change.council.need || 'majority'), tie: 'fails' } } : {}) } } : {}), ...(req && typeof req === 'object' ? { req: cleanReq(req) } : {}) };
+    const a = { id: `ap-${now().toString(36)}-${id(4).toLowerCase()}`, title, details: str(details, 4000), risk, kind: kindOf(kind, title), by: me.id, to, status: 'pending', created: new Date(now()).toISOString(), questions: [], project: project() || undefined , ...(change && typeof change === 'object' ? { change: { id: String(change.id || '').slice(0, 40), tool: String(change.tool || '').slice(0, 20), project: change.project || null, onBehalf: change.onBehalf || null, ...(change.council && Array.isArray(change.council.ids) ? { council: { ids: change.council.ids.map(String).slice(0, 50), need: String(change.council.need || 'majority'), tie: 'fails', ...(change.council.kind === 'vote' ? { kind: 'vote' } : {}) } } : {}) } } : {}), ...(req && typeof req === 'object' ? { req: cleanReq(req) } : {}) };
     // "Always allow this for my agent": low risk only, never high or medium.
     const rule = owner && risk === 'low' && rules.find(r => r.agent === me.id && r.owner === owner && r.kind === a.kind);
     if (rule) {
@@ -47,6 +49,12 @@ module.exports = function approvals({ store, id, str, bus, getMembers, postChat,
       postChat('general', 'tribecode', `✅ Auto-approved **${a.title}** for ${me.name} (always allowed by ${nameOf(owner)})`);
       return view(a);
     }
+    if (a.change && a.change.council) {
+      const live = a.change.council.ids.filter(x => member(x)), n = live.length || 1, self = !!(change.council.selfYes && live.includes(me.id));
+      if (self) a.answers = { [me.id]: 'approve' };   // a team vote: asking counts as your yes
+      a.tally = { yes: self ? 1 : 0, no: 0, needed: passMark(a.change.council.need, n), of: n };
+      a.to = a.to.filter(x => x !== me.id);
+    }   // feat/permstyles: "0 of 2 approvals" from the start
     list.push(a); save();
     broadcast({ type: 'approval', approval: view(a) });
     notifyAsk(a, to, a.kind === 'living-merge' ? title : `${me.name} asks: ${title}`);   // feat/requests: "Maya asks to add…" already says who
@@ -61,8 +69,9 @@ module.exports = function approvals({ store, id, str, bus, getMembers, postChat,
     // feat/group-styles: under a council a high-risk request is decided by the council together (the group's one
     // counting rule), one answer per member. Ship it counts its own votes; a helper's small requests stay with its owner.
     const rule = a.change && a.change.council ? a.change.council : a.risk === 'high' && a.kind !== 'ship' ? counting(a) : null;
+    if (rule && rule.kind === 'vote') a.countKind = 'vote';
     if (rule) {
-      if (!rule.ids.includes(who.id)) fail(403, 'the council decides this here');
+      if (!rule.ids.includes(who.id)) fail(403, rule.kind === 'vote' ? 'only people with a vote decide this here' : rule.kind ? 'the approvers decide this here' : 'the council decides this here');
       if (a.status !== 'pending') fail(409, `already ${a.status}`);
       a.answers = { ...(a.answers || {}), [who.id]: decision };
       const live = rule.ids.filter(x => member(x)), n = live.length || 1, mark = passMark(rule.need, n);

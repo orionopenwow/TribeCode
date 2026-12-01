@@ -25,3 +25,5 @@
   .tt-chip { padding: 0 10px; }
 }
 @media (prefers-reduced-motion: reduce) { .tt-chip { transition: none; } }
+/* feat/permstyles: Customize › Who decides */
+.tt-ladder { display: grid; gap: 8px; }

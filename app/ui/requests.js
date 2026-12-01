@@ -86,8 +86,8 @@
   // r: { key, by, byName, files|n, names, add, del, message, status, note, waitingOn, pr, gh, approval, project, mine }
   function rowHtml(r, o) {
     const n = r.n != null ? r.n : r.files, files = r.names || [];
-    const can = o.decide && !r.mine;
-    const state = r.status === 'conflict' ? 'Needs a person to put them together' : r.status === 'changes' ? `Asked for changes${r.note ? `: “${esc(r.note)}”` : ''}` : (r.waitingOn || []).length ? `Waiting for ${esc(names(r.waitingOn.map(first)))}` : 'Waiting for a lead';
+    const can = o.decide && !r.mine && !r.answered;
+    const state = r.answered && r.status === 'waiting' ? 'You approved. Waiting for the others.' : r.status === 'conflict' ? 'Needs a person to put them together' : r.status === 'changes' ? `Asked for changes${r.note ? `: “${esc(r.note)}”` : ''}` : (r.waitingOn || []).length ? `Waiting for ${esc(names(r.waitingOn.map(first)))}` : 'Waiting for a lead';
     const acts = can && r.status !== 'conflict' && r.status !== 'changes'
       ? `<input class="input rq-note"${o.inbox ? ` data-cm="${esc(r.approval || '')}"` : ''} maxlength="500" placeholder="A note for ${esc(first(r.byName))} (optional)" aria-label="Note">
          <div class="rq-acts${o.inbox ? ' nf-living' : ''}"><span class="rq-sp"></span><button type="button" class="btn sm nf-discard" data-lv-discard="${esc(r.approval || '')}" data-proj="${esc(r.project)}" data-rq-act="discard">Discard</button><button type="button" class="btn sm nf-deny" data-decide="deny" data-ap="${esc(r.approval || '')}" data-rq-act="changes">Ask for changes</button><button type="button" class="btn sm primary nf-approve" data-decide="approve" data-ap="${esc(r.approval || '')}" data-rq-act="approve">Approve</button></div>`
@@ -96,15 +96,21 @@
       <div class="rq-main"><b class="rq-t">${esc(r.mine ? `You asked to add ${plural(n, 'change')}` : `${first(r.byName)} asks to add ${plural(n, 'change')}`)} to ${esc(pname(r.project))}</b>
         <span class="rq-filesrow"><small class="rq-files">${esc(plainFiles(files))}${files.length ? ' · ' : ''}<i class="add">+${r.add}</i> <i class="del">−${r.del}</i></small><button type="button" class="linkish rq-open" data-lv-see="${esc(r.approval || '')}" data-proj="${esc(r.project)}" data-rq-open="${esc(r.key)}">Open</button></span>
         ${r.message ? `<p class="rq-msgline">“${esc(r.message)}”</p>` : ''}
+        ${r.progress ? progHtml(r.progress) : ''}
         ${r.pr && r.pr.url ? `<a class="linkish rq-ghl" href="${esc(r.pr.url)}" target="_blank" rel="noopener noreferrer">Also on GitHub</a>` : r.gh ? `<p class="rq-gh">${esc(r.gh)}</p>` : ''}
         ${acts}${o.askChange ? `<button type="button" class="linkish rq-askchg" data-rq-askchg="${esc(r.key)}" data-proj="${esc(r.project)}">Ask someone to change this</button>` : ''}</div></article>`;
+  }
+  // feat/permstyles: "1 of 2 approvals" / "3 of 5 votes · passes at 3", with a small bar
+  function progHtml(p) {
+    const m = /^(\d+) of (\d+)(?: votes?)?(?: · passes at (\d+))?/.exec(p) || [], yes = Number(m[1]) || 0, need = Number(m[3] || m[2]) || 1;
+    return `<span class="dl-prog rq-prog" data-rq-prog><i aria-hidden="true"><b style="width:${Math.min(100, Math.round((yes / need) * 100))}%"></b></i>${esc(p)}</span>`;
   }
   // The inbox section (notify.js): pending living-merge approvals, from what the inbox already has
   function inboxHtml(aps) {
     const me = meId();
     const list = (aps || []).filter(a => a.kind === 'living-merge' && a.status === 'pending' && a.req && ((a.to || []).includes(me) || a.by === me || (member(a.by) || {}).owner === me));
     if (!list.length) return '';
-    const rows = list.map(a => rowHtml({ key: a.req.key, by: a.by, byName: a.byName, n: a.req.n, names: a.req.files, add: a.req.add, del: a.req.del, message: a.req.message, status: 'waiting', waitingOn: a.toNames, pr: a.req.pr, gh: a.req.gh, approval: a.id, project: a.project, mine: a.by === me || (member(a.by) || {}).owner === me },
+    const rows = list.map(a => rowHtml({ key: a.req.key, by: a.by, byName: a.byName, n: a.req.n, names: a.req.files, add: a.req.add, del: a.req.del, message: a.req.message, status: 'waiting', waitingOn: a.toNames, pr: a.req.pr, gh: a.req.gh, approval: a.id, project: a.project, mine: a.by === me || (member(a.by) || {}).owner === me, progress: a.progress || '', answered: !!(a.answers && a.answers[me]) },
       { decide: (a.to || []).includes(me), inbox: true })).join('');
     setTimeout(() => list.forEach(a => a.project && poke(a.project)), 0);
     return `<section class="rq-inbox" id="nf-requests" aria-labelledby="nf-rq-h"><span class="eyebrow" id="nf-rq-h">Requests</span>${rows}</section>`;
@@ -154,7 +160,7 @@
         if (act === 'discard' && !confirm('Put these changes aside? They won’t join the main version.')) return;
         b.disabled = true;
         try { const r = await C.api(`${lv(pid)}/waiting/${encodeURIComponent(key)}/${act}`, { method: 'POST', body: { note } });
-          toast(act === 'approve' ? (r.conflict ? 'They changed the same lines. Open it to pick how to put them together.' : 'Added to the main version.') : act === 'changes' ? 'Asked for changes.' : 'Put aside.'); }
+          toast(act === 'approve' ? (r.counted ? `Approved. ${r.progress || 'Waiting for the others.'}` : r.conflict ? 'They changed the same lines. Open it to pick how to put them together.' : 'Added to the main version.') : act === 'changes' ? 'Asked for changes.' : 'Put aside.'); }
         catch (e) { toast(e.message); }
         cache.delete(pid); redraw();
       });
@@ -221,5 +227,5 @@
   // the dashboard slot (projects.js leaves #pj-req-slot)
   setInterval(() => { const sl = document.getElementById('pj-req-slot'); const pid = C.project && C.project(); if (sl && pid && C.connected && C.connected() && (sl.dataset.rqPid !== pid || !mounted.has(sl))) card(sl, pid); }, 500);
 
-  window.TribeRequests = { mount, list, count, bar, card, inboxHtml, askChange, offer, refresh, rowHtml };
+  window.TribeRequests = { progHtml, mount, list, count, bar, card, inboxHtml, askChange, offer, refresh, rowHtml };
 })();

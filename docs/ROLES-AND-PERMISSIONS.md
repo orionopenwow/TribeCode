@@ -212,3 +212,25 @@ picture (a list of what changed instead).
 - **Members** (`server/team.js`, `app/ui/members.js`): remove from the tribe ends every key, device link, open connection and pending invite of that person and their AI helpers; messages stay (`.tribe/former-members.json` keeps their name). Leave a project or the tribe from the project circle menu or Settings › Account.
 - **What roles can do**: eight plain rows over the capability table (two new rows: `calls.start`, `agents.add`), with Friends / Studio (the defaults) / Company presets written as ordinary overrides.
 - **Activity**: `.tribe/audit.jsonl` read for leads, without message text.
+
+## Who decides here: the ladder (feat/permstyles)
+
+One ordered choice, shown as five stacked cards in "How we decide", in the create sheet's Customize and in Settings
+(`app/ui/decideladder.js`, logic shared with the server in `app/ui/decideladder-core.js`):
+
+1. **One leader**: the owner and admins decide; everyone else suggests (their changes become "Ask to add").
+2. **Leader + helpers**: the leader picks helpers; any one of them approves or adds directly.
+3. **Approval group**: named approvers; a change needs 1, 2 or more than half of them.
+4. **Team vote**: people with a vote decide (more than half, two thirds or everyone); the rest suggest.
+5. **Everyone**: anyone adds directly; every change has Undo and shows in History.
+
+It is not another system. A step sets, in one go, the existing pieces: `groupstyle` style and council, the default
+main-version rule (`main`, used by projects without their own), the go-live mode (`ship.js`, through `styleOf`), and who
+counts (`counting()`, read by approvals, Board proposals, chat approve votes and Ship it). While a ladder is set, the
+things people add (`repo.merge`, `site.edit`, `app.edit`, `motion.edit`, `launch.edit`, `site.publish`) and approve
+(`approvals.*`, `board.manage`, `members.invite`) follow it. "Fine-tune" has four toggles per role and per person: Can add
+directly, Can approve, Can vote, Can suggest. Older setups show the closest step with "Fine-tuned"; the older ways
+(one lead, a council, open, your own roles) stay under "Other ways to decide". Kinds of group pick a step: Friends →
+Everyone, Game studio → Leader + helpers, Class → One leader, Company → Leader + helpers, Open project → Approval group
+(2). AI helpers never vote or approve; outside Everyone they always suggest. The computer's owner can always move the
+group to another step. Cards that count answers show "1 of 2 approvals" or "3 of 5 votes · passes at 3".

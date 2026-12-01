@@ -41,23 +41,31 @@ const fail = (status, msg) => Object.assign(new Error(msg), { status });
 const NEVER = ['**/.env', '**/.env.*', '**/*.pem', '**/*.key', '**/id_rsa*', '**/id_ed25519*', '**/.npmrc', '**/secrets/**'];
 const SECRET = /^(\.env(\..*)?|id_(rsa|dsa|ecdsa|ed25519)(\.pub)?|.*\.(pem|key|p12|pfx|keystore|jks|kdbx|asc|gpg)|credentials(\..*)?|secrets?(\..*)?|\.npmrc|\.netrc)$/i;
 
-module.exports = function living({ P, W, base, perms, approvals, broadcast, postChat = () => {}, bus = null, getMembers, versions, sync = () => null, requests = () => null, log = () => {}, defaultRule = () => 'everyone' }) {
+module.exports = function living({ P, W, base, perms, approvals, broadcast, postChat = () => {}, bus = null, getMembers, versions, sync = () => null, requests = () => null, log = () => {}, defaultRule = () => 'everyone', decision = () => null }) {
   // feat/requests: the GitHub mirror (server/requests.js) hears about each request and each decision; never blocks one
   const hook = (fn, ...a) => { try { const r = requests(); if (r && r[fn]) Promise.resolve(r[fn](...a)).catch(e => log(`requests ${fn}: ${e.message}`)); } catch (e) { log(`requests ${fn}: ${e.message}`); } };
   const member = id => getMembers().find(m => m.id === id) || null;
   const file = pid => `.tribe/living/${String(pid).replace(/[^\w-]/g, '_')}.json`;
   const load = pid => { const d = base.readJSON(file(pid), null) || {};
     let def = 'everyone'; try { def = RULES.includes(defaultRule(pid)) ? defaultRule(pid) : 'everyone'; } catch {}
-    return { rule: RULES.includes(d.rule) ? d.rule : def, share: d.share || {}, waiting: d.waiting || {} }; };
-  const save = (pid, s) => { fs.mkdirSync(base.p('.tribe/living'), { recursive: true }); base.writeJSON(file(pid), s); };
+    return { rule: RULES.includes(d.rule) ? d.rule : def, own: RULES.includes(d.rule), share: d.share || {}, waiting: d.waiting || {} }; };
+  const save = (pid, s) => { fs.mkdirSync(base.p('.tribe/living'), { recursive: true }); const { own, ...out } = s; if (!own && !s.ruleSet) delete out.rule; delete out.ruleSet; base.writeJSON(file(pid), out); };   // feat/permstyles: the group's default rule is never written down as the project's own
   const tell = pid => { try { broadcast({ type: 'living', project: pid }); broadcast({ type: 'versions', project: pid }); } catch {} };
   const inP = (pid, fn) => (P.inProject ? P.inProject(pid, fn) : fn());
 
   // ---------- who ----------
   const human = me => !!me && me.role !== 'agent';
   const isLead = (me, pid) => human(me) && !me.guestUntil && (me.role === 'host' || ['host', 'admin'].includes(((P.get(pid) || {}).members || {})[me.id]) || me.role === 'admin' || !!(perms && perms.can && perms.can(me, 'repo.merge', pid)));
+  // feat/permstyles: the group's ladder (server/groupstyle.js decision): who adds directly, who decides, and how many
+  const lad = pid => { try { return decision(pid) || null; } catch { return null; } };
+  function decider(me, pid) {
+    const d = human(me) && !me.guestUntil ? lad(pid) : null;
+    if (!d || !d.approvers.length) return isLead(me, pid);
+    return d.approvers.includes(me.id);
+  }
   function canMain(me, pid) {
-    const r = load(pid).rule;
+    const s0 = load(pid), r = s0.rule, d = !s0.own && me ? lad(pid) : null;
+    if (d) return d.step === 'everyone' ? (me.role !== 'agent' || d.adds(me)) : d.adds(me);
     if (r === 'everyone') return true;
     if (!me) return true;   // TribeCode's own writes (no person behind them)
     if (r === 'nobody') return false;
@@ -208,12 +216,15 @@ module.exports = function living({ P, W, base, perms, approvals, broadcast, post
     const wh = who(me), n = sum.files.length, message = o.message !== undefined ? oneLine(o.message) : rec.message || '';
     const details = `${message ? message + ' · ' : ''}${wh.name} changed ${n} file${n === 1 ? '' : 's'}: ${plainList(sum.files)} · +${sum.add} −${sum.del}`;
     const req = { key: k, files: sum.files.map(f => f.path), n, add: sum.add, del: sum.del, message, ...(rec.pr ? { pr: rec.pr } : {}), ...(rec.gh ? { gh: rec.gh } : {}) };
-    const leads = getMembers().filter(m => isLead(m, pid) && (!me || m.id !== me.id) && (!P.canSee || P.canSee(m, pid))).map(m => m.id);
+    const d = lad(pid), owner = me && me.role === 'agent' ? me.owner : null;
+    const leads = getMembers().filter(m => decider(m, pid) && (!me || m.id !== me.id) && (!P.canSee || P.canSee(m, pid))).map(m => m.id);
+    // an approver's own change needs the others; in a team vote the asker's own vote counts as yes
+    const count = d && d.count ? (d.count.kind === 'vote' ? { ids: d.count.ids.filter(x => x !== owner), need: d.count.need, kind: 'vote', selfYes: true } : { ids: d.count.ids.filter(x => x !== (me && me.id) && x !== owner), need: d.count.need, kind: d.count.kind }) : null;
     let ap = rec.approval ? approvals.get(rec.approval) : null;
     const fresh = !(ap && ap.status === 'pending');
     if (!fresh) { if (approvals.update) ap = approvals.update(ap.id, { details, title: titleOf(wh, n, pid), req }) || ap; }
     else {
-      ap = inP(pid, () => approvals.create({ kind: 'living-merge', risk: 'medium', title: titleOf(wh, n, pid), details, req, ...(leads.length ? { to: leads } : {}) }, me || { id: 'tribecode', name: 'TribeCode', role: 'system' }));
+      ap = inP(pid, () => approvals.create({ kind: 'living-merge', risk: 'medium', title: titleOf(wh, n, pid), details, req, ...(count && count.ids.length ? { to: count.ids, change: { council: count } } : leads.length ? { to: leads } : {}) }, me || { id: 'tribecode', name: 'TribeCode', role: 'system' }));
     }
     s.waiting[k] = { ...rec, key: k, branch: br, by: me ? me.id : '', byName: wh.name, agent: !!(me && me.role === 'agent'), approval: ap && ap.id, at: rec.at || new Date().toISOString(), last: new Date().toISOString(), status: 'waiting', files: n, add: sum.add, del: sum.del, note: '', conflict: null, message };
     save(pid, s);
@@ -290,6 +301,16 @@ module.exports = function living({ P, W, base, perms, approvals, broadcast, post
     const s = load(pid), rec = s.waiting[k]; if (!rec) throw fail(404, 'Nothing is waiting from them.');
     if (rec.status === 'draft') throw fail(409, `${rec.byName} hasn’t asked to add these yet.`);
     const a = rec.approval ? approvals.get(rec.approval) : null;
+    // feat/permstyles: an approval group or a team vote: this answer is counted; the change goes in when enough said yes
+    const counted = a && a.status === 'pending' && a.change && a.change.council;
+    if (counted && act === 'approve') {
+      mark(pid, k);
+      const out = approvals.decide(a.id, 'approve', me, note || '');
+      if (out.status === 'approved') return await mergeLine(pid, k, me);
+      const ss = load(pid); if (ss.waiting[k]) { ss.waiting[k].deciding = false; save(pid, ss); } tell(pid);
+      return { counted: true, tally: out.tally || null, progress: out.progress || '' };
+    }
+    if (counted && approvals.close) { mark(pid, k); approvals.close(a.id, act === 'discard' ? 'Discarded' : (note || 'Asked for changes')); }
     if (act === 'approve') {
       const r = await mergeLine(pid, k, me);
       if (a && a.status === 'pending' && !r.conflict) { mark(pid, k); try { approvals.decide(a.id, 'approve', me, note || ''); } catch {} }
@@ -340,9 +361,10 @@ module.exports = function living({ P, W, base, perms, approvals, broadcast, post
       if (!sum || !sum.files.length) continue;
       const ap = r.approval ? approvals.get(r.approval) : null;
       waiting.push({ key: r.key, by: r.by, byName: r.byName, agent: r.agent, at: r.at, last: r.last, status: r.status, note: r.note, conflict: r.conflict, approval: r.approval, files: sum.files.length, add: sum.add, del: sum.del, mine,
-        names: sum.files.slice(0, 12).map(f => f.path), message: r.message || '', pr: r.pr || null, gh: r.gh || '', waitingOn: ap && ap.status === 'pending' ? ap.toNames || [] : [] });
+        names: sum.files.slice(0, 12).map(f => f.path), message: r.message || '', pr: r.pr || null, gh: r.gh || '', waitingOn: ap && ap.status === 'pending' ? ap.toNames || [] : [],
+        progress: ap && ap.status === 'pending' ? ap.progress || '' : '', answered: !!(me && ap && ap.answers && ap.answers[me.id]), counted: !!(ap && ap.change && ap.change.council) });
     }
-    return { rule: s.rule, shareMine: !!(me && s.share[me.id]), history: !!w, can: { edit: isLead(me, pid), main: canMain(me, pid), decide: isLead(me, pid) }, waiting, mine: await mineOf(pid, me).catch(e => { log(`living mine ${pid}: ${e.message}`); return null; }) };
+    return { rule: s.rule, shareMine: !!(me && s.share[me.id]), history: !!w, can: { edit: isLead(me, pid), main: canMain(me, pid), decide: decider(me, pid) }, waiting, mine: await mineOf(pid, me).catch(e => { log(`living mine ${pid}: ${e.message}`); return null; }) };
   }
   async function lineView(pid, k, rel) {
     const w = where(pid), s = load(pid), rec = s.waiting[k]; if (!w || !rec) throw fail(404, 'Nothing is waiting from them.');
@@ -428,7 +450,7 @@ module.exports = function living({ P, W, base, perms, approvals, broadcast, post
       if (!sub && m === 'GET') return send(res, 200, await state(b, me));
       if (!sub && (m === 'PUT' || m === 'PATCH')) {
         const body = await readBody(req), s = load(b);
-        if (body.rule !== undefined) { if (!isLead(me, b)) return f(res, 403, 'Only the owner or a lead changes who can change the main version.'); if (!RULES.includes(body.rule)) return f(res, 400, 'rule: everyone, leads or nobody'); s.rule = body.rule; }
+        if (body.rule !== undefined) { if (!isLead(me, b)) return f(res, 403, 'Only the owner or a lead changes who can change the main version.'); if (!RULES.includes(body.rule)) return f(res, 400, 'rule: everyone, leads or nobody'); s.rule = body.rule; s.ruleSet = true; }
         if (body.shareMine !== undefined && human(me)) s.share[me.id] = !!body.shareMine;
         save(b, s); tell(b);
         return send(res, 200, await state(b, me));
@@ -437,7 +459,7 @@ module.exports = function living({ P, W, base, perms, approvals, broadcast, post
       if (sub === 'check' && m === 'POST') { const r = requests(); return send(res, 200, r && r.check ? await r.check(b, me) : { checked: 0 }); }
       if (sub === 'waiting' && k && !act && m === 'GET') return send(res, 200, await lineView(b, k, (new URL(req.url, 'http://x')).searchParams.get('path')));
       if (sub === 'waiting' && k && m === 'POST') {
-        if (!isLead(me, b)) return f(res, 403, 'A lead decides this.');
+        if (!decider(me, b)) return f(res, 403, 'A lead decides this.');
         const body = await readBody(req).catch(() => ({}));
         if (act === 'resolve') return send(res, 200, await serial(b, () => resolveConflict(b, k, body.use, me)));
         return send(res, 200, await serial(b, () => decideLine(b, k, act, me, body.note)));
@@ -446,5 +468,5 @@ module.exports = function living({ P, W, base, perms, approvals, broadcast, post
     } catch (e) { return f(res, e.status || 500, e.message); }
   }
 
-  return { route, saved, savedNow, write, peek, serial, canMain, isLead, state, onDecided, load, keyOf, sendNow, mineOf, external, patchRec, titleOf: (me, n, pid) => titleOf(who(me), n, pid) };
+  return { decider, route, saved, savedNow, write, peek, serial, canMain, isLead, state, onDecided, load, keyOf, sendNow, mineOf, external, patchRec, titleOf: (me, n, pid) => titleOf(who(me), n, pid) };
 };

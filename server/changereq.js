@@ -71,7 +71,7 @@ module.exports = function changereq({ P, store, perms, groupStyle, approvals, bu
     const a = x.approval && approvals.get(x.approval);
     const out = { id: x.id, project: x.project, tool: x.tool, key: x.key || null, title: x.title, why: x.why || '', summary: x.summary || [], by: x.by, byName: nameOf(x.by),
       agent: x.agent || null, agentName: x.agent ? nameOf(x.agent) : null, status: x.status, created: x.created, decidedBy: x.decidedBy || null, decidedByName: x.decidedBy ? nameOf(x.decidedBy) : null,
-      decidedAt: x.decidedAt || null, note: x.note || '', approval: x.approval || null, to: (a && a.to ? a.to : x.to || []).map(nameOf), rule: x.rule, tally: a && a.tally ? a.tally : null,
+      decidedAt: x.decidedAt || null, note: x.note || '', approval: x.approval || null, to: (a && a.to ? a.to : x.to || []).map(nameOf), rule: x.rule, tally: a && a.tally ? a.tally : null, progress: a && a.status === 'pending' ? a.progress || '' : '',
       questions: a && a.questions ? a.questions : [], hasPictures: !!x.pics, undone: !!x.undoneAt,
       mine: !!me && (x.by === me.id || x.agent === me.id), canDecide: !!me && x.status === 'open' && !!a && a.to.includes(me.id) && (x.by !== me.id || !!x.agent),   // pass 4: your own helper's request is yours to answer (it asked on your behalf)
       canUndo: !!me && x.status === 'applied' && !x.undoneAt && mayUndo(x, me) };

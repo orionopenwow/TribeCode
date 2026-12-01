@@ -70,6 +70,7 @@ def main():
                 return pg
             def sheet(pg):
                 pg.evaluate("TribeGroupStyle.open()"); pg.wait_for_selector("#gs-sheet #gs-who li", timeout=15000)
+                pg.evaluate("(() => { const d = document.querySelector('#gs-ways'); if (d) d.open = true; })()")   # feat/permstyles: the older ways sit folded under the ladder
             def close(pg):
                 pg.click("#gs-sheet #gs-close"); pg.wait_for_selector("#gs-sheet", state="detached", timeout=8000)
 

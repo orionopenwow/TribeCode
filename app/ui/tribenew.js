@@ -116,7 +116,7 @@
     if (el) close(true);
     st = { step: 1, name: String(pre.name || '').slice(0, 48), vision: String(pre.vision != null ? pre.vision : homeIdea()).trim().slice(0, 600), emoji: pre.emoji || EMOJI[0], where: recommended(), created: null, busy: false, from: pre.from || '', opts: false,
       fresh: !inTribe(), cust: false, color: '', pic: '', more: '', howDone: false,
-      type: 'friends', typeTouched: false, roles: null };   // feat/tribetype: what kind of group (tribetype.js)   // feat/flowcreate: a new tribe (not a project in one), and the optional Customize
+      type: 'friends', typeTouched: false, roles: null, ladder: null };   // feat/tribetype: what kind of group (tribetype.js)   // feat/flowcreate: a new tribe (not a project in one), and the optional Customize
     scrim = document.createElement('div'); scrim.className = 'ph-scrim tn-scrim'; scrim.onclick = () => close();
     el = document.createElement('div'); el.className = 'ph-sheet su-sheet tn-sheet'; el.id = 'tn';
     el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-labelledby', 'tn-h');
@@ -173,7 +173,7 @@
     el.querySelectorAll('[data-tn-idea]').forEach(b => b.onclick = () => { v.value = st.vision = b.dataset.tnIdea; err(''); v.focus(); });
     el.querySelectorAll('[data-tn-emo]').forEach(b => b.onclick = () => { st.emoji = b.dataset.tnEmo; el.querySelectorAll('[data-tn-emo]').forEach(x => x.setAttribute('aria-checked', String(x === b))); });
     $('#tn-cancel', el).onclick = () => close();
-    if (st.fresh && TT() && !st.created) TT().wire($('#tn-type', el), id => { st.type = id; st.typeTouched = true; st.roles = null; redrawCust(); });
+    if (st.fresh && TT() && !st.created) TT().wire($('#tn-type', el), id => { st.type = id; st.typeTouched = true; st.roles = null; st.ladder = null; redrawCust(); });
     wireCust();
     $('#tn-join', el).onclick = () => { close(true); window.TribeSettings && window.TribeSettings.joinPrompt && window.TribeSettings.joinPrompt(); };
     const js = $('#tn-join-shared', el); if (js) js.onclick = () => { st.name = n.value.trim() || 'Shared tribe'; st.where = 'shared'; st.step = 2; draw(); };
@@ -218,6 +218,7 @@
       <textarea class="input tn-more-vis" id="tn-more-vis" rows="4" maxlength="1500" placeholder="Who it’s for: …&#10;What it does: …&#10;What done looks like: …"${dis}>${esc(st.more)}</textarea>
       <div class="tn-help" id="tn-help" hidden><button type="button" class="linkish" id="tn-help-go">${ic('sparkle', 14)} Help me write it</button></div>
       ${st.fresh && TT() ? TT().rolesBox(st, !!st.created) : ''}
+      ${st.fresh && TT() && TT().ladderBox ? TT().ladderBox(st, !!st.created) : ''}
     </div>`;
   }
   async function squarePic(file) {
@@ -251,6 +252,7 @@
     if (px) px.onclick = () => { st.pic = ''; redrawCust(); };
     const hg = $('#tn-help-go', box); if (hg) hg.onclick = helpWrite;
     if (st.fresh && TT() && !st.created) TT().wireRoles(box, st, redrawCust);
+    if (st.fresh && TT() && TT().wireLadder && !st.created) TT().wireLadder(box, st);   // feat/permstyles
   }
   function redrawCust() { const box = $('#tn-cust', el); if (!box) return; const t = document.createElement('div'); t.innerHTML = custBox(); box.replaceWith(t.firstElementChild); wireCust(); }
   // "Help me write it": only when the tribe's AI answers (a tribe you are in, with its brain on). Never needed.

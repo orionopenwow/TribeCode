@@ -222,7 +222,8 @@
     const desk = window.TribeHost.isDesktop;
     return sec('Sign-up and email', `${slot('set-signin-host')}${slot('set-resets')}${row('Accounts', '<span class="set-info">Off on this server</span>', 'Sign-up rules, password resets and email appear here when accounts are on (start the server with TRIBE_ACCOUNTS=1).', { id: 'set-signup-off', keys: 'smtp email open sign-up accounts' })}`, { note: 'Who can make an account here, and how TribeCode sends sign-in and notification email.' })
     + sec('People', `${on() ? row('Invites', '<button class="btn" id="set-invite">Invite people…</button>', 'A link or QR code to bring friends in, with the role they start as.', { keys: 'invite link qr join' }) : ''}
-      ${row('How we decide', '<button class="btn" id="set-groupstyle">Open</button>', 'One lead, a council or your own roles, and who can do what here.', { keys: 'council lead roles permissions who can vote decide words' })}
+      ${on() && window.TribeLadder ? `<div class="set-row set-row-wide" id="set-ladder-row" data-keys="who decides approve vote leader helpers everyone"><div class="set-l"><b>Who decides</b><small>From one leader to everyone. Pick one.</small></div><div class="set-c" id="set-ladder"></div></div>` : ''}
+      ${row('How we decide', '<button class="btn" id="set-groupstyle">Open</button>', 'What kind of group, your own words and roles, and who can do what here.', { keys: 'council lead roles permissions who can vote decide words' })}
       ${canRoles() ? row('Roles &amp; privileges', '<button class="btn" id="set-roles">Manage</button>', 'Admins, 🛡️ mods and what each role can do.', { keys: 'permissions admin mod' }) : ''}
       ${canRoles() && window.TribeMode && on() ? row('Starting modes', '<div id="set-rolemodes"></div>', 'The experience each role starts with. Anyone can change their own.') : ''}
       ${on() && window.TribeModeration ? row('Moderation', '<button class="btn" id="set-mod">Reports &amp; word filter</button>', 'Reports from members, and words that show as •••• in every message.', { keys: 'reports filter ban moderate' }) : ''}`)
@@ -460,6 +461,7 @@
     // Tribe & admin
     click('#set-invite', () => { close(); window.TribeFlow ? window.TribeFlow.instant() : window.TribeApp.openInvite(); });
     click('#set-groupstyle', () => { close(); window.TribeGroupStyle && window.TribeGroupStyle.open(); });
+    { const ld = q('#set-ladder'); if (ld && window.TribeGroupStyle && window.TribeGroupStyle.mountLadder) window.TribeGroupStyle.mountLadder(ld); }   // feat/permstyles
     click('#set-roles', () => { close(); window.TribeRoles.open(); });
     click('#set-mod', () => window.TribeModeration.openSafety());
     click('#set-host', async e => { const b = e.currentTarget; b.disabled = true; await window.TribeApp.setHosting(b.getAttribute('aria-checked') !== 'true'); draw(); });

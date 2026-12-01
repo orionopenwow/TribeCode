@@ -62,6 +62,19 @@
     if (add) add.onclick = () => { st.roles = [...rolesOf(st).map(r => ({ ...r })), { from: '', name: '' }]; redraw(); const l = document.querySelectorAll('#tt-roles [data-tt-role]'); if (l.length) l[l.length - 1].focus(); };
   }
 
+  // ---------- Customize › Who decides (feat/permstyles): the same ladder as "How we decide", before anyone joined ----------
+  // st.ladder: null = the kind's own step (decideladder-core.js TYPE_STEP), else the one picked here
+  const ladderOf = st => st.ladder || (window.TribeLadderCore ? window.TribeLadderCore.forType(st.type) : null);
+  function ladderBox(st, dis) {
+    const TL = window.TribeLadder, L = ladderOf(st); if (!TL || !L) return '';
+    return `<div class="tt-ladder" id="tt-ladder"><span class="ph-lab">${esc(T('Who decides'))} <span class="tn-opt">${esc(T(get(st.type).name))}</span></span>${TL.html(L, { id: 'tt-dl', people: [], disabled: dis, fine: false })}</div>`;
+  }
+  function wireLadder(root, st) {
+    const box = root && root.querySelector('#tt-ladder'); if (!box || !window.TribeLadder) return;
+    const L = ladderOf(st);
+    window.TribeLadder.wire(box.querySelector('#tt-dl'), L, { id: 'tt-dl', people: [], fine: false, onChange: x => { st.ladder = x; } });
+  }
+
   // ---------- sending the choice ----------
   async function call(path, opt, o) {
     if (o && o.server) {
@@ -72,14 +85,14 @@
   }
   // { type, roles } -> the server in one call: the kind, then the role names as edited (renames and new ones)
   async function send(want, o) {
-    const v = await call('/groupstyle/type', { method: 'POST', body: { type: want.type, ...(want.roles ? { roles: want.roles } : {}) } }, o);
+    const v = await call('/groupstyle/type', { method: 'POST', body: { type: want.type, ...(want.roles ? { roles: want.roles } : {}), ...(want.ladder ? { ladder: want.ladder } : {}) } }, o);
     if (window.TribeGroupStyle && window.TribeGroupStyle.load && !(o && o.server)) window.TribeGroupStyle.load();
     return v;
   }
   // Called by the create sheet once the tribe is made. Nothing touched: nothing sent (Friends is what a tribe already is).
   async function apply(st, o = {}) {
-    if (!st || !st.fresh || (!st.typeTouched && !st.roles)) return null;
-    const want = { type: st.type, roles: st.roles ? st.roles.filter(r => r.from || String(r.name || '').trim()) : null, tribe: st.name, at: Date.now() };
+    if (!st || !st.fresh || (!st.typeTouched && !st.roles && !st.ladder)) return null;
+    const want = { type: st.type, roles: st.roles ? st.roles.filter(r => r.from || String(r.name || '').trim()) : null, ladder: st.ladder || null, tribe: st.name, at: Date.now() };   // feat/permstyles: Customize › Who decides
     if (o.server && o.token) return send(want, o);
     if (o.live) return send(want);
     lsSet(PEND, JSON.stringify(want));   // kept in this browser: it goes along once the tribe is online
@@ -110,5 +123,5 @@
   }
   const boot = () => { const c = C(); if (!c || !c.on) return setTimeout(boot, 300); c.on('hello', () => setTimeout(flush, 400)); flush(); after(); };
   boot();
-  window.TribeType = { TYPES, get, chips, wire, rolesBox, wireRoles, apply, flush, type, send };
+  window.TribeType = { TYPES, get, chips, wire, rolesBox, wireRoles, ladderBox, wireLadder, apply, flush, type, send };
 })();

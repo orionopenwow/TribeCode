@@ -126,7 +126,7 @@
       x.mine && x.status === 'open' ? `<button type="button" class="linkish" data-cr-act="withdraw" data-id="${esc(x.id)}">${esc(T('Take back'))}</button>` : '',
     ].join('');
     return `<article class="cr-row" data-cr="${esc(x.id)}"><div class="cr-row-h"><b>${esc(x.title)}</b><span class="cr-st is-${esc(x.status)}">${esc(st)}</span></div>
-      <div class="cr-row-m">${esc(who)} · ${esc(T(TOOL[x.tool] || x.tool))}${x.status === 'open' && x.to && x.to.length ? ` · ${esc(tt('waiting on {who}', { who: x.to.slice(0, 3).join(', ') }))}` : ''}${x.tally ? ` · ${esc(tt('{yes} of {needed} yes', x.tally))}` : ''}${x.decidedByName ? ` · ${esc(x.decidedByName)}` : ''}</div>
+      <div class="cr-row-m">${esc(who)} · ${esc(T(TOOL[x.tool] || x.tool))}${x.status === 'open' && x.to && x.to.length ? ` · ${esc(tt('waiting on {who}', { who: x.to.slice(0, 3).join(', ') }))}` : ''}${x.progress ? ` · ${esc(x.progress)}` : x.tally ? ` · ${esc(tt('{yes} of {needed} yes', x.tally))}` : ''}${x.decidedByName ? ` · ${esc(x.decidedByName)}` : ''}</div>
       ${x.why ? `<p class="cr-why">${esc(x.why)}</p>` : ''}${x.hasPictures || (x.summary && x.summary.length) ? `<div class="cr-prev" data-cr-prev="${esc(x.id)}"></div>` : ''}
       ${(x.questions || []).map(q => `<div class="cr-q"><b>${esc(q.name)}</b> ${esc(q.text)}</div>`).join('')}
       ${x.canDecide ? `<input class="input cr-note" data-cr-note="${esc(x.approval)}" maxlength="500" placeholder="${esc(T('A comment, or what to change'))}">` : ''}

@@ -29,9 +29,12 @@
   }
   const words = () => (V && V.words) || DEF;
   // What the lead role is called here: the group's word, or "Council" when there is no single lead.
-  const leadName = () => (V && V.style === 'council' ? 'Council' : words().lead || 'Lead');
+  const leadName = () => { const L = V && V.decide && V.decide.ladder; if (L) return L.step === 'group' ? 'Approvers' : L.step === 'vote' ? 'Voters' : words().lead || 'Lead'; return V && V.style === 'council' ? 'Council' : words().lead || 'Lead'; };
+  const copy = x => (x ? JSON.parse(JSON.stringify(x)) : null);
+  let LD = null, waysOpen = null;   // feat/permstyles: the ladder as drawn (the saved one, or the closest step to an older setup)
   const draft = () => ({ style: V.style, words: { ...V.words }, council: { members: (V.council.members || []).slice(), need: V.council.need, hours: V.council.hours, tie: V.council.tie },
-    aiVotes: V.aiVotes, rules: { ...V.rules }, roles: V.roles.map(r => ({ ...r, caps: r.caps.slice(), members: r.members.slice() })) });
+    aiVotes: V.aiVotes, rules: { ...V.rules }, roles: V.roles.map(r => ({ ...r, caps: r.caps.slice(), members: r.members.slice() })), ladder: copy(V.decide && V.decide.ladder) });
+  const fresh = () => { D = draft(); LD = D.ladder || copy(V.decide && V.decide.draft); };
   const dirty = () => JSON.stringify(D) !== JSON.stringify(draft());
 
   // ---------- the sheet ----------
@@ -50,8 +53,19 @@
     if (D.style === 'open') more = `<p class="gs-note">${esc(T('Anyone building can publish, send work to the main copy and change settings. Deleting, removing someone and changing roles need a second person to agree.'))}</p>`;
     if (D.style === 'custom') more = `<p class="gs-note">${esc(T('Make roles below and tick what each one looks after. In the list at the bottom, pick how each thing is decided.'))}</p>`;
     if (D.style === 'lead') more = `<label class="gs-f gs-leadw"><span class="gs-fl">What do you call the lead?</span><input class="input" id="gs-w-lead2" maxlength="24" list="gs-dl-lead" value="${esc(D.words.lead)}" placeholder="Lead"></label>`;
-    return `<section class="gs-sec" aria-labelledby="gs-h-style"><span class="eyebrow">How we decide</span><h4 id="gs-h-style">Who has the final say?</h4>
-      <div class="gs-opts" role="radiogroup" aria-labelledby="gs-h-style">${opts}</div>${more}</section>`;
+    // feat/permstyles: the older ways stay here, under the ladder; picking one by hand shows as "Fine-tuned"
+    const open = waysOpen != null ? waysOpen : !D.ladder && V.style !== 'lead';
+    return `<details class="gs-sec gs-ways" id="gs-ways"${open ? ' open' : ''}><summary><span class="gs-ways-t"><b>${esc(T('Other ways to decide'))}</b><small>${esc(T('One lead with your own word for them, or your own roles and a rule for each thing.'))}</small></span>${icon('chev', 16)}</summary>
+      <h4 id="gs-h-style" class="tn-vh">Who has the final say?</h4>
+      <div class="gs-opts" role="radiogroup" aria-labelledby="gs-h-style">${opts}</div>${more}</details>`;
+  }
+  // feat/permstyles: the one ladder (decideladder.js), first in the sheet
+  function ladderHtml() {
+    const TL = window.TribeLadder; if (!TL || !V.decide || !LD) return '';
+    const d = V.decide, legacy = !D.ladder && d.legacy && d.fineTuned;
+    return `<section class="gs-sec" aria-labelledby="gs-h-dl"><span class="eyebrow">How we decide</span><h4 id="gs-h-dl">${esc(T('Who decides here?'))}</h4>
+      ${legacy ? `<p class="gs-note" id="gs-legacy">${esc(T('Fine-tuned: this group set things up its own way. Pick a step to use it instead.'))}</p>` : ''}
+      ${TL.html(LD, { id: 'gs-dl', people: d.people, roles: D.roles.filter(r => r.id), disabled: !V.can.decide && false })}</section>`;
   }
   // feat/tribetype: what kind of group, the one place to change it after the create sheet. Picking one sets the style,
   // words, starting roles, who can change the main version and what AI helpers do, all at once (POST /groupstyle/type).
@@ -107,7 +121,7 @@
   function draw() {
     if (!sheet) return;
     const top = sheet.body.scrollTop;
-    sheet.body.innerHTML = `<div class="gs" id="gs">${typeHtml()}${styleHtml()}${rolesHtml()}${wordsHtml()}${whoHtml()}</div>`;
+    sheet.body.innerHTML = `<div class="gs" id="gs">${typeHtml()}${ladderHtml()}${styleHtml()}${rolesHtml()}${wordsHtml()}${whoHtml()}</div>`;
     sheet.foot.innerHTML = footHtml(); sheet.foot.hidden = false;
     sheet.body.scrollTop = top;
     wire();
@@ -115,7 +129,9 @@
   const foot = () => { if (sheet) { sheet.foot.innerHTML = footHtml(); wireFoot(); } };
   function wire() {
     const b = sheet.body, q = s => b.querySelector(s), all = s => b.querySelectorAll(s);
-    all('[data-style]').forEach(x => x.onclick = () => { D.style = x.dataset.style; draw(); });
+    all('[data-style]').forEach(x => x.onclick = () => { D.style = x.dataset.style; D.ladder = null; LD = copy(V.decide && V.decide.draft); if (LD) LD.step = { council: 'group', open: 'everyone', custom: LD.step, lead: LD.step }[D.style]; draw(); });
+    const wy = q('#gs-ways'); if (wy) wy.addEventListener('toggle', () => { waysOpen = wy.open; });
+    if (window.TribeLadder && LD) window.TribeLadder.wire(q('#gs-dl'), LD, { id: 'gs-dl', people: V.decide.people, roles: D.roles.filter(r => r.id), onChange: L => { D.ladder = L; foot(); } });
     if (window.TribeType && V.can.decide) window.TribeType.wire(q('#gs-type'), async t => { try { V = await C.api('/groupstyle/type', { method: 'POST', body: { type: t } }); after(T('Saved.')); } catch (e) { toast(e.message); draw(); } });
     all('[data-cm]').forEach(x => x.onchange = () => { D.council.members = [...all('[data-cm]')].filter(i => i.checked).map(i => i.dataset.cm); foot(); });
     const sel = (id, fn) => { const el = q(id); if (el) el.onchange = () => { fn(el.value); foot(); }; };
@@ -142,25 +158,54 @@
     const r = q('#gs-reset'); if (r) r.onclick = async () => { try { V = await C.api('/groupstyle/reset', { method: 'POST', body: {} }); after(T('Back to one lead.')); } catch (e) { toast(e.message); } };
   }
   function after(msg) {
+    if (!sheet) { window.dispatchEvent(new CustomEvent('tribe-groupstyle', { detail: V })); if (msg) toast(msg); return; }
     if (window.TribeI18n && window.TribeI18n.words) window.TribeI18n.words(V.words);
     window.dispatchEvent(new CustomEvent('tribe-groupstyle', { detail: V }));
-    D = draft(); draw(); if (msg) toast(msg);
+    fresh(); draw(); if (msg) toast(msg);
   }
   async function save(btn) {
     btn.disabled = true; btn.classList.add('busy');
     try {
       if (V.can.decide) { V = await C.api('/groupstyle', { method: 'PUT', body: D }); after(T('Saved.')); }
-      else { const r = await C.api('/groupstyle/ask', { method: 'POST', body: { change: D } }); D = draft(); draw(); toast(tt('Put to a vote. {who} can answer in the chat.', { who: names(r.deciders) })); }
+      else { const r = await C.api('/groupstyle/ask', { method: 'POST', body: { change: D } }); fresh(); draw(); toast(tt('Put to a vote. {who} can answer in the chat.', { who: names(r.deciders) })); }
     } catch (e) { btn.disabled = false; btn.classList.remove('busy'); toast(e.message); }
   }
   async function open() {
     if (sheet) return sheet;
     await load();
     if (!V) { toast(T('Could not load this right now.')); return null; }
-    D = draft(); openRole = null;
+    fresh(); openRole = null; waysOpen = null;
     sheet = window.TribeUI.sheet({ kind: 'steps', wide: true, id: 'gs-sheet', eyebrow: 'This group', title: 'How we decide and who can do what', body: '<div class="gs"></div>', foot: ' ', onClose: () => { sheet = null; } });
     draw();
     return sheet;
+  }
+
+  // ---------- the same ladder in Settings (feat/permstyles) ----------
+  async function mountLadder(el) {
+    if (!el || !window.TribeLadder) return;
+    await load(); if (!V || !V.decide || !el.isConnected) return;
+    const start = JSON.stringify(V.decide.ladder || null);
+    let L = copy(V.decide.ladder || V.decide.draft);
+    const paint = () => {
+      const changed = JSON.stringify(L) !== start;
+      el.innerHTML = `${window.TribeLadder.html(L, { id: 'set-dl', people: V.decide.people, roles: V.roles })}
+        <div class="gs-setfoot"><button type="button" class="linkish" id="set-dl-more">${esc(T('Roles, words and who can do what'))}</button><span class="gs-sp"></span>${changed ? `<button type="button" class="btn primary sm" id="set-dl-save">${V.can.decide ? 'Save' : 'Put it to a vote'}</button>` : ''}</div>`;
+      window.TribeLadder.wire(el.querySelector('#set-dl'), L, { id: 'set-dl', people: V.decide.people, roles: V.roles, onChange: () => foot2() });
+      wire2();
+    };
+    const foot2 = () => { const f = el.querySelector('.gs-setfoot'); if (!f) return; const changed = JSON.stringify(L) !== start, b = f.querySelector('#set-dl-save'); if (changed && !b) paint(); else if (!changed && b) b.remove(); };
+    const wire2 = () => {
+      const m = el.querySelector('#set-dl-more'); if (m) m.onclick = () => { if (window.TribeSettings && window.TribeSettings.close) window.TribeSettings.close(); open(); };
+      const b = el.querySelector('#set-dl-save'); if (b) b.onclick = async () => {
+        b.disabled = true;
+        try {
+          if (V.can.decide) { V = await C.api('/groupstyle', { method: 'PUT', body: { ladder: L } }); after(); toast(T('Saved.')); }
+          else { const r = await C.api('/groupstyle/ask', { method: 'POST', body: { change: { ladder: L } } }); toast(tt('Put to a vote. {who} can answer in the chat.', { who: names(r.deciders) })); }
+          mountLadder(el);
+        } catch (e) { b.disabled = false; toast(e.message); }
+      };
+    };
+    paint();
   }
 
   // ---------- Ask them ----------
@@ -195,8 +240,8 @@
   if (C && C.on) {
     C.on('hello', () => load());
     C.on('project', () => load());
-    C.on('ws', m => { if (m && m.type === 'groupstyle') load().then(() => { if (sheet && !dirty()) { D = draft(); draw(); } }); });
+    C.on('ws', m => { if (m && m.type === 'groupstyle') load().then(() => { if (sheet && !dirty()) { fresh(); draw(); } }); });
   }
   load();
-  window.TribeGroupStyle = { open, load, view: () => V, words, leadName, ask, type: () => (V && V.type) || 'friends' };
+  window.TribeGroupStyle = { mountLadder, open, load, view: () => V, words, leadName, ask, type: () => (V && V.type) || 'friends' };
 })();
