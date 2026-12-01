@@ -1,6 +1,6 @@
 # TribeCode's own GitHub OAuth App client id. It is public, not a secret: the device flow needs no client secret.
-# TODO(Camp): register the app once and paste its Client ID on the line below (it looks like Ov23li...).
+# Registered by Camp on 2026-11-30 (TribeCode OAuth App, Device Flow on).
 #   github.com > Settings > Developer settings > OAuth Apps > New OAuth App, then tick "Enable Device Flow".
 #   Steps: docs/GITHUB-AND-FOLDERS.md. The desktop app reads this file when it is built (scripts/bundle-server.js).
 # Lines starting with # are ignored. A tribe's own id (TRIBE_GITHUB_CLIENT_ID or Settings > GitHub) still wins.
-
+Ov23lio0HSXmE0OZe0Xb
