@@ -2,7 +2,7 @@
 // After Make it yours (personalize.js) Flint asks "Want a quick look around?". Yes flies him (flintguide.js, the
 // flame that flies with pixel embers) to each real place with one short sentence and a small thing to try:
 //   your Dashboard · Start a project · the project rail and + · Join with a link · inside a project (Messages, Files,
-//   Design Studio, Board, Agents & office, Preview) · Flint himself · Ctrl K · Settings and Make it yours · the ? menu.
+//   Design Studio, Board, AI helpers, Preview) · Flint himself · Ctrl K · Settings and Make it yours · the ? menu.
 // Before you have a project, the project places are shown on a small "Inside a project" frame; once your first
 // project exists a "Continue the tour" chip takes you round the real ones. Pause (or Esc) keeps your place; the
 // ? menu, Ctrl K and the Dashboard's "Tour with Flint" pick it up again. One thing on screen at a time: it waits
@@ -34,14 +34,14 @@
     { id: 'docs', sel: '#nest-docs', mock: 'Files', icon: 'i-doc', text: 'Files: docs that work like Notion, sheets, decks and any file you drop in.', tip: 'Start a note and it goes straight into your files.' },
     { id: 'canvas', sel: '#nest-canvas', mock: 'Design Studio', icon: 'i-canvas', text: 'Design Studio: make anything here, apps, websites, games and designs. Pick what you are making, or ask me for one.', tip: 'Try: "make a login screen".' },
     { id: 'tasks', sel: '#nest-ws-tasks', mock: 'Board', icon: 'i-check', text: 'Board: who does what, with one clear button for the next step on every task.', tip: 'Say "task: add a title screen" to me.' },
-    { id: 'agents', sel: '#nest-ws-agents', mock: 'Agents & office', icon: 'i-robot', text: 'Agents & office: who’s here, what each AI helper is doing, and what needs your OK.', tip: 'Invite your own agent here: Claude, Cursor, Codex, Gemini and more.' },
+    { id: 'agents', sel: '#nest-ws-agents', mock: 'AI helpers', icon: 'i-robot', text: 'AI helpers: who’s here, what each AI helper is doing, and what needs your OK.', tip: 'Invite your own agent here: Claude, Cursor, Codex, Gemini and more.' },
     { id: 'preview', sel: '#nest-preview-slot .nest-row, #nest-preview-slot button, .wg-preview', mock: 'Preview app', icon: 'i-play', text: 'Preview: your app, game or site running live, with me beside it to change anything you click.', tip: 'Click a heading, then "make it bigger".' },
   ];
   function stops() {
     const proj = inProject();
     const list = [];
-    if (proj) list.push({ sel: '#nest-overview, #rail-logo', text: 'This is your project’s Dashboard: what’s new, who’s here and what to do next.' });
-    else list.push({ sel: '#hub-hero, #rail-logo', text: 'This is your Dashboard. Your projects, notes and what’s new all gather here.' });
+    if (proj) list.push({ sel: '#nest-overview, #rail-logo', text: 'This is your project’s Overview: what’s new, who’s here and what to do next.' });
+    else list.push({ sel: '#hub-hero, #rail-logo', text: 'This is your Home. Your projects, notes and what’s new all gather here.' });
     if (!proj) list.push({ sel: '#hub-host', text: 'Start your first project here. Say what you want to make and I build a first version you can run. Free, no AI needed.' });
     list.push({ sel: '#pj-rail, #pj-plus', text: 'Your projects sit in this rail, like servers on Discord. + starts a new one or joins a friend’s.', tip: phone() ? '' : 'Each circle is its own room.' });
     if (!proj) list.push({ sel: '#hub-join', text: 'Got a link from a friend? Paste it here and you’re in, on this computer or your phone.' });

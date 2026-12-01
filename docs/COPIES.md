@@ -58,7 +58,7 @@ and for two computers of the same person: each device is simply another member d
 
 ## Backup on GitHub
 
-One card, in **Agents & office › Get set up** and in **Where it lives** (`TribeGitHubConnect.backup`):
+One card, in **AI helpers › Get set up** and in **Where it lives** (`TribeGitHubConnect.backup`):
 - the sentence "every change is saved to your GitHub, so nothing is lost and friends can get the latest even when your
   computer is off";
 - **On/Off**. On means `mode: auto, trigger: save`: a moment after each save, the design files and the project folder go

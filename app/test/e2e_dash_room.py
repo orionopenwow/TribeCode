@@ -5,7 +5,7 @@
 - Nothing sits on the picture (no chips, labels or buttons over it).
 - Flint's card sits beside it only when there is room (wide screens), otherwise below it at full width.
 - The leftovers are gone: no "Most active" chip, no second Invite button, At a glance is one slim line.
-- fleet.js's old Connect tabs are gone; their links open Agents & office's Add an AI helper.
+- fleet.js's old Connect tabs are gone; their links open AI helpers's Add an AI helper.
 """
 import os, subprocess, tempfile, time, urllib.request
 from pathlib import Path

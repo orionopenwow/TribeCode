@@ -104,7 +104,7 @@ def main():
             assert tabs(host) == [], tabs(host)   # p10: one tab, no tab row
             assert host.locator("#view-tabs #wt-plus:visible").count() == 0, "no bare + row"
             assert host.evaluate("location.hash") == "#/agents/agents"
-            wait_text(host, "#crumb-label", "Agents & office › Dashboard")
+            wait_text(host, "#crumb-label", "AI helpers › Dashboard")
             fs = host.evaluate("parseFloat(getComputedStyle(document.querySelector('#ad-hero .fl-title')).fontSize)")
             assert fs >= 15, fs   # feat/office-full: in the side panel's Working on
             shot(host, "agents-dash-empty")

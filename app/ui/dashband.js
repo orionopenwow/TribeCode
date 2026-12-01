@@ -16,7 +16,7 @@
 // (#hub-band-slot in hub.js) for your most recent project, else the tribe's main one; with no tribe, Home shows the
 // most recent website or design kept on this device (localfiles.js). A tribe with no projects gets "Start your first
 // project". Server side: server/dashband.js. Tests: app/test/e2e_dash_preview.py, e2e_living_preview.py.
-// Agents & office's side panel (officefull.js, #ao-preview-slot) shows the current project's band too, live at once.
+// AI helpers's side panel (officefull.js, #ao-preview-slot) shows the current project's band too, live at once.
 //   window.TribeDashBand = { mountProject(p), mountHome(slot), mountOffice(slot), refresh(), card(pid), open(pid, k), state() }
 (function () {
   'use strict';
@@ -388,7 +388,7 @@
     if (b) await paint('pj', $('#pj-band-slot'), b);
     drawCrit();
   }
-  // Agents & office (officefull.js): the current project's app and website, live, in the side panel's Preview tab
+  // AI helpers (officefull.js): the current project's app and website, live, in the side panel's Preview tab
   let oseq = 0;
   async function mountOffice(slot) {
     if (!slot) return;

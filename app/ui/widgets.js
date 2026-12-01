@@ -100,7 +100,7 @@
     if (pslot && pslot.innerHTML !== prev) pslot.innerHTML = prev;
     drawCards();
     // + Add sits below the Repo row, in a bordered pill (the user's ask), not among the rows; on Home it adds Home's cards
-    const slot = $('#nest-add-slot') || box, home = scope() === 'home', add = cur().canEdit ? `<button class="nest-row wg-add" id="nest-add" title="${home ? 'Add a widget to your Home' : "Add a widget to this project's sidebar"}" aria-haspopup="dialog">${ico('i-plus')}<span>Add</span></button>` : '';
+    const slot = $('#nest-add-slot') || box, home = scope() === 'home', add = cur().canEdit ? `<button class="nest-row wg-add" id="nest-add" title="${home ? 'Add a widget to your Home' : "Add a widget to this project's sidebar"}" aria-haspopup="dialog">${ico('i-plus')}<span>Add a widget</span></button>` : '';
     if (slot !== box && slot.innerHTML !== add) slot.innerHTML = add; else if (slot === box && add) box.insertAdjacentHTML('beforeend', add);
   }
   // feat/widgets-v2: the live cards (wcards.js), and on Home its link rows, in #wg-cards under the pinned rows

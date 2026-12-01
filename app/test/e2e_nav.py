@@ -20,11 +20,11 @@ SHOTS = ROOT / "docs" / "screenshots"
 take = "--shots" in sys.argv or os.environ.get("TRIBE_SHOTS") == "1"
 errors = []
 
-CORE = ["Dashboard", "Messages", "Files", "Design Studio", "Board", "Agents & office"]   # "Design Studio" everywhere (3294f0ff)
+CORE = ["Overview", "Messages", "Files", "Design Studio", "Board", "AI helpers"]   # "Design Studio" everywhere (3294f0ff)
 SETUP_CO = "Set up company"   # polish: leads also see this quiet row (company.js) once the project's company view loads
 core = lambda rs: [r for r in rs if r != SETUP_CO]
-TASK_TABS = ["Board", "Calendar"]   # simplicity pass: the Board's own tabs; Bugs inbox, Proposals, Milestones, Code, Visuals (and Roles, Requests) sit under More
-MORE_VIEWS = ["bugs", "board", "milestones", "repo", "visuals"]
+TASK_TABS = ["Board", "Calendar"]   # board nav pass: on a view of the Board (not the Board itself) a short row leads back: Board · Calendar · the view
+MORE_VIEWS = ["bugs", "board", "milestones", "calendar", "repo", "visuals"]   # every view sits in the Board header's ••• (#wt-more)
 AGENT_KEYS = ["agents", "agents-hub", "ownership", "conflicts", "handoffs", "reviews", "plan", "secretary"]   # the Agents Hub shows Dashboard + pinned tabs (feat/agents-dash)
 # tab key -> how to tell its view is on screen
 OPENS = {
@@ -96,7 +96,7 @@ def no_dupes(page):
 # ---- the one router (app/ui/router.js, docs/NAVIGATION.md): global sections keep the global dashboard, Back works,
 # Work with no tribe stays global with a next step, the logo is always Home, one pane on screen, no dead ends.
 GLOBAL = [("nest-hub", "hub", "Your dashboard", "#/hub"), ("nest-docs-all", "docs-all", "Files", "#/hub/docs"), ("nest-design-all", "design-all", "Design Studio", "#/hub/design"), ("nest-repos-all", "repos-all", "Code", "#/hub/repos"),
-          ("nest-work", "work", "Work", "#/hub/work"), ("nest-fleet", "fleet", "Agents & office", "#/fleet")]
+          ("nest-work", "work", "Work", "#/hub/work"), ("nest-fleet", "fleet", "AI helpers", "#/fleet")]
 STATE = """() => ({ view: document.body.dataset.view, global: document.body.classList.contains('global'), place: TribeRouter.where().place,
   lit: [...document.querySelectorAll('.side [data-pnav].on')].filter(e => e.offsetParent).map(e => e.dataset.pnav),
   rows: [...document.querySelectorAll('.side [data-pnav]')].filter(e => e.offsetParent).map(e => e.dataset.pnav),
@@ -237,21 +237,24 @@ def main():
 
             # ---- Tasks & Board: one tabbed workspace
             host.evaluate("TribeStage.set(TribeProjects.current(), {vision:true, task:true, agent:true, repo:true}, {pin:true})")   # past setup: the Task Board shows its tabs (feat/setup-flow)
-            host.click("#nest-ws-tasks"); host.wait_for_selector("#view-tabs:not(.hidden)")
-            assert tabs(host) == TASK_TABS, tabs(host)
-            assert host.locator("#view-tabs .wt-eye").count() == 0, "no eyebrow repeating Board over its own tabs"
-            for key in ["tasks", "bugs", "board", "milestones", "calendar", "repo", "visuals"]:
-                if key in MORE_VIEWS:   # two taps: More, then the view; it then shows as a tab of its own while open
-                    host.click("#wt-more"); host.wait_for_selector(f"#wt-more-pop #wm-{key}"); host.click(f"#wt-more-pop #wm-{key}")
-                else: host.click(f"#wt-{key}")
+            host.click("#nest-ws-tasks"); host.wait_for_selector("#view-tasks:not(.hidden)")
+            # board nav pass: the Board itself has no tab row; its header is Board · count · New · ••• and the title shows
+            host.wait_for_function("document.querySelector('#view-tabs').classList.contains('hidden')", timeout=6000)
+            assert host.locator("#view-tasks .view-head h1").is_visible() and host.locator("#view-tasks #wt-more").is_visible()
+            assert host.evaluate("location.hash") == "#/tasks/board"
+            for key in ["bugs", "board", "milestones", "calendar", "repo", "visuals"]:
+                host.click("#nest-ws-tasks"); host.wait_for_selector("#view-tasks:not(.hidden) #wt-more")   # the Board row always opens the Board
+                host.click("#wt-more"); host.wait_for_selector(f"#wt-more-pop #wm-{key}"); host.click(f"#wt-more-pop #wm-{key}")   # two taps
                 host.wait_for_selector(OPENS[key], timeout=8000)
-                host.wait_for_function("k => document.querySelector(`#wt-${k}`).classList.contains('on')", arg=key)
+                host.wait_for_function("k => document.querySelector(`#wt-${k}`) && document.querySelector(`#wt-${k}`).classList.contains('on')", arg=key)
                 assert host.locator("#view-tabs .wt.on").count() == 1
+                assert tabs(host)[:2] == TASK_TABS, tabs(host)   # a short way back
                 assert host.evaluate("document.querySelector('#nest-ws-tasks').classList.contains('on')"), key
                 assert host.evaluate("location.hash") == f"#/tasks/{SLUG.get(key, key)}", (key, host.evaluate("location.hash"))
+            host.click("#wt-tasks"); host.wait_for_selector("#view-tasks:not(.hidden)")
             host.click("#wt-more"); host.click("#wt-more-pop #wm-bugs"); host.wait_for_selector("#view-bugs:not(.hidden)")
-            wait_text(host, "#crumb-label", "Board › Bugs")
-            assert tabs(host) == ["Board", "Bugs", "Calendar"], tabs(host)   # the open view shows as a tab in its place
+            wait_text(host, "#crumb-label", "Board › Bug inbox")
+            assert tabs(host) == ["Board", "Calendar", "Bug inbox"], tabs(host)   # the open view shows as a tab in its place
             host.mouse.move(720, 600); shot(host, "nav-tabs-bugs")
             # remembered: away and back lands on Bugs
             host.click("#nest-docs"); host.wait_for_selector("#view-docs:not(.hidden)")
@@ -261,11 +264,11 @@ def main():
             vis = host.evaluate("[...document.querySelectorAll('#view-tabs [data-tab]')].filter(b => b.offsetParent).map(b => [...b.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join('').trim())")
             assert vis in ([], ["Files", "Code", "Docs"]), vis
             assert host.eval_on_selector_all("#view-tabs [data-tab]", "e => e.every(x => x.querySelector('svg'))")
-            host.click("#nest-ws-tasks"); host.wait_for_selector("#view-bugs:not(.hidden)")
-            # Requests shows up as a tab only while something waits
+            host.click("#nest-ws-tasks"); host.wait_for_selector("#view-tasks:not(.hidden)")   # board nav pass: the row opens the Board, not the last view
+            # Requests shows up in the ••• only while something waits
             st, r = api("/changes", "POST", {"title": "Hook up the gamepad"}, token=token, project=pid); assert st == 200, r
-            host.wait_for_selector("#wt-more .n.hot", timeout=8000)   # More carries the count while something waits
-            host.click("#wt-more"); host.wait_for_selector("#wt-more-pop #wm-requests .n.hot"); host.click("#wt-more-pop #wm-requests"); host.wait_for_selector("#view-requests:not(.hidden)"); wait_text(host, "#pj-requests", "Hook up the gamepad")
+            host.wait_for_timeout(1500)
+            host.click("#wt-more"); host.wait_for_selector("#wt-more-pop #wm-requests .n.hot", timeout=8000); host.click("#wt-more-pop #wm-requests"); host.wait_for_selector("#view-requests:not(.hidden)"); wait_text(host, "#pj-requests", "Hook up the gamepad")
 
             # ---- Agents Hub: one dashboard; every deep view still opens (as a temporary tab when it isn't pinned)
             # v0.43: with nothing pinned the hub is one clear page and shows no tab row (its "More views" opens the rest)
@@ -279,7 +282,7 @@ def main():
                 assert len(tabs(host)) == (0 if key == "agents" else 2), (key, tabs(host))
                 if host.locator("#coord-tabs").count(): assert host.locator("#coord-tabs").is_hidden()
             host.evaluate("TribeShell.go('conflicts')"); host.wait_for_function("TribeCoord.tab() === 'conflicts'")
-            wait_text(host, "#crumb-label", "Agents & office › Conflicts")
+            wait_text(host, "#crumb-label", "AI helpers › Conflicts")
             host.mouse.move(720, 600); shot(host, "nav-tabs-conflicts")
             # deep links
             host.goto(BASE + "/?skipIntro=1#/tasks/calendar"); host.wait_for_selector("#view-calendar:not(.hidden)", timeout=10000)
@@ -293,8 +296,8 @@ def main():
             host.evaluate("document.querySelector('#crumb-section').click()"); host.wait_for_selector("#section-menu")
             menu = host.evaluate("[...document.querySelectorAll('#section-menu h6, #section-menu button')].map(e => (e.tagName === 'H6' ? '# ' : '') + (e.querySelector('span') || e).textContent.trim())")
             assert menu[:len(CORE)] == CORE, menu
-            assert "# Board" in menu and "# Agents & office" in menu, menu
-            assert menu[menu.index("# Agents & office") + 1:] == ["Agents dashboard", "Your AI tools", "TribeCode MCP", "Ownership map", "Conflict radar", "Hand-offs", "Reviews", "Daily plan", "Secretary"], menu
+            assert "# Board" in menu and "# AI helpers" in menu, menu
+            assert menu[menu.index("# AI helpers") + 1:] == ["AI helpers overview", "Your AI tools", "TribeCode MCP", "Who owns what", "Conflicts", "Hand-offs", "Reviews", "Daily plan", "Secretary"], menu
             host.click("#section-menu [data-dest='calendar']"); host.wait_for_selector("#view-calendar:not(.hidden)")
 
             # ---- Ctrl K finds every destination exactly once
@@ -305,7 +308,7 @@ def main():
                 found = host.evaluate("l => [...document.querySelectorAll('#pal-list .pal-item')].filter(b => b.querySelector('.l').textContent.trim().toLowerCase().split(/ & | · /)[0] === l.toLowerCase().split(/ & | · /)[0] && ['Go to', 'Action'].includes(b.querySelector('.k').textContent)).length", d["label"])
                 assert found == 1, (d, found, host.inner_text("#pal-list"))
                 host.keyboard.press("Escape")
-            host.keyboard.press("Control+k"); host.fill("#pal-input", "conflict radar"); host.keyboard.press("Enter")
+            host.keyboard.press("Control+k"); host.fill("#pal-input", "conflicts"); host.keyboard.press("Enter")
             host.wait_for_function("TribeCoord.tab() === 'conflicts' && document.querySelector('#wt-conflicts').classList.contains('on')")
 
             # ---- bottom row: Settings and Invite work
@@ -337,7 +340,7 @@ def main():
             host.evaluate("TribeProjects.gallery()"); host.click(".np-setup [data-ns='own']"); host.wait_for_selector("#np-input"); host.click("#np-create")
             host.wait_for_selector(".modal-card.ii #ii-link", timeout=25000); host.click(".modal-card.ii [data-close]")
             host.wait_for_selector("#view-chat:not(.hidden)", timeout=20000)
-            host.click("#nest-ws-tasks"); host.wait_for_selector("#wt-more", timeout=15000)
+            host.click("#nest-ws-tasks"); host.wait_for_selector("#view-tasks:not(.hidden) #wt-more", timeout=15000)
             host.click("#wt-more"); host.wait_for_selector("#wt-more-pop #wm-roles", timeout=15000); host.click("#wt-more-pop #wm-roles"); host.wait_for_selector("#view-flow-roles:not(.hidden)")
             host.wait_for_function("document.querySelector('#wt-roles').classList.contains('on')")
             assert tabs(host) == TASK_TABS + ["Roles"], tabs(host)

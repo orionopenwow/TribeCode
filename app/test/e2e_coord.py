@@ -307,12 +307,12 @@ def ui_host(b, host, orion, maya, pq, b1):
             host.wait_for_selector(sel, state="visible")
         assert host.locator("#crumbs").is_hidden(), "the breadcrumb is gone on desktop: the sidebar already says where you are"
         # the nest: four rows; the full feature set lives in the Tasks & Board and Agents Hub tabs (e2e_nav.py covers it in depth)
-        for label in ["Messages", "Files", "Board", "Agents & office"]:   # Settings: the gear in the bottom-left user bar
+        for label in ["Messages", "Files", "Board", "AI helpers"]:   # Settings: the gear in the bottom-left user bar
             wait_text(host, "#tour-side", label)
-        host.click("#nest-ws-tasks"); host.wait_for_selector("#view-tabs:not(.hidden)")
-        for label in ["Board", "Calendar", "More"]: wait_text(host, "#view-tabs", label)   # simplicity pass: Bugs inbox, Proposals, Milestones, Code, Visuals under More
+        host.click("#nest-ws-tasks"); host.wait_for_selector("#view-tasks:not(.hidden) #wt-more")   # board nav pass: no tab row on the Board; its ••• lists every view
+        host.click("#wt-more"); host.wait_for_selector("#wt-more-pop #wm-calendar"); host.keyboard.press("Escape")
         # Agents Hub: one dashboard (feat/agents-dash); deep views open as temporary tabs or pinned from "+"
-        # Agents & office (v0.46): one page; the tab row only shows once a deep view is pinned (e2e_nav covers it)
+        # AI helpers (v0.46): one page; the tab row only shows once a deep view is pinned (e2e_nav covers it)
         host.click("#nest-ws-agents")
         host.wait_for_selector("#view-coord:not(.hidden) #fl-agents")
         wait_text(host, "#fl-agents", "Claude")   # feat/office-full: one calm line per agent in Working on; a click opens it

@@ -70,23 +70,75 @@
     if (!$('#lanes-list')) { const l = document.createElement('div'); l.id = 'lanes-list'; l.className = 'ln-list-wrap'; const b = $('#board'); b ? b.after(l) : v.appendChild(l); }
     v.dataset.lane = cur;
   }
+  // board nav pass: Our principles is one quiet line ("Our principles · the first one · Show 4") that opens in place.
+  // Leads edit them once they are open. The choice is remembered on this device.
+  const PKEY = 'tribecode.principlesOpen';
+  let prOpen = lsGet(PKEY) === '1';
   function principlesHtml() {
     if (!d) return '';
     const p = d.principles || {}, lines = String(p.text || '').split('\n').map(l => l.replace(/^[-*]\s+/, '').trim()).filter(Boolean);
-    return `<section class="ln-pr" id="ln-principles" aria-labelledby="ln-pr-h"><div class="ln-pr-head"><span class="eyebrow" id="ln-pr-h">Our principles</span>
-      ${d.canLead ? `<button type="button" class="linkish ln-pr-edit" id="ln-pr-edit">${ic('quill', 14)}Edit</button>` : ''}</div>
-      <ul class="ln-pr-list" id="ln-pr-text">${lines.map(l => `<li>${esc(l)}</li>`).join('')}</ul></section>`;
+    if (!lines.length && !d.canLead) return '';
+    const n = lines.length, open = prOpen || !n;
+    return `<section class="ln-pr${open ? ' is-open' : ''}" id="ln-principles" aria-labelledby="ln-pr-h"><div class="ln-pr-head">
+      <button type="button" class="ln-pr-toggle" id="ln-pr-toggle" aria-expanded="${open}" aria-controls="ln-pr-text"${n ? '' : ' disabled'}><span class="ln-pr-k" id="ln-pr-h">${ic('flag', 14)}Our principles</span>${!open ? `<span class="ln-pr-first">${esc(lines[0])}</span><span class="ln-pr-show">Show ${n}</span>` : n ? '<span class="ln-pr-show">Hide</span>' : ''}</button>
+      ${d.canLead && open ? `<button type="button" class="linkish ln-pr-edit" id="ln-pr-edit">${ic('quill', 14)}${n ? 'Edit' : 'Write them'}</button>` : ''}</div>
+      <ul class="ln-pr-list" id="ln-pr-text"${open ? '' : ' hidden'}>${lines.map(l => `<li>${esc(l)}</li>`).join('')}</ul></section>`;
   }
+  // board nav pass: one compact segmented row; a count shows only when the lane holds something. On a narrow desktop
+  // column the last lanes fold into "More" (fitChips) instead of being clipped; phones scroll the row.
   function chipsHtml() {
-    return `<div class="ln-chips" role="tablist" aria-label="Lanes" id="ln-chips">${LANES.map(([k, l, i]) => { const n = count(k); return `<button type="button" role="tab" class="ln-chip" data-lane="${k}" aria-selected="${k === cur}">${ic(i, 14)}<span>${l}</span>${n != null ? `<b class="ln-n${n ? '' : ' is-zero'}">${n}</b>` : ''}</button>`; }).join('')}</div>`;
+    return `<div class="ln-chips ln-seg" role="tablist" aria-label="Lanes" id="ln-chips">${LANES.map(([k, l, i]) => { const n = count(k); return `<button type="button" role="tab" class="ln-chip" data-lane="${k}" aria-selected="${k === cur}">${ic(i, 14)}<span>${l}</span>${n != null ? `<b class="ln-n${n ? '' : ' is-zero'}">${n}</b>` : ''}</button>`; }).join('')}<button type="button" class="ln-chip-more" id="ln-more" aria-haspopup="menu" hidden><span>More</span>${ic('chev', 14)}</button></div>`;
   }
+  const wide = () => !matchMedia('(max-width: 820px)').matches;
+  function fitChips() {
+    const row = $('#ln-chips'); if (!row) return;
+    const chips = [...row.querySelectorAll('.ln-chip')], more = row.querySelector('#ln-more');
+    chips.forEach(c => { if (c.hidden) c.hidden = false; });
+    if (more) more.hidden = true;
+    if (!wide() || !row.clientWidth || row.scrollWidth <= row.clientWidth + 1) return;
+    if (more) more.hidden = false;
+    for (let i = chips.length - 1; i > 0 && row.scrollWidth > row.clientWidth + 1; i--) if (chips[i].dataset.lane !== cur) chips[i].hidden = true;
+    if (more) { const n = chips.filter(c => c.hidden).reduce((a, c) => a + (Number((c.querySelector('.ln-n:not(.is-zero)') || {}).textContent) || 0), 0); more.querySelector('span').textContent = n ? `More · ${n}` : 'More'; }
+  }
+  if (window.ResizeObserver) { const ro = new ResizeObserver(() => fitChips()); (function watch(n = 0) { const v = $('#view-tasks'); if (v) ro.observe(v); else if (n < 40) setTimeout(() => watch(n + 1), 250); })(); }
+  function popMenu(anchor, html, onPick) {
+    closePop();
+    const m = document.createElement('div'); m.id = 'ln-pop'; m.className = 'ln-pop'; m.setAttribute('role', 'menu'); m.innerHTML = html;
+    document.body.appendChild(m);
+    const r = anchor.getBoundingClientRect();
+    m.style.top = Math.max(8, Math.min(innerHeight - m.offsetHeight - 8, r.bottom + 4)) + 'px';
+    m.style.left = Math.max(8, Math.min(innerWidth - m.offsetWidth - 8, r.right - m.offsetWidth)) + 'px';
+    const f = m.querySelector('button'); if (f) f.focus({ preventScroll: true });
+    anchor.setAttribute('aria-expanded', 'true');
+    m.onclick = e => { const b = e.target.closest('[data-pick]'); if (!b) return; closePop(); onPick(b.dataset.pick); };
+    setTimeout(() => document.addEventListener('click', function off(ev) { if (!ev.target.closest('#ln-pop')) { closePop(); document.removeEventListener('click', off, true); } }, true), 0);
+  }
+  function lanesMore(anchor) {
+    const hid = [...document.querySelectorAll('#ln-chips .ln-chip[hidden]')];
+    popMenu(anchor, hid.map(c => { const k = c.dataset.lane, L = LANES.find(x => x[0] === k), n = count(k); return `<button type="button" role="menuitem" data-pick="${k}" id="ln-more-${k}">${ic(L[2], 14)}${esc(L[1])}${n ? `<b class="ln-n">${n}</b>` : ''}</button>`; }).join(''), setLane);
+  }
+  // New ▾: Task · Idea · Prompt · Bug · Decision · Plan update. Each opens its lane with the add line ready.
+  const NEW = [['task', 'Task', 'tasks'], ['idea', 'Idea', 'spark'], ['prompt', 'Prompt', 'quill'], ['bug', 'Bug', 'bug'], ['decision', 'Decision', 'vote'], ['plan', 'Plan update', 'map']];
+  function newKind(anchor) {
+    popMenu(anchor, NEW.map(([k, l, i]) => `<button type="button" role="menuitem" data-pick="${k}" id="ln-new-${k}">${ic(i, 14)}${l}</button>`).join(''), addTo);
+  }
+  function addTo(k) {
+    if (k === 'task') { setLane('task'); setTimeout(() => { const i = $('#tk-add'); if (i) i.focus(); }, 60); return; }
+    setLane(k); setTimeout(() => { const i = $('#ln-add-t'); if (i) i.focus(); else if (d && !d.canAdd) toast('Your role can read the Board but not add to it.'); }, 80);
+  }
+  document.addEventListener('click', e => {
+    const k = e.target.closest && e.target.closest('#tk-new-kind, #ln-new'); if (!k) return;
+    e.preventDefault();
+    if (k.id === 'ln-new' && ADD[cur]) return addTo(cur);
+    newKind(k.closest('#tk-newgrp') || k);
+  });
   function draw() {
     mountShell();
     const top = $('#lanes-top'), list = $('#lanes-list'); if (!top || !list) return;
     const v = $('#view-tasks'); if (v) v.dataset.lane = cur;
     const s = JSON.stringify([d, reqs.map(r => [r.key, r.status]), cur, tasks().map(t => [t.id, t.title, t.assignee, t.status])]);
     const editing = top.querySelector('#ln-pr-form');
-    if (!editing) { const th = principlesHtml() + chipsHtml(); if (top.__h !== th) { top.__h = th; top.innerHTML = th; wireTop(top); } }
+    if (!editing) { const th = principlesHtml() + chipsHtml(); if (top.__h !== th) { top.__h = th; top.innerHTML = th; wireTop(top); } fitChips(); }
     if (s === sig && list.firstChild) return; sig = s;
     if (cur === 'task') { list.innerHTML = ''; list.hidden = true; return; }
     list.hidden = false;
@@ -150,6 +202,8 @@
     const tl = top.querySelector('#ln-chips');
     if (tl) tl.onkeydown = e => { if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return; const bs = [...tl.querySelectorAll('[data-lane]')], i = bs.indexOf(document.activeElement); if (i < 0) return; const n = bs[(i + (e.key === 'ArrowRight' ? 1 : -1) + bs.length) % bs.length]; n.focus(); e.preventDefault(); };
     const ed = top.querySelector('#ln-pr-edit'); if (ed) ed.onclick = () => editPrinciples(top);
+    const tg = top.querySelector('#ln-pr-toggle'); if (tg) tg.onclick = () => { prOpen = !prOpen; lsSet(PKEY, prOpen ? '1' : '0'); top.__h = ''; draw(); const n = $('#ln-pr-toggle'); if (n) n.focus({ preventScroll: true }); };
+    const mo = top.querySelector('#ln-more'); if (mo) mo.onclick = () => lanesMore(mo);
   }
   function editPrinciples(top) {
     const box = top.querySelector('#ln-principles'); if (!box || box.querySelector('#ln-pr-form')) return;

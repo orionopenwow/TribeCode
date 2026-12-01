@@ -209,9 +209,9 @@
 </svg>
 
 <!-- ============ App shell ============ -->
-<!-- The nest (shell.js): Chat & Streams · Docs & Files · Tasks & Board · Agents & office, then Settings and Invite. Tasks & Board
-     and Agents & office are tabbed workspaces (#view-tabs at the top of main); with no project selected the rows are the
-     Global ones (Hub · Global docs · All repos · Agents & office). -->
+<!-- The nest (shell.js): Chat & Streams · Docs & Files · Tasks & Board · AI helpers, then Settings and Invite. Tasks & Board
+     and AI helpers are tabbed workspaces (#view-tabs at the top of main); with no project selected the rows are the
+     Global ones (Hub · Global docs · All repos · AI helpers). -->
 <!-- Layout: far-left circle rail (projects) | the project's nest | main | right panel (In the room / preview).
      app/ui/shell.js renders the nest (core rows, Project Hub, Coordinate & Ops, Settings; with no project selected a
      single Global group), breadcrumbs, Pinned, Recents and the preview panel. app/ui/hub.js renders the Global Hub. -->
@@ -255,13 +255,13 @@
           <button class="nest-title" id="nest-title" data-nav="home" title="Project home"><span id="nest-face" class="nest-face"></span><span class="nt"><b id="nest-name">Home</b><span class="nest-sub" id="nest-sub"></span></span></button>
         </div>
         <div class="nest-group nest-core" id="pj-nav" role="navigation" aria-label="Project sections">
-          <button class="nest-row core" data-nav="home" data-pnav="home" id="nest-overview"><svg class="i"><use href="#i-home"/></svg><span>Dashboard</span></button>
+          <button class="nest-row core" data-nav="home" data-pnav="home" id="nest-overview"><svg class="i"><use href="#i-home"/></svg><span>Overview</span></button>
           <div class="nest-line"><button class="nest-row core" data-nav="chat" data-pnav="chat" id="nest-chat"><svg class="i"><use href="#i-chat"/></svg><span>Messages</span><span class="n" id="nn-chat"></span></button><button class="nest-sub-toggle" id="streams-toggle" aria-expanded="false" aria-controls="nest-streams" title="Channels and direct messages" aria-label="Show channels"><svg class="i"><use href="#i-chev"/></svg></button></div>
           <div class="nest-streams" id="nest-streams" role="group" aria-label="Channels and direct messages"></div>
           <button class="nest-row core" data-nav="docs" data-pnav="docs" id="nest-docs"><svg class="i"><use href="#i-doc"/></svg><span>Files</span></button>
           <button class="nest-row core" data-pnav="canvas" id="nest-canvas" title="Design Studio: make anything, apps, websites, games, designs and more"><svg class="i"><use href="#i-canvas"/></svg><span>Design Studio</span></button>
           <button class="nest-row core" data-nav="tasks" data-pnav="ws-tasks" id="nest-ws-tasks"><svg class="i"><use href="#i-check"/></svg><span>Board</span><span class="n" id="nn-tasks"></span></button>
-          <button class="nest-row core" data-pnav="ws-agents" id="nest-ws-agents"><svg class="i"><use href="#i-robot"/></svg><span>Agents &amp; office</span><span class="n" id="nn-agents"></span></button>
+          <button class="nest-row core" data-pnav="ws-agents" id="nest-ws-agents"><svg class="i"><use href="#i-robot"/></svg><span>AI helpers</span><span class="n" id="nn-agents"></span></button>
           <div class="nest-extra" id="nest-extra" role="group" aria-label="More for this project"></div><!-- feat/sidebar-widgets: Preview · Website · added widgets · + Add (widgets.js) -->
           <!-- Huddle and Capture to notes have no rows: the huddle starts from the chat header's call button and shows
                here only while it is live; Capture to notes lives in the profile menu and shows here only while on. -->
@@ -325,8 +325,9 @@
      <section id="view-secretary" class="hidden"></section>
      <section id="view-requests" class="hidden"><div id="pj-requests"></div></section>
      <section id="view-tasks" class="hidden">
-      <div class="view-head"><h1>Board</h1><span class="faint" id="tasks-sub"></span>
-        <button class="btn sm tk-ideas" id="task-new" title="Add a task, or get suggested ones" style="margin-left:auto"><svg class="i" style="width:14px;height:14px"><use href="#i-check"/></svg>New task</button></div>
+      <div class="view-head"><h1>Board</h1><span class="tk-sub"><span class="faint" id="tasks-sub"></span><button type="button" class="tk-modelink" id="tk-mode" aria-haspopup="dialog" title="How work is shared" hidden></button></span>
+        <span class="tk-newgrp" id="tk-newgrp"><button class="btn sm primary tk-ideas" id="task-new" title="New task"><svg class="i" style="width:14px;height:14px"><use href="#i-plus"/></svg>New</button><button type="button" class="btn sm primary tk-ideas" id="ln-new" title="New"><svg class="i" style="width:14px;height:14px"><use href="#i-plus"/></svg>New</button><button type="button" class="btn sm primary tk-newk" id="tk-new-kind" aria-haspopup="menu" aria-expanded="false" aria-label="New: choose what to add" title="Task, idea, prompt, bug, decision or plan update"><svg class="i" style="width:14px;height:14px"><use href="#i-chev"/></svg></button></span>
+        <button type="button" class="btn sm ghost tk-morebtn" id="wt-more" aria-haspopup="menu" aria-expanded="false" aria-label="More for the Board" title="Views, Calendar, Code and more"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><circle cx="3.5" cy="8" r="1.4" fill="currentColor"/><circle cx="8" cy="8" r="1.4" fill="currentColor"/><circle cx="12.5" cy="8" r="1.4" fill="currentColor"/></svg></button></div>
       <div class="board" id="board"></div>
      </section>
      <section id="view-docs" class="hidden">

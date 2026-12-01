@@ -33,7 +33,7 @@
   // ---------- resume last session (client side, per server) ----------
   const LKEY = () => `tribecode.lastSession:${C.base()}`;
   const last = () => lsGet(LKEY());
-  const LABEL = { home: 'Dashboard', chat: 'Messages', docs: 'Files', tasks: 'Board', board: 'Proposals', bugs: 'Bugs', repo: 'Code', calendar: 'Calendar', visuals: 'Visuals', coord: 'Coordinate', requests: 'Requests' };
+  const LABEL = { home: 'Overview', chat: 'Messages', docs: 'Files', tasks: 'Board', board: 'Proposals', bugs: 'Bugs', repo: 'Code', calendar: 'Calendar', visuals: 'Visuals', coord: 'Coordinate', requests: 'Requests' };
   function remember(view) {
     if (!connected() || !LABEL[view]) return;
     const p = PJ() && PJ().cur(); if (!p) return;

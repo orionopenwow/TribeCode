@@ -33,7 +33,7 @@
         ${login ? `<a class="btn sm" href="https://github.com/${esc(login)}" target="_blank" rel="noopener noreferrer">Open on GitHub ${ico('external', 16)}</a>` : ''}</div>
       <div class="hgh-repos" id="hgh-repos"><span class="eyebrow">Your tribe's GitHub repos</span>${list.length
         ? `<ul>${list.map(r => `<li><a href="https://github.com/${esc(r.slug)}" target="_blank" rel="noopener noreferrer">${ico('git', 16)}<span><b>${esc(r.slug)}</b><small>${esc(r.name)}</small></span>${ico('external', 16)}</a></li>`).join('')}</ul>`
-        : '<p class="faint">None yet. A project gets its GitHub repo when you create its code repository (the project\'s Dashboard › Create the code repository).</p>'}</div>
+        : '<p class="faint">None yet. A project gets its GitHub repo when you create its code repository (the project\'s Overview › Create the code repository).</p>'}</div>
       <div class="hgh-acts"><button type="button" class="btn sm" id="hgh-recheck">${ico('refresh', 16)}<span>Check again</span></button></div>`;
   }
   function draw() {

@@ -144,7 +144,8 @@ def main():
             repo = tmp / "tribe" / "workspaces" / pid
             assert (repo / ".git").exists() and (repo / "README.md").exists() and (repo / "VISION.md").exists()
             host.wait_for_function("document.body.dataset.stage === 'going'", timeout=10000)
-            host.evaluate("TribeApp.show('tasks')"); host.wait_for_selector("#view-tabs:not(.hidden) #wt-calendar", timeout=5000)
+            host.evaluate("TribeApp.show('tasks')"); host.wait_for_selector("#view-tasks:not(.hidden) #wt-more", timeout=5000)   # board nav pass: every view sits in the Board's •••
+            host.click("#wt-more"); host.wait_for_selector("#wt-more-pop #wm-calendar", timeout=5000); host.keyboard.press("Escape")
 
             # 5. Make the starter
             host.evaluate("TribeApp.show('home')"); host.wait_for_selector("#su-starter", timeout=10000); shot(host, "dashboard")

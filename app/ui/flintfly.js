@@ -40,7 +40,7 @@
     const r = e.getBoundingClientRect(); if (!r.width && !r.height) return null; return r;
   }
   function homeEl() {
-    { const o = document.querySelector('.ao-full'); if (o && o.offsetParent) return null; }   // Agents & office (officefull.js): Flint is the pill's face; no flame parked over it
+    { const o = document.querySelector('.ao-full'); if (o && o.offsetParent) return null; }   // AI helpers (officefull.js): Flint is the pill's face; no flame parked over it
     if (phone()) return document.querySelector('#tabbar') || document.querySelector('.flint-fab');
     return document.querySelector('#flint:not(.hidden) .fl-bar, #flint:not(.hidden)') || document.querySelector('#flint-full:not(.hidden) .ff-foot') || document.querySelector('.flint-fab');
   }

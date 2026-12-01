@@ -114,8 +114,8 @@
     { nav: 'hub', label: 'Home', icon: 'home', m2: true },   // your Home (all projects); the side panel is a swipe from the left
     { nav: 'chat', label: 'Chat', icon: 'chat', badge: 'nn-chat' },
     { nav: 'docs', label: 'Files', icon: 'doc' },
-    { nav: 'tasks', label: 'Tasks', icon: 'task', badge: 'nn-tasks' },
-    { nav: 'agents', label: 'Agents', icon: 'robot', m2: true },   // this project's Agents Hub
+    { nav: 'tasks', label: 'Board', icon: 'task', badge: 'nn-tasks' },
+    { nav: 'agents', label: 'AI helpers', icon: 'robot', m2: true },   // this project's Agents Hub
   ];
   function buildRack() {
     const bar = $('#tabbar'); if (!bar || bar.dataset.m2) return;
@@ -139,7 +139,7 @@
       const b = e.target.closest('[data-hb]'); if (!b) return;
       const k = b.dataset.hb;
       if (k === 'pjs') return projectsSheet();
-      if (k === 'agents') return window.TribeAgentsHub && window.TribeAgentsHub.open({ global: true });   // feat/agents-office: Agents & office (the desk list, your AI helpers)
+      if (k === 'agents') return window.TribeAgentsHub && window.TribeAgentsHub.open({ global: true });   // feat/agents-office: AI helpers (the desk list, your AI helpers)
       if (k === 'notes') return window.TribeHub && window.TribeHub.open('docs');   // your docs center: your notes, then project docs
       if (k === 'msgs') return C.connected() ? messagesSheet() : window.TribeFriends && window.TribeFriends.open();   // all chats + DMs, color-coded
       if (k === 'notifs') return window.TribeNotify && window.TribeNotify.openInbox ? window.TribeNotify.openInbox() : null;
@@ -931,7 +931,7 @@
     let box = document.getElementById(id);
     if (!box) {
       box = document.createElement('section'); box.id = id; box.className = 'm2-only m2-sect m2-sugg';
-      if (view === 'tasks') { const head = host.querySelector('.view-head'); head ? head.insertAdjacentElement('afterend', box) : host.prepend(box); }
+      if (view === 'tasks') { const bd = host.querySelector('#board'); bd ? bd.insertAdjacentElement('afterend', box) : host.appendChild(box); }   // board nav pass: the list first, suggestions under it
       else { const ov = $('#pj-overview'); ov ? ov.insertAdjacentElement('afterend', box) : host.prepend(box); }
     }
     renderSugg(box, view);

@@ -1,5 +1,5 @@
 // Top-right profile button: your avatar with a quiet connection dot, and a menu of the things that are
-// about you: profile, status, your AI, inviting friends, notifications, settings. (Your AI tools live in Agents & office,
+// about you: profile, status, your AI, inviting friends, notifications, settings. (Your AI tools live in AI helpers,
 // the website and Check for updates in the ? menu.) It replaces the old "connected" pill (the dot carries that now). When an update is downloaded the
 // avatar gets a small Teal update mark and the menu leads with "Update ready · vX — Restart" (updater.js flow).
 (() => {

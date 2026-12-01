@@ -1,4 +1,4 @@
-"""The office, full page (app/ui/officefull.js, feat/office-full): a project's Agents & office.
+"""The office, full page (app/ui/officefull.js, feat/office-full): a project's AI helpers.
   1. 1440x900: the pixel floor fills the main area (beside the side panel, open and folded), most of its height, at a
      whole-pixel zoom; its art covers the whole floor area (more building around the office, no dark bands) with
      everyone in view, at 1440 (panel open and folded), 1920x1080 and 1100 wide; drag looks around, Fit puts it back; the head is one line; no people grid under the floor; no "Get set up" cards once an AI helper is in.

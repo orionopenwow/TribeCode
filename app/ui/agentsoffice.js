@@ -1,5 +1,5 @@
-// Agents & office: one view for the people and AI helpers of a tribe (feat/agents-office). It is the agents workspace's
-// first page (coord.js 'agents' tab, painted by agentsdash.js; shell row "Agents & office", key ws-agents) and, on Home
+// AI helpers: one view for the people and AI helpers of a tribe (feat/agents-office). It is the agents workspace's
+// first page (coord.js 'agents' tab, painted by agentsdash.js; shell row "AI helpers", key ws-agents) and, on Home
 // with no project, the same page for every project (agentshub.js #/fleet). This file draws the parts both share:
 //   head()      the title, one line on who is here, and Add an AI helper / Invite a friend
 //   office()    the office at the top: the pixel floor (on for every tribe, phones too; feat/p13-office), the desks when
@@ -21,7 +21,7 @@
   const toast = m => window.TribeApp && window.TribeApp.toast && window.TribeApp.toast(m);
   const ico = (n, s = 18) => (window.TribeIcons && window.TribeIcons.svg ? window.TribeIcons.svg(n, s) : '');
   const agentIco = (k, s = 20) => (window.TribeIcons && window.TribeIcons.agent ? window.TribeIcons.agent(k, s) : ico('agent', s));
-  const NAME = 'Agents & office';
+  const NAME = 'AI helpers';
   const hasTribe = () => !!(C() && C().hasToken && C().hasToken());
   const OFF = () => window.TribeOffline;
   const solo = () => !!(OFF() && OFF().solo && OFF().solo());
@@ -34,7 +34,7 @@
   // two actions as small buttons at the right.
   function head(o = {}) {
     const acts = hasTribe() ? `<div class="ao-head-acts"><button type="button" class="btn sm" data-ao="add">${ico('plug', 15)}<span>${esc(T('Add an AI helper'))}</span></button><button type="button" class="btn sm" data-ao="friend">${ico('people', 15)}<span>${esc(T('Invite a friend'))}</span></button></div>` : '';
-    return `<header class="ao-head" id="ao-head"><div class="ao-head-t"><h1 class="ao-title">${esc(T(o.scope === 'all' ? 'Agents & office · every project' : NAME))}</h1><span class="ao-sep" aria-hidden="true">·</span>
+    return `<header class="ao-head" id="ao-head"><div class="ao-head-t"><h1 class="ao-title">${esc(T(o.scope === 'all' ? 'AI helpers · every project' : NAME))}</h1><span class="ao-sep" aria-hidden="true">·</span>
       <p class="ao-lead" id="ao-lead">${esc(lead())}</p><div class="ao-here" id="ao-here" role="group" aria-label="${esc(T('Who’s here'))}"></div></div>${acts}</header>`;
   }
   // "2 people online · 1 AI helper working" from the office's desks (the same data as the floor).

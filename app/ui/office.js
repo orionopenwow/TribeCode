@@ -2,7 +2,7 @@
 // screen at each desk says what they are doing right now, in short lines with a blinking cursor (a dim screensaver
 // when nobody is there). People walk to the thinking spot, the task board or the lounge and back. Idea from the
 // owner's own MIT project Vanilla Agents; drawn fresh in TribeCode's flat style.
-// It is the top of Agents & office (agentsoffice.js): the pixel floor (Office Space, officespace.js) is on for every tribe,
+// It is the top of AI helpers (agentsoffice.js): the pixel floor (Office Space, officespace.js) is on for every tribe,
 // phones too (feat/p13-office); the host or an admin can turn it off (the desks show instead), and each person can hide
 // the office on their device. The first time someone is in a tribe, "Make your character" opens (officelooks.js).
 // One card for everyone: a click on someone at a desk, on the floor or in the list opens the same actions (Message,
@@ -184,7 +184,7 @@
     });
   }
 
-  // full (Agents & office, agentsoffice.js): the office fills the page and the page draws the toolbar (Floor | Desks,
+  // full (AI helpers, agentsoffice.js): the office fills the page and the page draws the toolbar (Floor | Desks,
   // zoom, ⋯), so here there is no toggle, no list under the floor and no footer; onPaint(m) runs after each paint.
   function paint(m) {
     const { el, opts } = m; if (!el.isConnected) { mounts.delete(m); return; }
@@ -224,7 +224,7 @@
     try { data = { ...(data || {}), ...(await C.api('/office', { method: 'PUT', body: { on } })) }; } catch (e) { if (window.TribeApp) window.TribeApp.toast(e.message); }
     refresh();
   }
-  // ---------- one card for everyone (the floor's card, the desks and the list in Agents & office) ----------
+  // ---------- one card for everyone (the floor's card, the desks and the list in AI helpers) ----------
   const everyone = () => withFlint((data && data.desks) || []);
   const statusOf = d => (d.state === 'off' ? tr('Offline') : d.state === 'away' ? tr('Away') : d.spot === 'think' ? tr('Thinking') : d.spot === 'board' ? tr('At the task board') : d.spot === 'lounge' ? tr('In the lounge') : tr('At their desk'));
   const kindText = d => (d.kind === 'agent' ? tr('AI helper') : d.kind === 'flint' ? tr('Built-in helper') : tr('Person'));
@@ -316,7 +316,7 @@
     if (t.matches('[data-of-on]')) return setOn(true);
     if (t.matches('[data-of-hide]')) return setHidden(true);
     if (t.matches('[data-of-show]')) return setHidden(false);
-    if (t.matches('[data-of-open]')) {   // Agents & office, where the office is the top of the page
+    if (t.matches('[data-of-open]')) {   // AI helpers, where the office is the top of the page
       const S = window.TribeShell;
       if (S && S.go) S.go('ws-agents');
       else if (window.TribeAgentsHub && window.TribeAgentsHub.office) window.TribeAgentsHub.office();
@@ -354,7 +354,7 @@
   // ---------- Settings: Tribe & admin (host/admin) and Workspace (everyone: hide for me) ----------
   function wireSettings() {
     const S = window.TribeSettings; if (!S || !S.addSection) return false;
-    S.addSection('admin', { id: 'office', title: tr('The office'), render(el) {   // "on" is the pixel floor: the desks are always in Agents & office
+    S.addSection('admin', { id: 'office', title: tr('The office'), render(el) {   // "on" is the pixel floor: the desks are always in AI helpers
       el.innerHTML = `<p class="faint">${esc(tr('Loading…'))}</p>`;
       load(true).then(d => {
         const on = !!(d && d.on), off = !!(d && d.agentsOff);
@@ -376,7 +376,7 @@
   if (!wireSettings()) document.addEventListener('DOMContentLoaded', wireSettings, { once: true });
 
   // ---------- the first open (feat/p13b-office): one flow ----------
-  // Opening Agents & office for the first time on this device: 1. Make your character ("Not now" gives you a random
+  // Opening AI helpers for the first time on this device: 1. Make your character ("Not now" gives you a random
   // look), 2. the office's slides (TribeIntro, the shared screen intro: screenintro.js), 3. the floor with "This is you"
   // for two seconds. Remembered per device; the ⋯ menu has "Show the intro again". Never on app launch, never over
   // another sheet, never for AI helpers; automated browsers only with ?character=1 (the slides follow TribeIntro's own ?intro=1).
@@ -414,9 +414,9 @@
   function officeSlides() {
     const a = introArt(), img = (src, alt) => (src ? `<img class="of-intro-art" src="${src}" alt="${esc(tr(alt))}">` : null);
     return [
-      { eyebrow: tr('Agents & office'), title: tr('Everyone has a desk'), art: img(a.team, 'Three characters at their desks') || 'office-floor',
+      { eyebrow: tr('AI helpers'), title: tr('Everyone has a desk'), art: img(a.team, 'Three characters at their desks') || 'office-floor',
         body: tr('You, your friends and every AI helper sit here as characters, doing what they are really doing. It works offline too: you see what this device saw, and it catches up when the tribe is back.') },
-      { eyebrow: tr('Agents & office'), title: tr('What you can do here'), art: img(a.acts, 'A raised hand, the meeting corner and the task board') || null,
+      { eyebrow: tr('AI helpers'), title: tr('What you can do here'), art: img(a.acts, 'A raised hand, the meeting corner and the task board') || null,
         bullets: [tr('Click anyone for their card: message, call, give a task, open their work.'), tr('The box at the bottom talks to the tribe. @claude gives your AI helper a task.'),
           tr('A raised hand means an AI helper needs your OK. Click it to approve.'), tr('In a call, people walk to the meeting corner.')] },
     ];

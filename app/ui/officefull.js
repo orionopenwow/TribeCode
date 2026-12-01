@@ -1,6 +1,6 @@
-// The office, full page (feat/office-full): how a project's Agents & office looks (agentsdash.js paints its parts into
+// The office, full page (feat/office-full): how a project's AI helpers looks (agentsdash.js paints its parts into
 // this frame). One calm screen:
-//   the head      one line: "Agents & office · 2 people online · 1 AI helper working", who is here as small avatars
+//   the head      one line: "AI helpers · 2 people online · 1 AI helper working", who is here as small avatars
 //                 (a click opens the same card as the floor), and Add an AI helper / Invite a friend (agentsoffice.js)
 //   the office    the pixel floor (or the desks) edge to edge, as tall as the page allows, at whole-pixel zoom, with more building drawn around it (no empty bands; drag to look around). One slim
 //                 toolbar inside its top edge (ofx, p15): 32px icon buttons with tooltips: Floor | Desks · Your look, Edit
@@ -10,7 +10,7 @@
 //   the panel     on the right (≥1280px; folds to an icon rail): Preview (the live app and website of this project,
 //                 TribeDashBand's tabs), Working on (agentsdash.js: what needs an OK, each AI helper's work, people,
 //                 tasks in progress), Updates (TribeFlintDash.updates and #agents, newest first). Phones: a bottom sheet
-//                 (from the ⋯ menu). Home's All agents & offices uses the same frame (scope 'all', agentshub.js): no
+//                 (from the ⋯ menu). Home's All AI helpers uses the same frame (scope 'all', agentshub.js): no
 //                 Preview, Working on holds every project's AI helpers.
 //   the box       one slim pill floating over the bottom of the floor (Flint's box, TribeFlint.mount). Plain words go
 //                 to #general the way the Messages box sends them (they show in Messages); "@a-person" mentions them;
@@ -37,7 +37,7 @@
   let root = null, om = null, flint = null, tab = ls.get(LS_TAB, 'work');   // Working on first: it is what this page is for
   if (!TABS.some(t => t[0] === tab)) tab = 'work';
   const panelOpen = () => { const v = ls.get(LS_PANEL, ''); return v ? v === 'open' : wide(); };
-  // ofx (p15): the same full office on Home's "All agents & offices" (scope 'all': Working on is every project's AI
+  // ofx (p15): the same full office on Home's "All AI helpers" (scope 'all': Working on is every project's AI
   // helpers, no Preview). Each page keeps its own office and box on its root, so going back and forth never mixes them.
   const onPage = () => /^(coord|agents-hub)$/.test(document.body.dataset.view || '');
   const tabsOf = () => (root && root.dataset.scope === 'all' ? TABS.filter(t => t[0] !== 'preview') : TABS);
@@ -171,7 +171,7 @@
 
   function how() {
     const F = window.TribeFleet, U = window.TribeUI; if (!F || !U || !U.sheet) return;
-    const sh = U.sheet({ id: 'ao-how-sheet', wide: true, eyebrow: T('Agents & office'), title: 'How AI helpers work here', body: F.how() });
+    const sh = U.sheet({ id: 'ao-how-sheet', wide: true, eyebrow: T('AI helpers'), title: 'How AI helpers work here', body: F.how() });
     sh.body.addEventListener('click', e => { if (e.target.closest('#fl-guide')) { sh.close(); if (window.TribeGuide) window.TribeGuide.open('08-agents-and-office'); } });
     return sh;
   }

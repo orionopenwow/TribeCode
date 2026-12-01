@@ -228,16 +228,16 @@ def main():
             assert host.inner_text("#nn-tasks") == "", "your own tasks are not news (v0.26 task badge)"
             api("/vision", "PUT", {"text": "# Pixel Quest\n\nA tiny platformer."}, token=token, project="pixel-quest")   # vision + tasks + repo: "going", so the tab row shows (feat/setup-flow)
             host.wait_for_function("document.body.dataset.stage === 'going'", timeout=10000)
-            host.click("#nest-ws-tasks"); host.wait_for_selector("#view-tabs:not(.hidden)")
-            assert host.locator("#wt-requests").count() == 0
+            host.click("#nest-ws-tasks"); host.wait_for_selector("#view-tasks:not(.hidden) #wt-more")   # board nav pass: every view sits in the Board's •••
+            host.click("#wt-more"); host.wait_for_selector("#wt-more-pop #wm-calendar"); assert host.locator("#wm-requests").count() == 0; host.keyboard.press("Escape")
             st, r = api("/changes", "POST", {"title": "Hook up the gamepad"}, token=token, project="pixel-quest")
             assert st == 200, r
-            host.wait_for_selector("#wt-requests .n.hot")
+            host.wait_for_selector("#view-tasks #wt-more .n.hot")
             assert host.locator("#pj-rail [data-pj-open='pixel-quest'] .pj-badge").count() == 0   # current project: no badge on its circle
-            assert host.inner_text("#wt-requests .n") == "1"
-            host.click("#wt-requests"); wait_text(host, "#pj-requests", "Hook up the gamepad")
+            assert host.inner_text("#view-tasks #wt-more .n") == "1"
+            host.click("#wt-more"); host.click("#wt-more-pop #wm-requests"); wait_text(host, "#pj-requests", "Hook up the gamepad")
             assert "Hook up the gamepad" not in json.dumps(api("/changes", token=token, project="campfire-crew")[1])
-            host.click("#wt-repo"); host.wait_for_selector("#pj-repo-ws")
+            host.click("#nest-ws-tasks"); host.click("#wt-more"); host.click("#wt-more-pop #wm-repo"); host.wait_for_selector("#pj-repo-ws")
 
             # ---- project-scoped invite: the friend only sees Pixel Quest
             host.click("#tour-invite"); host.wait_for_selector("#tl-box"); host.evaluate("document.querySelectorAll('.tl-more').forEach(d => d.open = true)"); host.wait_for_selector("#io-project")

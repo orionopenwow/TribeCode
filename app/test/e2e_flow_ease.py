@@ -78,7 +78,7 @@ def main():
             pg.evaluate("TribeClient.api('/vision', { method: 'PUT', body: { text: 'A website for my friend\\'s bakery, with the menu' } })"); time.sleep(0.6)
             pg.evaluate("TribeShell.go('chat')"); until(pg, "/The vision was updated/.test(document.body.innerText)", 15, "3: chat says the vision was updated")
             assert "VISION.md" not in pg.inner_text("#view-chat"), "3: no file name in chat"
-            # Agents & office (v0.46): Add an AI helper → Claude in a browser tribe says what it needs, with one button
+            # AI helpers (v0.46): Add an AI helper → Claude in a browser tribe says what it needs, with one button
             pg.evaluate("TribeShell.go('ws-agents')"); pg.wait_for_selector("[data-ao-pick='claude']", timeout=15000)
             t0 = pg.inner_text("#view-coord")
             assert "ships" not in t0 and "Another tool" in t0 and "Other MCP" not in t0, ("5", t0[:400])

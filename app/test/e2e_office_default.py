@@ -1,7 +1,7 @@
 """The office is on by default, with a character for everyone (feat/p13-office).
 
   1. A new tribe has the pixel floor on (no switch to find); an empty tribe shows your character, a desk that says
-     "Invite a friend" and one that says "Add an AI helper"; the sidebar always has Agents & office.
+     "Invite a friend" and one that says "Add an AI helper"; the sidebar always has AI helpers.
   2. Make your character: the first time, the sheet opens by itself; pick a part, Randomize, change the name tag, Done.
      The look is saved on the tribe and kept on this device.
   3. A friend joins: her sheet opens too, she saves a look, and the host's floor shows her with that look. Her desk
@@ -90,7 +90,7 @@ def main():
             # ---------- 2. Make your character opens by itself the first time ----------
             cp = page(host, "Camp")
             cp.wait_for_timeout(1500); assert not cp.locator("#olk-sheet").count(), "not on app launch (feat/p13b-office)"
-            to_office(cp)   # the first open of Agents & office starts the intro: Make your character first
+            to_office(cp)   # the first open of AI helpers starts the intro: Make your character first
             cp.wait_for_selector("#olk-sheet", timeout=15000)
             assert "Make your character" in cp.inner_text("#olk-sheet"), cp.inner_text("#olk-sheet")[:200]
             assert cp.inner_text("#olk-sheet [data-olk='save']").strip() == "Done"
@@ -117,7 +117,7 @@ def main():
             print("ok  2. Make your character: opens once by itself; pick, Randomize, name tag, Done; saved on the tribe and kept here")
 
             # ---------- 1b. the empty tribe is alive ----------
-            assert cp.locator("#nest-ws-agents").is_visible(), "Agents & office is always in the sidebar"
+            assert cp.locator("#nest-ws-agents").is_visible(), "AI helpers is always in the sidebar"
             to_office(cp)
             assert cp.evaluate("document.querySelector('#ad-dash').dataset.view") == "floor"
             cp.wait_for_selector("#ad-office .os-spare[data-os-ph='invite']", timeout=10000)

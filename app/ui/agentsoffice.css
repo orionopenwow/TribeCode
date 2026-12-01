@@ -1,4 +1,4 @@
-/* Agents & office (app/ui/agentsoffice.js): the head, the office at the top, Add an AI helper and the four loops.
+/* AI helpers (app/ui/agentsoffice.js): the head, the office at the top, Add an AI helper and the four loops.
    Flat matte: 1px borders, depth only from luminance steps, theme variables only. Teal = AI helpers. */
 /* the head: one line (title · who is here and what they're doing · avatars), the two actions small at the right */
 .ao-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 0 0 14px; }

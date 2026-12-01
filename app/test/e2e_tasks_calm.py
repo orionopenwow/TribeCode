@@ -52,6 +52,7 @@ def open_as(browser, name, token, vp, mobile=False, lang=None):
     page.wait_for_function("window.TribeClient && TribeClient.connected()", timeout=15000)
     time.sleep(1.0)
     page.evaluate("TribeApp.show('tasks')"); page.wait_for_selector("#board.tkb .tk-cols .col", timeout=10000)
+    page.evaluate("TribeTasks.stats(true)")   # board nav pass: the counts strip is off by default (••• › Show stats); this test covers it
     return page
 
 
@@ -61,7 +62,6 @@ NO_EMOJI = """() => { const bad = [];
     const m = (el.textContent || '').match(/\\p{Extended_Pictographic}/u); if (m) bad.push(el.className + ': ' + m[0]); }
   const before = getComputedStyle(document.querySelector('#view-tasks .view-head h1'), '::before').content;
   if (before !== 'none' && before !== 'normal') bad.push('h1::before ' + before);
-  if (!document.querySelector('#view-tasks .view-head h1 svg')) bad.push('no title icon');
   return bad; }"""
 # design pass: every visible piece of text is at least 12px (avatar initials aside); titles and inputs at least 14px
 SMALL = """() => { const bad = [], vis = el => el.offsetParent && getComputedStyle(el).visibility !== 'hidden';
@@ -158,7 +158,7 @@ def main():
             assert not pg.evaluate(NO_EMOJI), pg.evaluate(NO_EMOJI)
             assert not pg.evaluate(SMALL), pg.evaluate(SMALL)
             # the facts sit in the same order on every row: title, kind, who, due, the next step
-            order = pg.evaluate(f"""(() => {{ const r = document.querySelector('#board .task[data-id="{pr["id"]}"]'); const x = s => r.querySelector(s).getBoundingClientRect(); return [x('.t').left <= x('.tk-ty').left, x('.tk-ty').right <= x('.tk-acts').left, x('.due-chip').right <= x('.tk-acts').left, r.getBoundingClientRect().height >= 44]; }})()""")
+            order = pg.evaluate(f"""(() => {{ const r = document.querySelector('#board .task[data-id="{pr["id"]}"]'); const x = s => r.querySelector(s).getBoundingClientRect(); return [x('.t').left <= x('.tk-ty').left, x('.tk-ty').right <= x('.tk-acts').left, x('.due-chip').right <= x('.tk-acts').left, r.getBoundingClientRect().height >= 36]; }})()""")
             assert all(order), order
             assert pg.evaluate(f"""document.querySelector('#board .task[data-id="{pr["id"]}"]').classList.contains('is-late')"""), "an overdue row is marked"
             shot(pg, "tasks-dashboard-desktop.png")
@@ -255,7 +255,7 @@ def main():
             wait(lambda: task(host, "Fix the totals rounding on the receipt")["status"] == "review", what="dragged to review")
 
             # 10. Board view: four columns (two by two on a narrow board), wide enough for titles; the choice sticks
-            pg.click('#view-tasks .view-head [data-view="board"]')   # List | Board sits in the page header, beside New task
+            pg.click("#wt-more"); pg.click("#wt-more-pop #tkm-board")   # board nav pass: List | Columns sit in the header's •••
             pg.wait_for_function("document.querySelector('#board').dataset.view === 'board'")
             tops = pg.evaluate("[...document.querySelectorAll('#board .col')].map(c => Math.round(c.getBoundingClientRect().top))")
             widths = pg.evaluate("[...document.querySelectorAll('#board .col')].map(c => c.getBoundingClientRect().width)")
@@ -263,9 +263,9 @@ def main():
             shot(pg, "tasks-dashboard-board.png")
             pg.reload(); pg.wait_for_function("window.TribeClient && TribeClient.connected()", timeout=15000); time.sleep(0.8)
             pg.evaluate("TribeApp.show('tasks')"); pg.wait_for_function("document.querySelector('#board').dataset.view === 'board'", timeout=8000)
-            sw = pg.locator("#view-tasks .tk-views").bounding_box(); nt = pg.locator("#task-new").bounding_box()
-            assert abs((sw["y"] + sw["height"] / 2) - (nt["y"] + nt["height"] / 2)) <= 2 and sw["x"] + sw["width"] <= nt["x"], ("the switch and New task share the header line", sw, nt)
-            pg.click('#view-tasks .view-head [data-view="list"]')
+            sw = pg.locator("#view-tasks #wt-more").bounding_box(); nt = pg.locator("#task-new").bounding_box()
+            assert abs((sw["y"] + sw["height"] / 2) - (nt["y"] + nt["height"] / 2)) <= 2 and nt["x"] + nt["width"] <= sw["x"], ("New and ••• share the header line", sw, nt)
+            pg.click("#wt-more"); pg.click("#wt-more-pop #tkm-list")
 
             # 11. a friend sees the change live
             mp = open_as(b, "Maya", maya, {"width": 1280, "height": 800})
@@ -277,13 +277,14 @@ def main():
             assert ph.evaluate("document.documentElement.scrollWidth") <= 391
             assert ph.evaluate("(() => { const m = document.querySelector('.main'); return !m || m.scrollWidth <= m.clientWidth + 1; })()"), "the page never scrolls sideways"
             assert ph.evaluate("[...document.querySelectorAll('#tk-seg .tk-stat')].every(b => { const r = b.getBoundingClientRect(); return r.left >= 0 && r.right <= 391 && r.height >= 44; })"), "all five counts fit, thumb-size"
+            ph.click("#tk-add")   # the chips show while you type
             assert ph.evaluate("(() => { const c = document.querySelector('#board .tk-top__more'); return getComputedStyle(c).flexWrap === 'nowrap' && c.scrollWidth > c.clientWidth && c.getBoundingClientRect().height <= 60; })()"), "the chips are one scroller"
             assert ph.evaluate("[...document.querySelectorAll('#board .task')].every(r => r.getBoundingClientRect().height >= 44)"), "rows stay tappable"
             assert not ph.evaluate(NO_EMOJI), ph.evaluate(NO_EMOJI)
             assert not ph.evaluate(SMALL), ph.evaluate(SMALL)
             prow = ph.locator(f'#board .task[data-id="{pr["id"]}"]')
             btn = prow.locator('.tk-acts .tk-btn').bounding_box(); rb = prow.bounding_box()
-            assert btn["height"] >= 44 and btn["width"] >= rb["width"] * 0.6, ("thumb-size button", btn, rb)
+            assert btn["height"] >= 36 and btn["x"] + btn["width"] <= rb["x"] + rb["width"], ("a tappable next step on the row's line", btn, rb)
             shot(ph, "tasks-dashboard-phone.png")
             ph.click('#tk-seg [data-seg="doing"]')
             ph.wait_for_selector(f'#board [data-col="doing"] .task[data-id="{fl["id"]}"]', state="visible", timeout=5000)

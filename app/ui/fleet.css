@@ -136,7 +136,7 @@
 }
 /* feat/flow-ease: a tribe kept in this browser: the AI tools need it online, with the one button */
 .fl-needs { display: grid; gap: 10px; justify-items: start; }
-/* Agents & office's Working on (list()): one calm line per AI helper; a click opens it in place */
+/* AI helpers's Working on (list()): one calm line per AI helper; a click opens it in place */
 .fl-lrow { display: grid; gap: 10px; }
 .fl-lline { display: flex; align-items: center; gap: 4px; }
 .fl-lhead { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 6px 4px; border: 0; border-radius: var(--r-sm); background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer;

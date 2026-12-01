@@ -101,7 +101,7 @@
       // A returning person lands on a helper they have, not on a tool they never chose.
       if (!want0 && mineAll.length && !mineAll.some(a => a.agentKind === kind())) pick = resolvePick(mineAll[0].agentKind);
     }
-    if (opts && (opts.alt === 'local' || opts.alt === 'free')) { stage = 'alt'; alt = opts.alt; pick = null; }   // Agents & office: "A model on this computer" / "A free AI in your browser"
+    if (opts && (opts.alt === 'local' || opts.alt === 'free')) { stage = 'alt'; alt = opts.alt; pick = null; }   // AI helpers: "A model on this computer" / "A free AI in your browser"
     want = {}; prof = {}; wscopes = {}; wadmin = {};
     // Already here: show it and its access. A new key would cut a running session off, so the setup waits behind a button.
     if (opts && opts.fresh) showSetup[kind()] = true;
@@ -182,7 +182,7 @@
       <div class="ic-step"><span class="eyebrow">Its first day</span></div>
       <ul class="ic-day">${list.map(([id, t, done]) => `<li class="${done ? 'done' : ''}" data-ic-day="${id}"><i aria-hidden="true">${done ? '✓' : ''}</i><span>${esc(t)}</span></li>`).join('')}</ul>
       <div class="ic-step"><span class="eyebrow">Where to find it</span></div>
-      <div class="ic-find"><button type="button" class="btn sm" data-ic-find="panel">Your private panel</button><button type="button" class="btn sm" data-ic-find="agents">Agents &amp; office</button><span class="faint ic-small">Or type @ and its name in any channel.</span></div>
+      <div class="ic-find"><button type="button" class="btn sm" data-ic-find="panel">Your private panel</button><button type="button" class="btn sm" data-ic-find="agents">AI helpers</button><span class="faint ic-small">Or type @ and its name in any channel.</span></div>
       <div class="ic-row ic-me"><label class="ic-small faint" for="ic-about-${esc(c.id)}">About it</label><input class="input ic-aboutin" id="ic-about-${esc(c.id)}" data-ic-about maxlength="140" value="${esc(c.about || '')}" autocomplete="off"><button type="button" class="btn sm" data-ic-about-save>Save</button></div>
     </section>`;
   }
@@ -321,7 +321,7 @@
       try { const r = await fetch((C.base ? C.base() : '') + '/api/agents/tribecode-mcp.js'); if (!r.ok) throw new Error('Could not get the file.'); download({ file: 'tribecode-mcp.js', text: await r.text() }); } catch (e) { toast(e.message); }
     };
     const ic = body.querySelector('#ic-intro-copy'); if (ic) ic.onclick = async () => { try { await navigator.clipboard.writeText(st.intro); ic.textContent = 'Copied'; } catch { toast('Select the text and copy it.'); } };
-    const br = body.querySelector('#ic-bridge'); if (br) br.onclick = () => { close(); if (window.TribeAIBridge && window.TribeAIBridge.open) window.TribeAIBridge.open({}); else toast('The copy-and-paste bridge is in Agents & office: Use any free AI.'); };
+    const br = body.querySelector('#ic-bridge'); if (br) br.onclick = () => { close(); if (window.TribeAIBridge && window.TribeAIBridge.open) window.TribeAIBridge.open({}); else toast('The copy-and-paste bridge is in AI helpers: Use any free AI.'); };
     body.querySelectorAll('[data-ic-of]').forEach(sec => wireAccess(sec, sec.dataset.icOf, draw));
     wireApprove();
   }

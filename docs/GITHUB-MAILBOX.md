@@ -6,7 +6,7 @@ small GitHub client).
 
 ## What people see
 
-In the **Backup on GitHub** card (Agents & office › Get set up, Where it lives), once a backup is connected:
+In the **Backup on GitHub** card (AI helpers › Get set up, Where it lives), once a backup is connected:
 
 - **Keep the tribe going on GitHub when everyone's offline**, a switch, off by default. Only the owner or a project lead
   turns it on, and only when the owner is signed in to GitHub on the tribe's computer. Three lines under it:

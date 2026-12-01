@@ -2,7 +2,7 @@
 //   * Rendering helpers chatx.js calls: avatar(id) (Flint's pixel face; an agent's uploaded picture, office character
 //     or monogram on its colour), tags(id) (a flat role pill in the agent's colour and a small "AI" tag), color(id).
 //   * The Agent profile sheet: open(id). Click an agent's name or avatar in chat, "Edit profile" on its desk card in
-//     Agents & office, or Settings › Plan & AI › AI helpers. Its owner (or the host or an admin) edits the name, picture,
+//     AI helpers, or Settings › Plan & AI › AI helpers. Its owner (or the host or an admin) edits the name, picture,
 //     role label, colour (palette or a hex with a contrast check on dark and light), short bio and the channels it may
 //     speak in; everyone else reads it. A bottom sheet on phones. Server: server/agentprof.js (/api/agentprofile).
 //   * Live: a change redraws that agent's chat lines (and the office follows the name, colour and look).
@@ -216,7 +216,7 @@
     setTimeout(go, 80);
   }
   function look() {
-    const L = window.TribeOfficeLooks; if (!L || !L.openHelper) { toast(T('Open Agents & office once to make its character.')); return; }
+    const L = window.TribeOfficeLooks; if (!L || !L.openHelper) { toast(T('Open AI helpers once to make its character.')); return; }
     const m = member(st.id) || {}, O = window.TribeOffice, desk = (O && O.state && O.state() && (O.state().desks || []).find(x => x.id === st.id)) || { id: st.id, name: m.name, kind: 'agent', agentKind: m.agentKind || null, look: null };
     L.openHelper(desk, { onSaved: () => { if (window.TribeOffice && window.TribeOffice.refresh) window.TribeOffice.refresh(); setTimeout(repaint, 400); } });
   }
@@ -261,7 +261,7 @@
         const list = r.agents || [];
         el.innerHTML = `<p class="set-note">${esc(T('How each AI helper shows up in chat: its name, picture, role, colour and where it may speak.'))}</p>
           <ul class="ap-list">${list.map(a => `<li class="ap-li">${avatar(a.id, 'ap-li-av')}<span class="ap-li-t"><b style="color:${esc(ink(a.color))}">${esc(a.name)}</b><small>${esc([a.role, a.mine ? T('Yours') : a.ownerName ? T('{name}’s', { name: a.ownerName }) : ''].filter(Boolean).join(' · '))}</small></span>
-            <button class="btn sm" data-ap-edit="${esc(a.id)}">${esc(a.canEdit ? T('Edit') : T('View'))}</button></li>`).join('') || `<li class="faint">${esc(T('No AI helpers yet. Connect one from Agents & office.'))}</li>`}</ul>`;
+            <button class="btn sm" data-ap-edit="${esc(a.id)}">${esc(a.canEdit ? T('Edit') : T('View'))}</button></li>`).join('') || `<li class="faint">${esc(T('No AI helpers yet. Connect one from AI helpers.'))}</li>`}</ul>`;
         el.onclick = e => { const b = e.target.closest('[data-ap-edit]'); if (b) open(b.dataset.apEdit, b); };
       } });
     } catch {}

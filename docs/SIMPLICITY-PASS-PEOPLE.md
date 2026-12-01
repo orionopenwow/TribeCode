@@ -2,7 +2,7 @@
 
 Camp's goal: "a UI/UX simplicity pass without losing function". This pass covers first run and the create-a-tribe sheet,
 the join pages, the invite sheet, chat and DMs (with "You and Pixel" and the composer's +), profiles and People, the
-status card, and the help and feedback sheets. Dashboard, Board, Files, Design Studio, Agents & office and Settings had
+status card, and the help and feedback sheets. Dashboard, Board, Files, Design Studio, AI helpers and Settings had
 their own pass at the same time.
 
 Every screen was shot at 1400x900 and 390x844, before and after (the scratchpad's `wave/simple/people/before|after`).
@@ -61,7 +61,7 @@ Rules we took from them:
 | You and Pixel self-edit setting | Checkbox under the composer | ••• in the thread header (`#yk-self`, the same switch). Send is a round arrow. |
 | Profile card | 4 big buttons | Message (primary), then Call, Add friend and Ask their AI as 36px icon buttons with a name on hover and for screen readers. "Ask Maya to change something" and Invite are quiet rows under it. Activity and "Abilities and work" are links. Your own card has Edit profile, then the links My activity and Your character. Mute, Schedule a call, Copy ID and Report stay in •••. |
 | People pane moderation | Loose buttons with 🛡️ | One quiet "Manage Maya" fold, 1 tap. The emoji is gone from roles.js too. |
-| Profile menu | 17 rows | 13 rows. "Your AI tools" opens from the sidebar's Agents & office (1 tap). "TribeCode website" is in the ? menu footer (1 tap). "Check for updates" is in ? › Something's wrong (2 taps) and in Settings › Updates. Every row has its own icon. |
+| Profile menu | 17 rows | 13 rows. "Your AI tools" opens from the sidebar's AI helpers (1 tap). "TribeCode website" is in the ? menu footer (1 tap). "Check for updates" is in ? › Something's wrong (2 taps) and in Settings › Updates. Every row has its own icon. |
 | Status card | Invite and How we're connected twice | Inside "Where your tribe lives", the card keeps only Try again. Invite and How we're connected are in the "You are here" step. "Who can reach you" and "How your tribe works" are one row of links. The popover outside the ladder is unchanged. |
 | Friend welcome card | Title plus a repeated link | The row itself is the link (`[data-th=install]`, `#th-ai`). The plain sentences use normal weight. |
 | Agent profile | 3 buttons | Save and Cancel, then "You and Pixel" as a link at the end of the row. |
