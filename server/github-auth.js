@@ -29,7 +29,7 @@ const WEB = () => String(process.env.TRIBE_GITHUB_WEB || 'https://github.com').r
 const SCOPE = 'repo workflow';
 // TribeCode's own OAuth App client id (public, not a secret). Camp sets it in ONE place: config/github-client-id (a plain
 // text file in the repo; scripts/bundle-server.js bakes it into the desktop app's server). This constant is the fallback.
-// TODO(Camp): paste the Client ID into config/github-client-id (see that file). Leave this empty.
+// The Client ID lives in config/github-client-id (set 2026-11-30). Leave this empty.
 const BUILTIN_CLIENT_ID = '';
 const CID_RE = /^[A-Za-z0-9._-]{8,80}$/;
 // The id from config/github-client-id: the first line that isn't empty or a # comment. Inside the desktop app's
